@@ -88,7 +88,7 @@ export function renderer(canvas) {
     }
     light=atmosphere(view,sky);
     const texture=[w,h,view.alt,view.az,view.fov,light.elevation,light.solar,light.lunar,
-      light.sunlight,light.moonlight,light.haze,light.celestial].join('/');
+      light.sunlight,light.moonlight,light.haze,light.celestial,view.milkyWay].join('/');
     if(texture!==skyKey) {
       const pixels=skyPixels(light,view,air.width,air.height,w/h);
       image.putImageData(new ImageData(pixels,air.width,air.height),0,0);

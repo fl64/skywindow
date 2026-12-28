@@ -71,6 +71,7 @@ Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) an
 
 - Map and buildings: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
 - `data/stellar.json`: [HYG 4.1, David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This subset retains the same license. It maps Hipparcos IDs to a name or designation, distance in light-years and spectral class. It excludes unknown distances.
+- `data/milky-way.png`: five [d3-celestial Milky Way contours](https://github.com/ofrohn/d3-celestial/blob/master/data/milkyway.json), Olaf Frohn, BSD. The local texture combines the levels with soft edges in J2000 coordinates. It is not a photograph.
 - Stars and constellation lines: [d3-celestial](https://github.com/ofrohn/d3-celestial), Olaf Frohn, BSD. See `vendor/celestial-LICENSE.txt`.
   The star data comes from XHIP, Anderson and Francis (2012), V/137D. It includes J2000 coordinates, magnitude, B−V and HIP identifiers.
 - [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy) and [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js): MIT. [Leaflet 1.9.4](https://leafletjs.com/): BSD. See `vendor/` for licenses.

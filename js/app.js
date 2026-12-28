@@ -14,7 +14,7 @@ const $=id=>document.getElementById(id);
 const view=load(), draw=renderer($('sky'));
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
-const controls=['skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
+const controls=['milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit','alt','fov',
   'ceiling','windowMode','effects','grid','city','floor','autoAlt','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
@@ -435,7 +435,7 @@ async function refresh() {
 playback(1,Date.now(),true);
 if(view.lat===null) map();else {$('night').hidden=false;sync();city();}
 catalog().then(result=>{
-  data=result;$('find').disabled=false;
+  data=result;$('find').disabled=false;$('milkyWay').disabled=!data[2];
   const faintest=data[0].reduce((max,s)=>Math.max(max,s.mag),0);
   $('limit').max=Math.ceil(faintest*2)/2;
   view.limit=clamp(view.limit,1,+$('limit').max);

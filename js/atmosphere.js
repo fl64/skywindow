@@ -44,7 +44,7 @@ export function atmosphere(view,sky) {
   const dusk=twilight*facing**3;
   const mist=mix(mix(horizon,[255,156,111],dusk*.56),[141,177,217],moonlight*.24);
   const ground=mix(mix([6,12,25],[34,53,75],day),[41,39,65],twilight);
-  return {natural,dynamic,elevation,day,moonlight,sunlight,twilight,haze,solar,lunar,zenith,middle,horizon,mist,ground,
+  return {galaxy:view.milkyWay && sky.milkyWay,natural,dynamic,elevation,day,moonlight,sunlight,twilight,haze,solar,lunar,zenith,middle,horizon,mist,ground,
     extinction:view.extinction,celestial:dynamic && !natural};
 }
 
@@ -82,6 +82,8 @@ export function skyPixels(light,view,width,height,aspect) {
       const sun=sunlight*(.32*Math.exp(-6*(1-ds))+.65*Math.exp(-135*(1-ds)));
       const moon=moonlight*(.05+.22*Math.exp(-18*(1-dm))+.36*Math.exp(-190*(1-dm)));
       const low=Math.exp(-u*(8-3*light.haze)),high=smooth(.04,1,u);
+      const band=light.galaxy && u>0 && light.elevation<-5 ? light.galaxy(east,north,u)*
+        smooth(0,.23,u)*(1-smooth(-17,-5,light.elevation))*(1-.64*moonlight) : 0;
       const k=(y*width+x)*4;
       for(let j=0;j<3;j++) {
         let c=middle[j]+(zenith[j]-middle[j])*high;
@@ -90,6 +92,7 @@ export function skyPixels(light,view,width,height,aspect) {
         c+=belt*(j===0?54:j===1?10:21)-shadow*(j===2?24:55);
         c+=(255-c)*sun*(j===2 ? .76 : 1);
         c+=moon*(j===0?108:j===1?156:220);
+        c+=band*(j===0?38:j===1?41:55);
         pixels[k+j]=c*(light.celestial?1-.36*day:1);
       }
       pixels[k+3]=255;
