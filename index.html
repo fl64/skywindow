@@ -19,25 +19,18 @@
   <div id="tip" hidden></div>
   <aside id="panel" aria-labelledby="panelName" hidden>
     <div class="row title">
-      <button id="back" aria-label="Back to settings" hidden>‹</button>
       <b id="panelName">Settings</b><button id="close" aria-label="Close">×</button>
     </div>
     <div id="menu">
-      <button data-page="site"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg><span>Observer<small id="siteSummary"></small></span></button>
-      <button data-page="lens"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12h8m-4-4v8"/></svg><span>Field of view<small id="lensSummary"></small></span></button>
-      <button data-page="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky<small id="starsSummary"></small></span></button>
-      <button data-page="orbits"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 11l5-5 5 5-5 5zM10 9L5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites<small id="orbitsSummary"></small></span></button>
-      <button data-page="town"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 3v1"/></svg><span>City<small id="townSummary"></small></span></button>
-      <button data-page="hours"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg><span>Time<small id="hoursSummary"></small></span></button>
-      <button data-page="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Visual effects<small id="visualSummary"></small></span></button>
-    </div>
-    <section id="site" hidden>
+      <button id="toggle-site" aria-controls="site" aria-expanded="false" data-page="site"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg><span>Observer<small id="siteSummary"></small></span></button>
+      <section id="site" aria-labelledby="toggle-site" hidden>
       <button id="setPlace">Choose location and direction</button>
     <label>Floor <output id="eye"></output><input type="number" id="floor" required min="1" max="150" step="1"></label>
     <label>Eye height, m<input type="number" id="eyeHeight" min="0.5" max="500" step="0.1" placeholder="Auto"></label>
     <small>Clear the height or change the floor to use the estimate.</small>
-    </section>
-    <section id="lens" hidden>
+      </section>
+      <button id="toggle-lens" aria-controls="lens" aria-expanded="false" data-page="lens"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12h8m-4-4v8"/></svg><span>Field of view<small id="lensSummary"></small></span></button>
+      <section id="lens" aria-labelledby="toggle-lens" hidden>
     <label>Window mode<input type="checkbox" id="windowMode"></label>
     <label id="upper">Upper edge <output id="edge"></output><input type="range" id="ceiling" min="15" max="60"></label>
     <div id="free">
@@ -46,8 +39,9 @@
     </div>
     <label>Max. width <output id="span"></output><input type="range" id="fov" min="25" max="125"></label>
       <button id="restoreView">Restore window view</button>
-    </section>
-    <section id="stars" hidden>
+      </section>
+      <button id="toggle-stars" aria-controls="stars" aria-expanded="false" data-page="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky<small id="starsSummary"></small></span></button>
+      <section id="stars" aria-labelledby="toggle-stars" hidden>
       <label>Full catalog<input type="checkbox" id="fullCatalog"></label>
     <label id="cutoff">Magnitude limit <output id="magnitude"></output><input type="range" id="limit" min="1" step="0.5"></label>
       <small id="catalogSize"></small><hr>
@@ -59,8 +53,9 @@
       <label>Star names<input type="checkbox" id="starNames"></label>
       <label>Solar system names<input type="checkbox" id="bodyNames"></label>
       <label>Constellation names<input type="checkbox" id="constellationNames"></label></div>
-    </section>
-    <section id="orbits" hidden>
+      </section>
+      <button id="toggle-orbits" aria-controls="orbits" aria-expanded="false" data-page="orbits"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 11l5-5 5 5-5 5zM10 9L5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites<small id="orbitsSummary"></small></span></button>
+      <section id="orbits" aria-labelledby="toggle-orbits" hidden>
     <label>Satellites<input type="checkbox" id="satellites"></label>
       <div id="satOptions">
     <label>Sunlit objects only<input type="checkbox" id="litOnly"></label>
@@ -73,8 +68,9 @@
       </div>
     <small id="status"></small>
     <small>Satellite brightness is an estimate. Select an object for details.</small>
-    </section>
-    <section id="town" hidden>
+      </section>
+      <button id="toggle-town" aria-controls="town" aria-expanded="false" data-page="town"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 3v1"/></svg><span>City<small id="townSummary"></small></span></button>
+      <section id="town" aria-labelledby="toggle-town" hidden>
     <label>Buildings<input type="checkbox" id="city"></label>
     <label>My building outline<input type="checkbox" id="own"></label>
     <small id="ownStatus" hidden></small>
@@ -91,16 +87,18 @@
     <small>Only this button sends coordinates to Overpass. It rounds them to 0.001°. Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>. Some heights are estimates.</small>
     <button id="inspect">Inspect buildings on the map</button>
     <small>Select a building on the map or in the sky view to correct its height.</small>
-    </section>
-    <section id="hours" hidden>
+      </section>
+      <button id="toggle-hours" aria-controls="hours" aria-expanded="false" data-page="hours"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg><span>Time<small id="hoursSummary"></small></span></button>
+      <section id="hours" aria-labelledby="toggle-hours" hidden>
       <b>Offset from now</b>
     <input id="time" type="range" min="-720" max="720" step="5" value="0" aria-label="Time offset in minutes">
     <small id="when"></small>
       <hr><div id="rateOptions"><button data-rate="0" aria-label="Pause">Ⅱ</button><button data-rate="1">×1</button>
       <button data-rate="60">×60</button><button data-rate="600">×600</button><button data-rate="3600">×3600</button></div>
       <button id="liveTime">Return to live time</button>
-    </section>
-    <section id="visual" hidden>
+      </section>
+      <button id="toggle-visual" aria-controls="visual" aria-expanded="false" data-page="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Visual effects<small id="visualSummary"></small></span></button>
+      <section id="visual" aria-labelledby="toggle-visual" hidden>
     <label>Sky style<select id="skyMode"><option value="natural">Natural</option><option value="celestial">Celestial</option><option value="night">Deep Night</option></select></label>
     <small>Celestial keeps stars visible by day. Deep Night removes sunlight.</small>
     <label>Dynamic sunlight<input id="dynamic" type="checkbox"></label>
@@ -117,7 +115,8 @@
       </div>
       <label>Decorative hills<input type="checkbox" id="landscape"></label>
       <small>Hills appear only when no buildings are in view.</small>
-    </section>
+      </section>
+    </div>
   </aside>
   <footer class="chrome">
     <div class="bar" id="playback">

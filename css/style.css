@@ -59,13 +59,15 @@ header{top:var(--gap)}footer{bottom:var(--gap)}.bar{pointer-events:auto;font-siz
 #tip{max-width:min(330px,94vw);overflow-wrap:anywhere}
 #legend p{font-size:13px}#legend div{line-height:1.9}
 @media(max-width:800px){#legend h1{margin-top:0}#legend div{line-height:1.5}}
-#panel{width:min(382px,calc(100% - var(--gap)*2));padding:0 18px 16px;box-shadow:0 12px 50px #01061388}
+#panel{overflow-anchor:none;width:min(382px,calc(100% - var(--gap)*2));padding:0 18px 16px;box-shadow:0 12px 50px #01061388}
 #panel .title{margin:0 -18px 6px;padding:8px 12px 8px 18px;border-bottom:1px solid var(--line);background:#101f32fa}
-#panelName{font-size:15px;margin-right:auto}#back{font-size:24px;padding:0 9px}
-#menu button{display:flex;width:100%;text-align:left;align-items:center;padding:9px 8px;gap:14px;white-space:normal}
-#menu small{margin:1px 0 0;font-size:12px}#menu button:after{content:'›';font-size:22px;margin-left:auto;color:var(--dim)}
+#panelName{font-size:15px;margin-right:auto}
+#menu>button{display:flex;width:100%;text-align:left;align-items:center;padding:9px 8px;gap:14px;white-space:normal}
+#menu>button small{margin:1px 0 0;font-size:12px}#menu>button:after{content:'›';font-size:22px;margin-left:auto;color:var(--dim);transform:rotate(90deg)}
 #menu svg{width:21px;height:21px;flex-shrink:0;fill:none;stroke:var(--mint);stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-#panel section{animation:appear .14s ease-out}#panel label{min-height:44px}
+#menu>button[aria-expanded=true]:after{transform:rotate(-90deg);color:var(--mint)}
+#menu>button[aria-expanded=true] small{display:none}
+#panel section{animation:appear .16s ease-out;padding:6px 9px 16px;border-bottom:1px solid var(--line);margin-bottom:4px}#panel label{min-height:44px}
 #panel section>b,#annotations b{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
 #panel input[type=checkbox]{appearance:none;flex:none;width:36px;height:21px;background:#415169;border-radius:20px;position:relative}
 #panel input[type=checkbox]:before{content:'';position:absolute;inset:3px auto auto 3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .16s}

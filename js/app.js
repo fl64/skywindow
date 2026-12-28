@@ -231,32 +231,34 @@ $('inspect').onclick=()=>map(true);
 $('floor').onchange=()=>{$('floor').value=view.floor;};
 const pages=[...document.querySelectorAll('#menu [data-page]')];
 let activePage;
-function page(button) {
-  for(const entry of pages) $(entry.dataset.page).hidden=button!==entry;
-  $('back').hidden=!button;$('menu').hidden=!!button;
-  $('panelName').textContent=button?button.querySelector('span').firstChild.textContent:'Settings';
-  const focus=button?$('back'):activePage || pages[0];
+function expand(button) {
+  const focus=button || activePage || pages[0];
+  for(const entry of pages) {
+    entry.setAttribute('aria-expanded',entry===button);
+    $(entry.dataset.page).hidden=entry!==button;
+  }
   activePage=button;
-  $('panel').scrollTop=0;focus.focus({preventScroll:true});
+  focus.focus({preventScroll:true});
+  const panel=$('panel');
+  panel.scrollTop+=focus.getBoundingClientRect().top-panel.querySelector('.title').getBoundingClientRect().bottom-6;
 }
-for(const entry of pages) entry.onclick=()=>page(entry);
-$('back').onclick=()=>page();
+for(const entry of pages) entry.onclick=()=>expand(activePage===entry?null:entry);
 $('layers').onclick=$('close').onclick=()=>{
   $('panel').hidden=!$('panel').hidden;
   $('layers').setAttribute('aria-expanded',!$('panel').hidden);
-  if(!$('panel').hidden) {summary();page();} else $('layers').focus({preventScroll:true});
+  if(!$('panel').hidden) {summary();expand(activePage);} else $('layers').focus({preventScroll:true});
   wake();
 };
 $('setPlace').onclick=()=>{$('close').click();map();};
 $('restoreView').onclick=()=>{$('close').click();$('home').click();};
 $('clock').onclick=()=>{
   if($('panel').hidden) $('layers').click();
-  page(pages.find(b=>b.dataset.page==='hours'));
+  expand(pages.find(b=>b.dataset.page==='hours'));
 };
 $('liveTime').onclick=()=>$('now').click();
 window.onkeydown=e=>{
   if(e.key==='Escape' && !$('house').open && !$('detail').open && $('setup').hidden && !$('panel').hidden) {
-    if(activePage) page();else $('close').click();
+    if(activePage) expand();else $('close').click();
   }
 };
 $('fullscreen').hidden=!document.fullscreenEnabled;

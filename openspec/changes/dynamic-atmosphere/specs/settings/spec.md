@@ -13,3 +13,17 @@ The app SHALL let observers hide information globally or separately for building
 
 - **WHEN** the observer disables all information
 - **THEN** the scene retains objects but hides labels and hover cards without clearing group preferences
+
+### Requirement: Inline settings
+
+Settings SHALL keep all seven headings in one scrollable panel and expand at most one section at a time.
+
+#### Scenario: Switch sections
+
+- **WHEN** an observer opens Sky while City is open
+- **THEN** City collapses and Sky expands under its own heading without a page change
+
+#### Scenario: Collapse the current section
+
+- **WHEN** the observer activates the expanded heading again
+- **THEN** all sections collapse and the panel stays open
