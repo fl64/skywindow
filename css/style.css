@@ -75,6 +75,15 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
 #panel{overflow-anchor:none;width:min(382px,calc(100% - var(--gap)*2));padding:0 16px 16px;box-shadow:0 12px 50px #01061388}
 #panel .title{margin:0 -16px 4px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--line);background:#101f32fa}
 #panelName{font-size:15px;margin-right:auto}
+#quickLayers label{padding:0 6px;min-height:50px}
+#quickLayers label:first-child{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#quick small{margin:6px;color:var(--dim)}#quick #quickStatus{color:var(--mint);height:3em;overflow:auto}
+#allSettings,#menu #backQuick{color:var(--mint);background:var(--surface);width:100%;margin-top:12px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+#allSettings span{font-size:22px}#menu #backQuick:after{display:none}
+#menu>button>span{min-width:0}#menu>button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel label:has(:disabled),#panel [inert]{opacity:.48;cursor:default}
+#panel [inert] label:has(:disabled),#panel [inert] [inert]{opacity:1}
+#ownStatus,#area,#groundStatus,#passResult,#status{display:block;height:3.1em;overflow:auto}
 #menu>button{display:flex;width:100%;text-align:left;align-items:center;padding:9px 8px;gap:14px;white-space:normal}
 #menu>button small{margin:1px 0 0;font-size:12px}#menu>button:after{content:'›';font-size:22px;margin-left:auto;color:var(--dim);transform:rotate(90deg)}
 #menu svg{width:21px;height:21px;flex-shrink:0;fill:none;stroke:var(--mint);stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
@@ -88,6 +97,17 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
 #panel input:checked{background:var(--mint)}#panel input:checked:before{transform:translateX(15px);background:#0b2831}
 #panel section>button:not(#fetchCity){width:100%;background:#93eedc17;color:var(--mint);margin-block:8px;white-space:normal}
 #panel input[type=range]{cursor:ew-resize}
+#panel details{margin:4px 0;border-radius:var(--radius);background:#ffffff06}
+#panel summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:44px;padding:8px 12px;color:var(--dim);font-size:13px;border-radius:var(--radius)}
+#panel summary::-webkit-details-marker{display:none}
+#panel summary:after{content:'+';font-size:17px}
+#panel details[open]>summary:after{content:'−'}
+#panel details[open]>summary,#panel summary:hover{background:#ffffff09;color:var(--mint)}
+#panel summary:focus-visible{outline:2px solid var(--mint)}
+#panel details[open]{padding-bottom:8px}
+#panel details small{margin:4px 10px 8px}
+#panel #pass,#panel #inspect{width:100%;margin-block:8px;background:#93eedc17;color:var(--mint);white-space:normal}
+#panel #fetchCity{background:#93eedc17;color:var(--mint);font-weight:500}
 #panel #showRoad{background:var(--mint);color:#082129;font-weight:600}
 #town>.row button{flex:1;background:var(--surface);font-size:13px;white-space:normal;padding:4px}
 #roadStatus{color:var(--mint)}#roadStatus:empty{display:none}

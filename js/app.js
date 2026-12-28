@@ -15,7 +15,8 @@ const $=id=>document.getElementById(id);
 const view=load(), draw=renderer($('sky'));
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
-let surfaces=[],groundRequest;
+let surfaces=[],groundRequest,groundLoading=false,cityLoading=false;
+let groundError='',cityError='';
 const controls=['tails','allDetails','ground',...layers,'streetLights','showStars','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
@@ -123,8 +124,10 @@ async function loadGround(online=false) {
   const job=groundRequest=new AbortController();
   const timeout=setTimeout(()=>job.abort(),25000);
   if(!online) surfaces=[];
+  groundLoading=online;groundError='';
   $('roadStatus').textContent='';
   $('showRoad').disabled=$('fetchGround').disabled=true;
+  if(online) sync();
   $('groundStatus').textContent=online?'Loading ground map…':'Checking saved ground map…';
   try {
     const result=await groundData(region(view),job.signal,online);
@@ -132,16 +135,16 @@ async function loadGround(online=false) {
     if(!result) {$('groundStatus').textContent='Load the map to see streets and land cover.';return;}
     surfaces=localSurfaces(result.rows,view);
     $('groundStatus').textContent=`Ground features: ${surfaces.length} · Road sections: ${surfaces.filter(r=>r.layer==='roads').length} · ${new Date(result.time).toLocaleDateString('en-GB')}`+(result.unsaved?' · not cached':'');
-    if(online) {view.ground=true;persist();}
+    if(!surfaces.length) groundError='No mapped ground features here.';
     return true;
   } catch {
-    if(job===groundRequest) $('groundStatus').textContent=surfaces.length?'Update failed. Using the saved ground map.':'Ground map unavailable. Try again later.';
+    if(job===groundRequest) groundError=$('groundStatus').textContent=surfaces.length?'Update failed. Using the saved ground map.':'Ground map unavailable. Switch Roads on to retry.';
   } finally {
     clearTimeout(timeout);
-    if(job===groundRequest) {$('showRoad').disabled=$('fetchGround').disabled=false;sync();}
+    if(job===groundRequest) {groundLoading=false;$('showRoad').disabled=$('fetchGround').disabled=false;sync();}
   }
 }
-$('fetchGround').onclick=()=>loadGround(true);
+$('fetchGround').onclick=()=>{view.ground=true;persist();loadGround(true);};
 $('showRoad').onclick=async()=>{
   if(!surfaces.length && !await loadGround(true)) return;
   if($('panel').hidden || $('town').hidden || !$('setup').hidden) return;
@@ -163,7 +166,9 @@ async function city(online=false) {
   const job=request=new AbortController();
   const timeout=setTimeout(()=>job.abort(),20000);
   if(!online) {blocks=[];ownBlocks=[];}
+  cityLoading=online;cityError='';
   $('fetchCity').disabled=true;
+  if(online) sync();
   $('area').textContent=online?'Loading buildings…':'Checking saved outlines…';
   try {
     const result=await buildings(region(view),job.signal,online);
@@ -175,15 +180,15 @@ async function city(online=false) {
     $('area').textContent=`Within 700 m: ${blocks.length}. Estimated heights: ${count}. `+
       new Date(result.time).toLocaleDateString('en-GB')+(result.unsaved?' · not cached':'')+
       (result.version===2?` · With addresses: ${blocks.filter(b=>b.address).length}`:' · Reload buildings for addresses and height corrections.');
-    if(online) {view.city=true;persist();}
+    if(!blocks.length) cityError='No mapped buildings here.';
   } catch {
-    if(request===job) $('area').textContent=blocks.length?'Update failed. Showing saved buildings.':'No building data. Showing the default horizon.';
+    if(request===job) cityError=$('area').textContent=blocks.length?'Update failed. Showing saved buildings.':'No building data. Showing the default horizon.';
   } finally {
     clearTimeout(timeout);
-    if(request===job) {$('fetchCity').disabled=false;sync();}
+    if(request===job) {cityLoading=false;$('fetchCity').disabled=false;sync();}
   }
 }
-$('fetchCity').onclick=()=>city(true);
+$('fetchCity').onclick=()=>{view.city=true;persist();city(true);};
 let flight=null,tracking=null;
 function follow(target) {
   tracking=target;
@@ -443,45 +448,51 @@ function paint() {
     sats=[tracked,...sats.filter(p=>p.id!==tracked.id)];
   }
   const count=draw.frame(scene,sats);tooltip();
-  $('status').textContent=!view.satellites?'Satellites hidden':orbitError?'Orbit update failed.':
+  $('status').textContent=!view.satellites?'Satellites hidden':orbitError && !snapshot?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
-    `CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
-  if(view.satellites) $('orbitsSummary').textContent=`${count} in view · ${records.length} catalog entries`;
+    `${orbitError?'Refresh failed. Using previous data. ':''}CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
+  if(view.satellites) $('orbitsSummary').textContent=snapshot && !snapshot.valid?'No orbits for this time':`${count} in view`;
   showTime(date);
 }
 function sync() {
   if(!flight) current=framing(view,innerWidth,innerHeight);
-  $('groundOptions').hidden=!view.ground;
+  $('groundOptions').inert=!view.ground;
   $('streetLights').disabled=!view.roads;
   $('showRoad').textContent=surfaces.length?'Show nearest road':'Load and show roads';
   $('fetchGround').textContent=surfaces.length?'Update ground map':'Load ground map';
   $('credit').hidden=!(view.ground && surfaces.length || view.city && blocks.length || view.own && ownBlocks.length);
-  $('ownStatus').hidden=!view.own;
+  $('ownStatus').inert=!view.own;
   $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. The plan is at the lower left.':
     blocks.length?'Your point lies outside all known outlines. Check the map.':'Load buildings for this location.';
   $('info').setAttribute('aria-pressed',view.info);
-  for(const key of ['city','sky','sat']) $(key+'Fields').hidden=!view[key+'Info'];
-  $('annotations').hidden=!view.city;
-  $('satOptions').hidden=!view.satellites;
-  $('mistOptions').hidden=!view.haze;
+  for(const key of ['city','sky','sat']) $(key+'Fields').inert=!view[key+'Info'];
+  $('annotations').inert=!view.city;
+  $('satOptions').inert=!view.satellites;
+  $('mistOptions').inert=!view.haze;
   $('dynamic').disabled=view.skyMode==='night';
   $('sunGlow').disabled=!view.dynamic || view.skyMode==='night';
   $('extinction').disabled=!view.dynamic || view.skyMode!=='natural';
-  $('effectOptions').hidden=!view.effects;
+  $('effectOptions').inert=!view.effects;
   $('strength').textContent=view.twinkle+'%';
-  $('starOptions').hidden=!view.showStars;
+  $('starOptions').inert=!view.showStars;
   $('starNames').disabled=!view.showStars;
+  $('limit').disabled=!view.showStars || view.fullCatalog;
+  $('fullCatalog').disabled=!view.showStars;
   $('bodyNames').disabled=!view.planets;
   $('constellationNames').disabled=view.lines==='off';
-  $('cutoff').hidden=view.fullCatalog;
+  $('cutoff').inert=view.fullCatalog;
   $('zoom').value=zoomLevel(current.fov);
   $('eye').textContent=current.eye+' m';
   $('inspect').disabled=!blocks.length;
   if(document.activeElement!==$('eyeHeight')) $('eyeHeight').value=view.eyeHeight || '';
-  $('fetchCity').textContent=blocks.length && !blocks[0].id?'Update buildings and addresses':'Load buildings';
+  $('fetchCity').textContent=blocks.length?'Check building data':'Load buildings';
   for(const key of controls) {
     if(typeof view[key]==='boolean') $(key).checked=view[key];else if(key!=='floor' || document.activeElement!==$('floor')) $(key).value=view[key];
   }
+  $('city').checked=view.city && (cityLoading || blocks.length>0);
+  $('roads').checked=view.ground && view.roads && (groundLoading || surfaces.some(s=>s.layer==='roads'));
+  $('quickStatus').textContent=[cityLoading?'Loading buildings…':cityError,
+    groundLoading?'Loading roads…':groundError || (view.ground && view.roads && surfaces.length && !$('roads').checked?'No roads in this area.':'')].filter(Boolean).join(' ');
   for(const key of ['litOnly','trails']) $(key).disabled=!view.satellites;
   $('mode').value=view.mode;
   $('info').disabled=view.mode==='ambient';
@@ -495,7 +506,12 @@ function heading() {
 for(const key of controls) $(key).oninput=e=>{
   if(key==='floor' && !e.target.validity.valid) return;
   if(key==='floor') view.eyeHeight=0;
-  view[key]=e.target.tagName==='SELECT'?e.target.value:e.target.type==='checkbox'?e.target.checked:+e.target.value;persist();sync();
+  view[key]=e.target.tagName==='SELECT'?e.target.value:e.target.type==='checkbox'?e.target.checked:+e.target.value;
+  if(key==='roads' && view.roads) view.ground=true;
+  persist();
+  if(key==='city' && view.city && !blocks.length && !cityLoading) {city(true);return;}
+  if((key==='roads' || key==='ground') && view[key] && !surfaces.length && !groundLoading) {loadGround(true);return;}
+  sync();
 };
 $('eyeHeight').onchange=()=>{
   const field=$('eyeHeight');
@@ -506,6 +522,21 @@ $('info').onclick=()=>{view.info=!view.info;persist();sync();};
 $('mode').onchange=()=>{view.mode=$('mode').value;$('mode').blur();persist();sync();};
 $('inspect').onclick=()=>map(true);
 $('floor').onchange=()=>{$('floor').value=view.floor;};
+// Move the same controls so the quick and full panels cannot disagree.
+const shortcuts=['skyMode','city','roads','showStars','satellites'].map(id=>{
+  const label=$(id).closest('label'),slot=document.createComment(id);
+  label.before(slot);return {label,slot};
+});
+function settingsPage(quick) {
+  for(const {label,slot} of shortcuts) {
+    if(quick) $('quickLayers').append(label);else slot.after(label);
+  }
+  $('quick').hidden=!quick;$('menu').hidden=quick;
+  $('panel').scrollTop=0;
+  (quick?$('skyMode'):$('backQuick')).focus({preventScroll:true});
+}
+$('allSettings').onclick=()=>settingsPage(false);
+$('backQuick').onclick=()=>settingsPage(true);
 const pages=[...document.querySelectorAll('#menu [data-page]')];
 let activePage;
 function expand(button) {
@@ -524,21 +555,21 @@ for(const entry of pages) entry.onclick=()=>expand(activePage===entry?null:entry
 $('layers').onclick=$('close').onclick=()=>{
   $('panel').hidden=!$('panel').hidden;
   $('layers').setAttribute('aria-expanded',!$('panel').hidden);
-  if(!$('panel').hidden) {summary();expand(activePage);} else $('layers').focus({preventScroll:true});
+  if(!$('panel').hidden) {summary();settingsPage(true);} else $('layers').focus({preventScroll:true});
   wake();
 };
 $('setPlace').onclick=()=>{$('close').click();map();};
 $('restoreView').onclick=()=>{$('close').click();$('home').click();};
 $('clock').onclick=()=>{
   if($('panel').hidden) $('layers').click();
-  expand(pages.find(b=>b.dataset.page==='hours'));
+  settingsPage(false);expand(pages.find(b=>b.dataset.page==='hours'));
 };
 $('liveTime').onclick=()=>$('now').click();
 window.onkeydown=e=>{
   if(!$('setup').hidden || document.querySelector('dialog[open]')) return;
   if(e.key==='/' && !e.target.matches('input,select')) {e.preventDefault();$('find').click();return;}
   if(e.key==='Escape' && !$('house').open && !$('detail').open && $('setup').hidden && !$('panel').hidden) {
-    if(activePage) expand();else $('close').click();
+    if(!$('menu').hidden && activePage) expand();else $('close').click();
   }
 };
 $('fullscreen').hidden=!document.fullscreenEnabled;

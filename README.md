@@ -30,7 +30,7 @@ The interface uses English. Settings group the controls by observer, zoom, sky, 
 Move Zoom toward Wider to see more of the sky or toward Closer to enlarge objects. The map shows the same zoom control. Science shows the direction, tilt and horizontal angle.
 Home restores the original direction, tilt and zoom. It does not change the time or the layers.
 
-Select a heading in Settings to expand its section. Select another heading to collapse the first section.
+Settings opens the sky style and the switches for buildings, roads, stars and satellites. Select All settings for the full menu. Unavailable options stay in place and keep their values. Select a heading to expand its section. Select another heading to collapse the first section.
 Use the information button to hide labels and hover cards. Each layer has its own information switch. These switches retain your field selections.
 
 - Ambient hides technical overlays. Move the pointer or tap the screen to show the controls.
@@ -54,10 +54,10 @@ The app enlarges the Sun and Moon. Twinkling simulates changes in brightness nea
 ## City and privacy
 
 The browser stores your location and settings in local storage. Other people with the same browser profile can see them.
-The map requests tiles from OpenStreetMap. The buttons to load buildings and ground features send a location to [Overpass](https://overpass-api.de/).
+The map requests tiles from OpenStreetMap. Turning on Buildings or Roads without saved data, or requesting map data explicitly, sends a location to [Overpass](https://overpass-api.de/).
 The browser rounds the coordinates to three decimal places for this request. It uses your exact position locally.
 
-Select City → Load and show roads to find a street from your floor. With saved map data, select Show nearest road. The viewer samples road centerlines every two meters and checks the loaded buildings. Home restores your view. Select Load ground map to load streets and land cover without moving the camera. Drag the sky upward to look down. The browser stores ground features separately. Update ground map requests fresh data. Panning, zoom and layer switches use local data.
+Enable Roads to load the map. Select All settings → City → Load and show roads to find a street from your floor. With saved map data, select Show nearest road. The viewer samples road centerlines every two meters and checks the loaded buildings. Home restores your view. Select Load ground map to load streets and land cover without moving the camera. Drag the sky upward to look down. The browser stores ground features separately. Update ground map requests fresh data. Panning, zoom and layer switches use local data.
 
 The ground layer uses mapped ways. It estimates road widths by type when numeric widths are absent. It excludes bridges, tunnels, multi-level junctions and multipolygon relations. Residential areas do not define individual properties. Decorative street lights are optional, not surveyed lamp positions.
 
