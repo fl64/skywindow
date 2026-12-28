@@ -18,3 +18,8 @@ The updater SHALL request all active satellites, not just space stations. The ap
 
 - **WHEN** an observer follows a satellite with information enabled in Explore
 - **THEN** the app marks the target at the current simulation time and distinguishes it from stars
+
+#### Scenario: Scheduled updates
+
+- **WHEN** the local six-hour updater finds a new Orbit Data snapshot
+- **THEN** it checks its digest, count and orbital fields before replacing the runtime file outside the repository

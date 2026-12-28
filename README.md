@@ -17,7 +17,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 1. Open http://127.0.0.1:8787/.
 2. Select your location on the map.
 3. Select a landmark in the direction you face.
-4. Open the sky view. Drag to change direction. Use the wheel to change the field of view.
+4. Open the sky view. Drag to change direction. Scroll to zoom. Scroll sideways or use Shift + scroll to turn.
 
 Use `docker stop skywindow` to stop the container. Use `docker start skywindow` to start it again.
 
@@ -26,8 +26,8 @@ Use `docker stop skywindow` to stop the container. Use `docker start skywindow` 
 
 ## View
 
-The interface uses English. Settings group the controls by observer, field of view, sky, satellites, city, time and visual effects.
-The window view limits the upper edge to 35° by default. A narrow screen can reduce the horizontal field of view.
+The interface uses English. Settings group the controls by observer, zoom, sky, satellites, city, time and visual effects.
+Move Zoom toward Wider to see more of the sky or toward Closer to enlarge objects. The map shows the same zoom control. Science shows the direction, tilt and horizontal angle.
 Home restores the original direction, tilt and zoom. It does not change the time or the layers.
 
 Select a heading in Settings to expand its section. Select another heading to collapse the first section.
@@ -52,10 +52,14 @@ The app enlarges the Sun and Moon. Twinkling simulates changes in brightness nea
 ## City and privacy
 
 The browser stores your location and settings in local storage. Other people with the same browser profile can see them.
-The map requests tiles from OpenStreetMap. Only the button to load buildings sends a location to [Overpass](https://overpass-api.de/).
+The map requests tiles from OpenStreetMap. The buttons to load buildings and ground features send a location to [Overpass](https://overpass-api.de/).
 The browser rounds the coordinates to three decimal places for this request. It uses your exact position locally.
 
-The query covers 800 m. The model includes buildings within 700 m of the observer.
+Select City → Load ground map to add streets and land cover to existing buildings. Drag the sky upward to look down. The browser stores ground features separately. Update ground map requests fresh data. Panning, zoom and layer switches use local data.
+
+The ground layer uses mapped ways. It estimates road widths by type when numeric widths are absent. It excludes bridges, tunnels, multi-level junctions and multipolygon relations. Residential areas do not define individual properties. Decorative street lights are optional, not surveyed lamp positions.
+
+Each query covers 800 m. The model includes buildings within 700 m of the observer.
 The browser stores the data in IndexedDB. It can reuse the data offline. The load button uses the cache for seven days.
 For older records without addresses, use the button to update buildings and addresses.
 
@@ -70,9 +74,18 @@ For older records without addresses, use the button to update buildings and addr
 
 ## Satellites
 
-Run `python3 scripts/update-satellites.py` on the host with Python 3.11 or later. You can schedule it every six hours.
-The script checks [CelesTrak station data](https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json) before it replaces `data/satellites.json`.
-The browser reads this file at startup and once per hour. The mounted directory lets the container use updates without a new build.
+Select Satellites → Show next pass to follow a predicted satellite. The search starts now, not at the simulated time. It checks every 30 seconds for 12 hours and can select a current pass. LIVE stops satellite tracking and returns to the current time. The count in view excludes markers behind buildings and merges nearby markers.
+
+Run `python3 scripts/update-satellites.py` with Python 3.11 or later. The script checks the digest and count from [Orbit Data](https://orbit-data.mikepreston.org/v1/status/gp/active.json) for the [CelesTrak active catalog](https://orbit-data.mikepreston.org/v1/gp/active.json). It keeps the old file if validation fails. Use `--file` to import a complete active CSV or OMM JSON file. Use `--watch` for six-hour checks. The browser reads the local file at startup and once per hour.
+
+For automatic updates outside Git, use the following commands instead of the single container above. Use a new volume for each release so Docker copies all current data files from the image. Only the updater needs write access. Use the default Docker network if it can reach Orbit Data.
+
+```sh
+docker volume create skywindow-data
+docker run --rm --network none -v skywindow-data:/usr/share/nginx/html/data skywindow:local chown 65534:65534 /usr/share/nginx/html/data
+docker run -d --name skywindow-orbits --read-only --cap-drop=ALL --security-opt=no-new-privileges --user 65534:65534 --restart unless-stopped -v skywindow-data:/app/data -v "$PWD/scripts/update-satellites.py:/app/scripts/update-satellites.py:ro" python:3.12 python -B /app/scripts/update-satellites.py --watch
+docker run -d --name skywindow --restart unless-stopped -p 127.0.0.1:8787:80 -v skywindow-data:/usr/share/nginx/html/data:ro skywindow:local
+```
 
 The browser calculates satellite positions from orbital elements, not live telemetry. It hides orbits at least 72 hours from their epoch.
 The optional path shows the next two minutes. Brightness depends on distance and the shadow of Earth. A marker does not guarantee visibility.
@@ -97,7 +110,7 @@ node --test tests/*.test.mjs
 OPENSPEC_TELEMETRY=0 openspec validate --all --strict
 ```
 
-1. Select a landmark due north. Check that the heading is 0°.
+1. Select a landmark due north. Check that the heading is N and Science shows 0°.
 2. Disable satellites. Reload the page. Check the heading and the satellite switch.
 3. Block the orbit request. Check that stars remain visible and the satellite settings show an error.
 4. On floor 5, check that the model uses 13.5 m for eye height.

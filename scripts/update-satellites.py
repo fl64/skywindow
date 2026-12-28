@@ -2,7 +2,10 @@
 import argparse
 import csv
 import gzip
+import hashlib
+import time
 import io
+from http.client import HTTPException
 import json
 import math
 import os
@@ -11,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv'
+BASE = 'https://orbit-data.mikepreston.org/v1/'
 TARGET = Path(__file__).resolve().parents[1] / 'data/satellites.json'
 
 
@@ -49,27 +52,37 @@ def validate(rows):
         if not row['OBJECT_NAME'] or row['MEAN_MOTION'] <= 0 or not 0 <= row['ECCENTRICITY'] < 1:
             raise ValueError('Invalid orbit')
 
-
     if fresh < len(rows) / 2:
         raise ValueError('Most orbital records are stale')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--file', type=Path, help='Use a complete local active CSV or OMM JSON file')
-    args = parser.parse_args()
-    if args.file:
-        text = args.file.read_text(encoding='utf-8-sig')
+def download(path):
+    request = Request(BASE + path, headers={'Accept-Encoding': 'gzip'})
+    with urlopen(request, timeout=120) as response:
+        if response.status != 200:
+            raise ValueError(f'HTTP {response.status}')
+        raw = response.read()
+        return gzip.decompress(raw) if response.headers.get('Content-Encoding') == 'gzip' else raw
+
+
+def refresh(source=None, previous=None):
+    if source:
+        text = source.read_text(encoding='utf-8-sig')
+        rows = json.loads(text) if text.lstrip().startswith('[') else parse_csv(text)
+        digest = None
     else:
-        request = Request(URL, headers={'Accept-Encoding': 'gzip'})
-        with urlopen(request, timeout=120) as response:
-            if response.status != 200:
-                raise ValueError(f'HTTP {response.status}')
-            raw = response.read()
-            if response.headers.get('Content-Encoding') == 'gzip':
-                raw = gzip.decompress(raw)
-            text = raw.decode('utf-8-sig')
-    rows = json.loads(text) if text.lstrip().startswith('[') else parse_csv(text)
+        status = json.loads(download('status/gp/active.json'))
+        digest = status['sha256']
+        if status['dataset'] != 'active' or not digest:
+            raise ValueError('Invalid active catalog metadata')
+        if digest == previous and TARGET.exists():
+            return digest
+        raw = download('gp/active.json')
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError('Catalog digest mismatch')
+        rows = json.loads(raw)
+        if len(rows) != status['record_count']:
+            raise ValueError('Catalog size mismatch')
     validate(rows)
     if len(rows) < 10000:
         raise ValueError('Expected the complete active catalog, not a subgroup')
@@ -82,7 +95,26 @@ def main():
             os.replace(tmp, TARGET)
         finally:
             tmp.unlink(missing_ok=True)
-    print(f'{len(rows)} orbits: {TARGET}')
+    print(f'{len(rows)} orbits: {TARGET}', flush=True)
+    return digest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--file', type=Path, help='Use a complete local active CSV or OMM JSON file')
+    mode.add_argument('--watch', action='store_true', help='Check Orbit Data every six hours')
+    args = parser.parse_args()
+    if not args.watch:
+        refresh(args.file)
+        return
+    digest = None
+    while True:
+        try:
+            digest = refresh(previous=digest)
+        except (OSError, HTTPException, EOFError, ValueError, TypeError, KeyError) as error:
+            print(f'Update failed: {error}. Keeping the previous catalog.', flush=True)
+        time.sleep(6 * 3600)
 
 
 if __name__ == '__main__':

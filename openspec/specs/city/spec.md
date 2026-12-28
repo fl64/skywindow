@@ -41,3 +41,12 @@ The app SHALL distinguish measured and estimated heights, preserve corrections l
 
 - **WHEN** an outline has neither a name nor an address
 - **THEN** the card indicates missing data and provides a map action
+
+### Requirement: Local ground data
+
+The app SHALL load ground ways only on explicit request with rounded coordinates. It SHALL preserve saved buildings and height corrections.
+
+#### Scenario: Offline reuse
+
+- **WHEN** the observer reloads with saved streets and no network
+- **THEN** the map layers remain available without a new request
