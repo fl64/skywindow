@@ -53,8 +53,8 @@ header{top:var(--gap)}footer{bottom:var(--gap)}.bar{pointer-events:auto;font-siz
   article{max-height:calc(100% - 32px);width:45%}
 }
 #inspect,#exitMap,#saveHeight{background:#93eedc21;color:var(--mint);margin-block:8px}
-#house{width:min(360px,92vw);border:1px solid var(--line);border-radius:17px;background:#101e31;color:var(--ink);padding:20px;overflow-wrap:anywhere}
-#house::backdrop{background:#020a1670;backdrop-filter:blur(4px)}
+#house,#detail{width:min(360px,92vw);border:1px solid var(--line);border-radius:17px;background:#101e31;color:var(--ink);padding:20px;overflow-wrap:anywhere}
+#house::backdrop,#detail::backdrop{background:#020a1670;backdrop-filter:blur(4px)}
 #houseInfo{white-space:pre-line;font-size:13px;margin:12px 0}
 #tip{max-width:min(330px,94vw);overflow-wrap:anywhere}
 #legend p{font-size:13px}#legend div{line-height:1.9}
@@ -85,3 +85,7 @@ select{color:inherit;background:#182c43;border:1px solid var(--line);border-radi
 .idle .chrome:not(:focus-within) .bar{pointer-events:none}
 @media(max-width:450px){#playback{width:auto}#playback button{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){header,footer,button{transition:none}}
+
+#halo{pointer-events:none;position:fixed;width:22px;height:22px;border:1px solid #bcf6eeaa;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 12px #9aefda55}
+#objectName{font-size:21px;color:var(--mint)}#facts{white-space:pre-line;line-height:1.9;margin:12px 0}
+#links{display:flex;gap:14px;flex-wrap:wrap;color:var(--mint);font-size:13px}

@@ -1,4 +1,4 @@
-export const appearanceDefaults={skyMode:'natural',dynamic:true,sunGlow:true,moonlight:true,
+export const appearanceDefaults={skyMode:'celestial',skyVersion:2,dynamic:true,sunGlow:true,moonlight:true,
   haze:true,hazeAmount:65,extinction:true,perspective:true,effects:true,twinkle:100,glow:true,landscape:true};
 const defaults = {...appearanceDefaults,info:true,cityInfo:true,skyInfo:true,satInfo:true,
   starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
@@ -24,7 +24,7 @@ export function load() {
     }
     if(['ambient','explore','science'].includes(saved.mode)) view.mode=saved.mode;
     else if(saved.science) view.mode='science';
-    if(['natural','celestial','night'].includes(saved.skyMode)) view.skyMode=saved.skyMode;
+    if(['celestial','night'].includes(saved.skyMode) || (saved.skyVersion===2 && saved.skyMode==='natural')) view.skyMode=saved.skyMode;
     if(Number.isFinite(saved.limit)) {
       view.limit=saved.limit;
       if(saved.fullCatalog===undefined) view.fullCatalog=saved.limit>=defaults.limit;

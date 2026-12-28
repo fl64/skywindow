@@ -15,6 +15,7 @@
     <b>✧　SKYWINDOW</b><span id="heading"></span>
     <div class="bar"><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
   </header>
+  <div id="halo" hidden></div>
   <div id="tip" hidden></div>
   <aside id="panel" aria-labelledby="panelName" hidden>
     <div class="row title">
@@ -146,6 +147,11 @@
     <p id="tileError" hidden>Some map tiles did not load. Check your connection.</p>
   </article>
 </section>
+<dialog id="detail" aria-labelledby="objectName">
+  <div class="row"><b id="objectName"></b><button aria-label="Close" id="dismiss">×</button></div>
+  <p id="facts"></p><div id="links"></div>
+  <small id="surveyNote">A survey shows the surrounding sky, not the stellar surface. Stellar data: HYG 4.1, David Nash, CC BY-SA 4.0.</small>
+</dialog>
 <dialog id="house">
   <form method="dialog">
     <div class="row"><b id="houseName"></b><button value="cancel" formnovalidate aria-label="Close">×</button></div>

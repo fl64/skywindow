@@ -19,7 +19,7 @@ export function positions(records,view,date) {
     const dot=(p.x*solar.x+p.y*solar.y+p.z*solar.z)/length;
     // Cylindrical Earth shadow; ignores penumbra and attitude of solar panels.
     const shadow=dot<0 && p.x*p.x+p.y*p.y+p.z*p.z-dot*dot<6371**2;
-    return {at:[h.azimuth/rad,h.elevation/rad],distance:h.rangeSat,shadow};
+    return {at:[h.azimuth/rad,h.elevation/rad],distance:h.rangeSat,height:S.eciToGeodetic(p,S.gstime(t)).height,shadow};
   }
   const result=[];
   for (const {rec,epoch,name,id} of records) {
@@ -32,7 +32,7 @@ export function positions(records,view,date) {
       if(!at) break;
       trail.push(at);
     }
-    result.push({...p,name:id===25544?'ISS':name,trail,
+    result.push({...p,id,name:id===25544?'ISS':name,trail,
       brightness:p.shadow?0.18:clamp((600/p.distance)**2,0.24,1),
       info:`NORAD ${id} · ${Math.round(p.distance)} km · ${p.shadow?'in shadow':'sunlit'}`});
   }

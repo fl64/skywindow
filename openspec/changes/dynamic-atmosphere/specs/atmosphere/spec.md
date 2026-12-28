@@ -2,7 +2,7 @@
 
 ### Requirement: Sky modes
 
-The app SHALL offer Natural, Celestial and Deep Night. Natural SHALL be the default for new observers. Dynamic lighting can be disabled.
+The app SHALL offer Natural, Celestial and Deep Night. Celestial SHALL be the default for new observers and for legacy Natural preferences. Explicit mode selections after migration SHALL persist. Dynamic lighting can be disabled.
 
 #### Scenario: Daylight comparison
 

@@ -124,15 +124,17 @@ export function renderer(canvas) {
       b.globalAlpha=opacity;
       const seed=Number.isFinite(p.seed)?p.seed:0;
       const flux=view.effects && !p.body && Number.isFinite(time)?scintillation(seed,time,p.at[1])**(view.twinkle/100):1;
-      const r=p.body==='Sun'?10:p.body==='Moon'?9:clamp(2.85*Math.pow(.81,p.mag),.85,3.8)*Math.pow(flux,.22);
+      const daylight=light.celestial && !p.body?light.day:0;
+      const r=p.body==='Sun'?10:p.body==='Moon'?9:clamp(2.85*Math.pow(.81,p.mag),.85,3.8)*Math.pow(flux,.22)+.35*daylight;
       const color=p.body==='Mars'?'#ffad85':p.body==='Moon'?'#f8f6df':p.body?'#ffdb98':
         p.bv>1.3?'#ffb894':p.bv>.65?'#ffe1b9':p.bv<.05?'#acd6ff':'#edf5ff';
       if(p.body==='Moon') {
         moon(x,y,r,p.at,sky.points.find(q=>q.body==='Sun').at);
       } else {
+        if(daylight) {b.globalAlpha=.38*daylight;dot(b,x,y,r+.7,'#102853');}
         b.globalAlpha=opacity*clamp(.85*flux,.2,1);
         if(p.body==='Sun'?light.sunlight>0:view.effects && view.glow && r>1.2) glow(b,x,y,r*6,color+'55');
-        b.globalAlpha=opacity*clamp(clamp(1.42-p.mag*.12,.62,1)*Math.pow(flux,.65),.3,1);
+        b.globalAlpha=opacity*clamp(clamp(1.42-p.mag*.12+.22*daylight,.62,1)*Math.pow(flux,.65),.3,1);
         dot(b,x,y,r,color);
         if(r>1.6) dot(b,x,y,r*.54,'#ffffffdf');
       }

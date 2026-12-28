@@ -1,0 +1,40 @@
+const A=window.Astronomy;
+const local=date=>date.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
+const km=n=>Math.round(n).toLocaleString('en-GB')+' km';
+const wiki=term=>'https://en.wikipedia.org/wiki/'+encodeURIComponent(term.replaceAll(' ','_'));
+export function details(item,date,view) {
+  const fields=[],links=[];
+  if(item.seed) {
+    fields.push(`HIP ${item.seed} · ${item.figure}`);
+    if(item.ly) fields.push(`${item.ly} light-years`);
+    if(item.spectrum) fields.push(`Spectral class ${item.spectrum}`);
+    const [ra,dec]=item.eq;
+    const target=encodeURIComponent(`${(ra+360)%360} ${dec>=0?'+':''}${dec}`);
+    links.push(['Sky survey ↗',`https://aladin.cds.unistra.fr/AladinLite/?target=${target}&fov=0.5&survey=P%2FDSS2%2Fcolor`]);
+    links.push(['Learn more ↗',item.named?wiki(item.name):wiki(item.figure+' (constellation)')]);
+  } else if(item.body) {
+    fields.push('Distance from Earth · '+km(item.distance));
+    if(item.body!=='Sun') fields.push(`Illuminated ${Math.round(item.phase*100)}%`);
+    if(item.body==='Moon') {
+      const full=A.SearchMoonPhase(180,date,32);
+      if(full) fields.push('Next full moon · '+local(full.date));
+    }
+    const observer=new A.Observer(view.lat,view.lng,0);
+    for(const dir of [1,-1]) {
+      const event=A.SearchRiseSet(item.body,observer,dir,date,1);
+      if(event) fields.push((dir===1?'Rise':'Set')+' · '+local(event.date));
+    }
+    links.push(['NASA · images and facts ↗',`https://science.nasa.gov/${item.body.toLowerCase()}/`]);
+  } else if(item.trail) {
+    fields.push(item.info,'Orbital altitude · '+km(item.height),'Predicted position');
+    links.push(['Orbit data ↗',`https://celestrak.org/satcat/records.php?CATNR=${item.id}`]);
+  } else {
+    fields.push('Constellation',item.members.join(' · '));
+    links.push(['Learn more ↗',wiki(item.name+' (constellation)')]);
+    if(item.name==='Orion') links.push(['NASA · Orion ↗','https://science.nasa.gov/asset/hubble/orion-constellation/']);
+  }
+  if(Number.isFinite(item.mag)) fields.push(`Magnitude ${item.mag.toFixed(2)}`);
+  if(item.at) fields.push(`Az ${item.at[0].toFixed(1)}° · Alt ${item.at[1].toFixed(1)}°`);
+  fields.push(local(date)+' · device time');
+  return {fields,links};
+}

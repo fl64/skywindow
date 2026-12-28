@@ -1,3 +1,4 @@
+import {details} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
 import {catalog,sky} from './astronomy.js';
@@ -130,13 +131,27 @@ function map(inspect=false,focus=null) {
   if(inspect) showMap(blocks,draw.visibleBuildings(),focus);
   else showMap();
 }
+function inspectObject(item) {
+  const {fields,links}=details(item,new Date(skyTime()),view);
+  $('objectName').textContent=item.name;
+  $('facts').textContent=fields.filter(Boolean).join('\n');
+  $('surveyNote').hidden=!item.seed;
+  $('links').replaceChildren(...links.map(([text,href])=>{
+    const link=document.createElement('a');
+    link.textContent=text;link.href=href;link.target='_blank';link.rel='noreferrer';return link;
+  }));
+  pointer=null;tooltip();$('detail').showModal();
+}
+$('dismiss').onclick=()=>$('detail').close();
 function tooltip() {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
   const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
   tip.hidden=view.mode==='ambient' || !item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
+  const halo=$('halo');halo.hidden=tip.hidden || !!building;
   if(tip.hidden) return;
+  halo.style.left=item.x+'px';halo.style.top=item.y+'px';
   const [az,el]=item.at || [];
-  tip.textContent=[item.name,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
+  tip.textContent=[item.name,item.figure,item.ly && `${item.ly} light-years`,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
     item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ`:'',item.info].filter(Boolean).join('\n');
   tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
   tip.style.top=Math.max(6,item.y-tip.offsetHeight-16)+'px';
@@ -240,7 +255,7 @@ $('clock').onclick=()=>{
 };
 $('liveTime').onclick=()=>$('now').click();
 window.onkeydown=e=>{
-  if(e.key==='Escape' && !$('house').open && $('setup').hidden && !$('panel').hidden) {
+  if(e.key==='Escape' && !$('house').open && !$('detail').open && $('setup').hidden && !$('panel').hidden) {
     if(activePage) page();else $('close').click();
   }
 };
@@ -268,6 +283,10 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
   if(!drag || Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>4) return;
   const row=draw.buildingAt(e.clientX,e.clientY);
+  if(!row && view.info && view.mode!=='ambient') {
+    const item=draw.nearest(e.clientX,e.clientY);
+    if(item && (item.trail?view.satInfo:view.skyInfo)) inspectObject(item);
+  }
   if(row && view.mode!=='ambient' && view.info && view.cityInfo) select(row);
 };
 canvas.onlostpointercapture=()=>{drag=null;persist();};

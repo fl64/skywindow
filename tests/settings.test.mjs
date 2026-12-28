@@ -11,3 +11,13 @@ test('legacy settings survive display overrides',()=>{
   delete globalThis.localStorage;
   assert.equal(load().mode,'explore');
 });
+test('show daylight stars by default and migrate the old default only once',()=>{
+  assert.equal(load().skyMode,'celestial');
+  let saved={skyMode:'natural',heights:{137:18}};
+  globalThis.localStorage={getItem:()=>JSON.stringify(saved)};
+  const migrated=load();assert.equal(migrated.skyMode,'celestial');
+  assert.equal(migrated.heights[137],18);
+  saved={...migrated,skyMode:'natural'};assert.equal(load().skyMode,'natural');
+  saved={skyMode:'night'};assert.equal(load().skyMode,'night');
+  delete globalThis.localStorage;
+});

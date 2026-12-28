@@ -11,13 +11,18 @@ function vector([ra,dec]) {
   return [c*Math.cos(ra*rad),c*Math.sin(ra*rad),Math.sin(dec*rad)];
 }
 export async function catalog() {
-  const [stars,lines]=await Promise.all(['stars','constellations'].map(async name=>{
+  async function read(name) {
     const response=await fetch(`data/${name}.json`);
     if (!response.ok) throw Error(name);
     return response.json();
-  }));
-  return [stars.map(row=>({v:vector(row),mag:row[2],bv:+row[3],seed:row[4],
-    name:names[row[4]] || `HIP ${row[4]}`,named:!!names[row[4]]})),
+  }
+  const [stars,lines,properties]=await Promise.all([read('stars'),read('constellations'),read('stellar').catch(()=>({}))]);
+  return [stars.map(row=>{
+    const seed=row[4], [alias,ly,spectrum]=properties[seed] || [];
+    const figure=A.Constellation((row[0]+360)%360/15,row[1]).name;
+    return {v:vector(row),eq:row.slice(0,2),mag:row[2],bv:+row[3],seed,ly,spectrum,figure,
+      name:names[seed] || alias?.replace(/\s+/g,' ') || `HIP ${seed}`,named:!!names[seed]};
+  }),
     lines.map(([name,paths])=>[name,paths.map(path=>path.map(vector))])];
 }
 // Horizontal coordinates depend on the site and time, not the camera or twinkle phase.
@@ -42,7 +47,7 @@ export function sky(data,view,date) {
     const eq=A.Equator(body,date,observer,true,true);
     const h=A.Horizon(date,observer,eq.ra,eq.dec,null);
     const light=A.Illumination(body,date);
-    points.push({body,name,named:true,at:[h.azimuth,h.altitude],mag:light.mag,phase:light.phase_fraction,
+    points.push({body,name,named:true,at:[h.azimuth,h.altitude],distance:light.geo_dist*A.KM_PER_AU,mag:light.mag,phase:light.phase_fraction,
       info:body==='Moon'?`Illuminated ${Math.round(light.phase_fraction*100)}%`:''});
   }
   const chart={points,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};

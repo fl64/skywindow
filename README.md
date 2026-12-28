@@ -34,7 +34,7 @@ LIVE uses the current time. You can pause the simulation or change its speed. Th
 The simulation returns to LIVE if the difference exceeds one day. The clock uses the time zone of your device.
 
 The full catalog option removes the magnitude filter. The local catalog contains 5,044 stars through magnitude 6.
-The sky model ignores clouds, light pollution and atmospheric refraction. Stars remain visible during the day.
+The sky model ignores clouds, light pollution and atmospheric refraction. Celestial keeps stars visible by day. Natural hides them in daylight. Deep Night removes sunlight.
 The app enlarges the Sun and Moon. Twinkling simulates changes in brightness near the horizon.
 
 ## City and privacy
@@ -70,6 +70,7 @@ Use an HTTPS proxy for public access. For static hosting, serve only `index.html
 Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and the terms of each data source before public use.
 
 - Map and buildings: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+- `data/stellar.json`: [HYG 4.1, David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This subset retains the same license. It maps Hipparcos IDs to a name or designation, distance in light-years and spectral class. It excludes unknown distances.
 - Stars and constellation lines: [d3-celestial](https://github.com/ofrohn/d3-celestial), Olaf Frohn, BSD. See `vendor/celestial-LICENSE.txt`.
   The star data comes from XHIP, Anderson and Francis (2012), V/137D. It includes J2000 coordinates, magnitude, B−V and HIP identifiers.
 - [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy) and [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js): MIT. [Leaflet 1.9.4](https://leafletjs.com/): BSD. See `vendor/` for licenses.
