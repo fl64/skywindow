@@ -1,0 +1,244 @@
+import {camera,clamp,rad} from './projection.js';
+import {skyline,heightSource,outline} from './horizon.js';
+const tau=2*Math.PI;
+// Smooth, independent noise bands represent visual scintillation, not measured seeing.
+function noise(seed,t) {
+  const n=Math.floor(t),u=t-n;
+  function sample(i) {
+    let x=Math.imul(seed+31,0x45d9f3b)^Math.imul(i,0x27d4eb2d);
+    x=Math.imul(x^(x>>>16),0x45d9f3b);
+    return (x^(x>>>16))/2147483648;
+  }
+  return sample(n)*(1-u*u*(3-2*u))+sample(n+1)*u*u*(3-2*u);
+}
+export function scintillation(seed,time,elevation) {
+  const air=1/Math.sqrt(.025+Math.sin(rad*elevation));
+  return Math.exp(Math.min(.38,.09*air)*(.75*noise(seed,time*6.7)+.42*noise(seed+7919,time*2.1)));
+}
+export function renderer(canvas) {
+  const ctx=canvas.getContext('2d'), base=document.createElement('canvas');
+  const b=base.getContext('2d');
+  let w,h,scale,project,horizon,labels,objects,visible;
+  function dot(c,x,y,r,color) {
+    c.beginPath(); c.arc(x,y,r,0,tau); c.fillStyle=color; c.fill();
+  }
+  function glow(c,x,y,r,color) {
+    const light=c.createRadialGradient(x,y,0,x,y,r);
+    light.addColorStop(0,color);light.addColorStop(1,'transparent');
+    dot(c,x,y,r,light);
+  }
+  function moon(x,y,r,at,sun) {
+    // The bright limb faces the Sun even when it is behind the camera.
+    const [a,e]=at.map(v=>v*rad), [sa,se]=sun.map(v=>v*rad);
+    const dx=Math.cos(se)*Math.sin(sa-a);
+    const dy=Math.sin(se)*Math.cos(e)-Math.cos(se)*Math.sin(e)*Math.cos(sa-a);
+    const cosPhase=Math.sin(se)*Math.sin(e)+Math.cos(se)*Math.cos(e)*Math.cos(sa-a);
+    const toward=project(at[0]+.01*dx/Math.max(.001,Math.cos(e)),at[1]+.01*dy);
+    b.save();b.translate(x,y);b.rotate(Math.atan2(toward[1]-y,toward[0]-x));
+    dot(b,0,0,r,'#273752');b.beginPath();b.arc(0,0,r,-Math.PI/2,Math.PI/2);
+    for(let i=0;i<=48;i++) b.lineTo(r*cosPhase*Math.sin(i*Math.PI/48),r*Math.cos(i*Math.PI/48));
+    b.fillStyle='#fff5da';b.fill();b.restore();
+  }
+  function path(c,coords,color) {
+    c.beginPath();let start=true;
+    for (const at of coords) {
+      const p=project(...at);
+      if (!p) {start=true;continue;}
+      if(start) c.moveTo(...p); else c.lineTo(...p);
+      start=false;
+    }
+    c.strokeStyle=color;c.stroke();
+  }
+  function label(text,x,y,color) {
+    const end=x+b.measureText(text).width;
+    if(x<4||end>w-4||y<18||y>h-6||labels.some(([l,r,t])=>Math.abs(t-y)<16&&l<end+6&&r>x-6)) return;
+    labels.push([x,end,y]);b.fillStyle=color;b.fillText(text,x,y);
+  }
+  const city=document.createElement('canvas'),buffers={};
+  let profile,previous,profileKey,edges=[],home=[];
+  function covered(x,y) {
+    return profile?.at(x,y);
+  }
+  function background(view,sky,buildings,time) {
+    w=innerWidth;h=innerHeight;scale=Math.min(devicePixelRatio,2);
+    for(const c of [b,ctx]) {
+      if (c.canvas.width!==Math.floor(w*scale) || c.canvas.height!==Math.floor(h*scale)) {
+        c.canvas.width=w*scale;c.canvas.height=h*scale;
+      }
+      c.setTransform(scale,0,0,scale,0,0);c.textAlign='left';
+      c.font='12px system-ui';c.lineWidth=.8;
+    }
+    project=camera(view,w,h);horizon=Math.max(0,project(view.az,0)[1]);labels=[];objects=[];
+    const key=[w,h,view.alt,view.az,view.fov,view.eye,JSON.stringify(view.heights)].join('/');
+    if(previous!==buildings || profileKey!==key) {
+      profile=buildings?.length?skyline(buildings,view,w,h,buffers):null;
+      if(profile) {
+        if(city.width!==w || city.height!==h) {city.width=w;city.height=h;}
+        city.getContext('2d').putImageData(new ImageData(profile.pixels,w,h),0,0);
+      }
+      home=buildings?.filter(row=>row.inside) || [];
+      edges=outline(home,view,w,h);
+      previous=buildings;profileKey=key;
+    }
+    const bottom=Math.min(h*2,horizon);
+    const g=b.createLinearGradient(0,0,0,bottom);
+    for (const [stop,color] of [[0,'#030612'],[.47,'#09162e'],[.8,'#162f49'],[.96,'#385671'],[1,'#977785']]) g.addColorStop(stop,color);
+    b.fillStyle=g;b.fillRect(0,0,w,h);
+    glow(b,w*.22,horizon,w*.48,'#45beb928');
+    b.save();b.beginPath();b.rect(0,0,w,horizon);b.clip();
+    if(view.grid) {
+      for(let el=10;el<90;el+=10) path(b,Array.from({length:179},(_,i)=>[view.az+i-89,el]),'#a4d6ff23');
+      for(let az=0;az<360;az+=15) path(b,Array.from({length:46},(_,i)=>[az,i*2]),'#a4d6ff1a');
+    }
+    if(view.lines) for(const [name,paths] of sky.lines) {
+      const pts=[];
+      for(const line of paths) {
+        path(b,line,view.science?'#8ebbe269':'#8ebbe232');
+        for(const at of line) {
+          const p=project(...at);
+          if(p && p[0]>0 && p[0]<w && p[1]>0 && p[1]<Math.min(h,horizon)) pts.push(p);
+        }
+      }
+      if(view.science && pts.length>=3) {
+        const mean=i=>pts.reduce((a,p)=>a+p[i],0)/pts.length;
+        label(name.toUpperCase(),mean(0)-name.length*3,mean(1)+22,'#95b8dbb0');
+      }
+    }
+    for(const p of sky.points) {
+      if(p.at[1]<0 || (p.body?!view.planets:!view.fullCatalog && p.mag>view.limit)) continue;
+      const pos=project(...p.at);
+      if(!pos) continue;
+      const [x,y]=pos;
+      if(x<0||y<0||x>w||y>h) continue;
+      const seed=Number.isFinite(p.seed)?p.seed:0;
+      const flux=view.effects && !p.body && Number.isFinite(time)?scintillation(seed,time,p.at[1])**(view.twinkle/100):1;
+      const r=p.body==='Sun'?10:p.body==='Moon'?9:clamp(2.85*Math.pow(.81,p.mag),.85,3.8)*Math.pow(flux,.22);
+      const color=p.body==='Mars'?'#ffad85':p.body==='Moon'?'#f8f6df':p.body?'#ffdb98':
+        p.bv>1.3?'#ffb894':p.bv>.65?'#ffe1b9':p.bv<.05?'#acd6ff':'#edf5ff';
+      if(p.body==='Moon') {
+        moon(x,y,r,p.at,sky.points.find(q=>q.body==='Sun').at);
+      } else {
+        b.globalAlpha=clamp(.85*flux,.2,1);
+        if(view.effects && view.glow && r>1.2) glow(b,x,y,r*6,color+'55');
+        b.globalAlpha=clamp(clamp(1.42-p.mag*.12,.62,1)*Math.pow(flux,.65),.3,1);
+        dot(b,x,y,r,color);b.globalAlpha=1;
+        if(r>1.6) dot(b,x,y,r*.54,'#ffffffdf');
+      }
+      if(covered(x,y)) continue;
+      objects.push({...p,x,y});
+      if(view.science && p.named) label(p.name,x+r+6,y-5,p.body?'#ffe5b6':'#d2e6ff');
+    }
+    b.restore();
+    if(horizon<h) {
+      const ground=b.createLinearGradient(0,horizon,0,h);
+      ground.addColorStop(0,'#394054');ground.addColorStop(.55,'#101c30');ground.addColorStop(1,'#060c18');
+      b.fillStyle=ground;b.fillRect(0,horizon,w,h-horizon);
+      if(!profile && view.landscape) {
+        const ridges=[
+          [0.12,0.07,0.24,0.27,0.18,0.1,0.2,0.14,0.08,0.17,0.23,0.21,0.1],
+          [0.26,0.22,0.39,0.42,0.32,0.38,0.45,0.4,0.27,0.31,0.45,0.39,0.29],
+          [0.41,0.51,0.53,0.68,0.64,0.59,0.65,0.56,0.53,0.46,0.58,0.62,0.47]
+        ];
+        const depth=Math.min(h-horizon,h*.14);
+        for(const [i,points] of ridges.entries()) {
+          const mist=b.createLinearGradient(0,horizon,0,horizon+depth);
+          mist.addColorStop(0,['#63738b','#344561','#15263e'][i]);
+          mist.addColorStop(1,'#060c18');
+          b.fillStyle=mist;b.beginPath();b.moveTo(0,h);
+          for(let x=0;x<w+2;x+=2) {
+            const t=Math.min(11.999,x/w*12),n=Math.floor(t),u=t-n;
+            const slope=points[n]+(points[n+1]-points[n])*u*u*(3-2*u);
+            const detail=.012*Math.sin(13*t+i)+.007*Math.cos(31*t+2*i)+.004*Math.sin(57*t);
+            b.lineTo(x,horizon+depth*(slope+detail));
+          }
+          b.lineTo(w,h);b.fill();
+        }
+      }
+    }
+  }
+  function frame(view,satellites) {
+    ctx.drawImage(base,0,0,w,h);visible=objects.slice();
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w,horizon);ctx.clip();
+    const drawn=[];
+    for(const p of satellites) {
+      const pos=project(...p.at);if(!pos) continue;
+      const [x,y]=pos;
+      if(x<0||x>w||y<0||y>h||covered(x,y)||drawn.some(q=>Math.hypot(x-q.x,y-q.y)<5)) continue;
+      drawn.push({x,y});visible.push({...p,x,y});
+      ctx.setLineDash([3,5]);path(ctx,p.trail,'#78efda99');
+      ctx.globalAlpha=.35+.65*p.brightness;
+      const tint=p.shadow?'#9eb5cf':'#70fadb';
+      glow(ctx,x,y,15,tint+'80');dot(ctx,x,y,1+2*p.brightness,tint);
+      ctx.globalAlpha=1;
+      if(view.science) {ctx.fillStyle=tint;ctx.fillText(p.name,x+8,y-7);}
+    }
+    ctx.restore();
+    if(profile) {
+      ctx.drawImage(city,0,0,w,h);
+      drawAddresses(view);
+    }
+    if(view.own && home.length) {
+      ctx.save();ctx.strokeStyle='#a1f4dd55';ctx.lineWidth=1;
+      ctx.beginPath();
+      for(const [x,y,u,v] of edges) {ctx.moveTo(x,y);ctx.lineTo(u,v);}
+      ctx.stroke();
+      // A wall that spans the whole viewport can have all its edges outside it.
+      if(h>360) {
+        ctx.translate(54,h-(w<=800?178:134));
+        let radius=1;
+        for(const row of home) for(const [x,y] of row.ring) radius=Math.max(radius,Math.hypot(x,y));
+        ctx.strokeStyle='#b9ffefaa';ctx.lineWidth=1.3;
+        for(const row of home) {
+          ctx.beginPath();
+          for(const [x,y] of row.ring) ctx.lineTo(39*x/radius,-39*y/radius);
+          ctx.stroke();
+        }
+        ctx.rotate(view.az*rad);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-14);ctx.stroke();
+        dot(ctx,0,0,2.6,'#a1f4dd');
+      }
+      ctx.restore();
+    }
+    if(view.grid) {
+      ctx.save();ctx.font='11px monospace';ctx.textAlign='center';
+      for(let a=0;a<360;a+=5) {
+        const p=project(a,0);if(!p) continue;
+        const y=Math.min(h-32,horizon);
+        ctx.fillStyle='#c0d8e5bb';ctx.fillRect(p[0],y,1,a%15?4:9);
+        if(a%15===0) ctx.fillText(['N','NE','E','SE','S','SW','W','NW'][a/45] || a+'°',p[0],y+23);
+      }
+      ctx.restore();
+    }
+  }
+  function drawAddresses(view) {
+    if(!view.addresses && !view.distances && !view.levels && !view.diagnostic) return;
+    const placed=[];
+    ctx.save();ctx.font='12px system-ui';ctx.textAlign='center';
+    for(const {row,x,y,count} of profile.labels) {
+      if(count<30) continue;
+      const text=[view.addresses && (row.address || row.name),
+        view.distances && `${Math.round(row.nearest)} m`,view.levels && row.floors && `${row.floors} fl.`,
+        view.diagnostic && heightSource(row,view)].filter(Boolean).join(' · ');
+      if(!text) continue;
+      const width=ctx.measureText(text).width+16;
+      if(width>w-12) continue;
+      const left=clamp(x-width/2,6,w-width-6),top=clamp(y-33,5,h-25);
+      if(placed.some(([l,t,r])=>Math.abs(t-top)<26 && left<r+6 && left+width>l-6)) continue;
+      placed.push([left,top,left+width]);
+      ctx.globalAlpha=clamp(1.08-row.nearest/950,.40,1);
+      ctx.strokeStyle='#bce1f080';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left+width/2,top+22);ctx.stroke();
+      ctx.fillStyle='#061325e0';ctx.beginPath();ctx.roundRect(left,top,width,22,6);ctx.fill();
+      ctx.fillStyle='#d5e7f4';ctx.fillText(text,left+width/2,top+15);
+    }
+    ctx.restore();
+  }
+  function nearest(x,y) {
+    if(covered(x,y)) return;
+    let target,dist=16;
+    for(const p of visible || []) {
+      const d=Math.hypot(x-p.x,y-p.y);
+      if (d<=dist) {target=p;dist=d;}
+    }
+    return target;
+  }
+  return {background,frame,nearest,buildingAt:covered,visibleBuildings:()=>profile?.labels.map(l=>l.row) || []};
+}

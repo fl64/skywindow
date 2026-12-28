@@ -1,0 +1,277 @@
+import {load,save,viewpoint} from './settings.js';
+import {setup} from './map.js';
+import {catalog,sky} from './astronomy.js';
+import {orbits,positions,lifetime} from './satellites.js';
+import {renderer} from './renderer.js';
+import {wrap,clamp,framing} from './projection.js';
+import {region,buildings} from './geodata.js';
+import {footprints,heightSource} from './horizon.js';
+const $=id=>document.getElementById(id);
+const view=load(), draw=renderer($('sky'));
+let data,records=[],showMap,drag,idle,pointer,orbitError=false;
+let current,blocks=[],ownBlocks=[],request;
+const controls=['fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit','alt','fov',
+  'ceiling','windowMode','effects','grid','city','floor','autoAlt','own','addresses','distances','levels','diagnostic'];
+view.home ||= viewpoint(view);
+for(const option of document.querySelectorAll('#playback [data-rate]')) $('rateOptions').append(option.cloneNode(true));
+const rates=document.querySelectorAll('[data-rate]');
+let rate=1,isLive=true,anchor=0,start=0;
+function skyTime() {return isLive?Date.now():anchor+(performance.now()-start)*rate;}
+function playback(next,time,live=false) {
+  anchor=time;start=performance.now();rate=next;isLive=live;
+  for(const button of rates) button.setAttribute('aria-pressed',!live && +button.dataset.rate===rate);
+  $('now').setAttribute('aria-pressed',live);
+  summary();wake();paint();
+}
+for(const button of rates) button.onclick=()=>playback(+button.dataset.rate,skyTime());
+$('now').onclick=()=>{ $('time').value=0;playback(1,Date.now(),true);$('now').blur(); };
+$('time').oninput=()=>playback(1,Date.now()+Number($('time').value)*60000);
+async function city(online=false) {
+  request?.abort();
+  const job=request=new AbortController();
+  const timeout=setTimeout(()=>job.abort(),20000);
+  if(!online) {blocks=[];ownBlocks=[];}
+  $('fetchCity').disabled=true;
+  $('area').textContent=online?'Loading buildings…':'Checking saved outlines…';
+  try {
+    const result=await buildings(region(view),job.signal,online);
+    if(request!==job) return;
+    if(!result) { $('area').textContent='No saved buildings for this location.';return; }
+    blocks=footprints(result.rows,view);
+    ownBlocks=blocks.filter(row=>row.inside);
+    const count=blocks.filter(b=>b.estimated).length;
+    $('area').textContent=`Within 700 m: ${blocks.length}. Estimated heights: ${count}. `+
+      new Date(result.time).toLocaleDateString('en-GB')+(result.unsaved?' · not cached':'')+
+      (result.version===2?` · With addresses: ${blocks.filter(b=>b.address).length}`:' · Reload buildings for addresses and height corrections.');
+    if(online) {view.city=true;persist();}
+  } catch {
+    if(request===job) $('area').textContent=blocks.length?'Update failed. Showing saved buildings.':'No building data. Showing the default horizon.';
+  } finally {
+    clearTimeout(timeout);
+    if(request===job) {$('fetchCity').disabled=false;sync();}
+  }
+}
+$('fetchCity').onclick=()=>city(true);
+$('home').onclick=()=>{Object.assign(view,view.home);pointer=null;persist();sync();};
+function summary() {
+  if(!current) return;
+  $('siteSummary').textContent=`Floor ${view.floor} · ${current.eye} m · ${Math.round(view.az)%360}°`;
+  $('lensSummary').textContent=`${view.windowMode?'Window':'Free view'} · width ${Math.round(current.fov)}°`;
+  $('starsSummary').textContent=[view.fullCatalog?'Full catalog':`Up to ${view.limit}ᵐ`,view.lines && 'constellations',view.grid && 'grid'].filter(Boolean).join(' · ');
+  $('orbitsSummary').textContent=view.satellites?`${records.length} orbits${view.trails?' · paths':''}`:'Hidden';
+  $('townSummary').textContent=blocks.length?`Buildings: ${blocks.length} · ${view.city?'visible':'hidden'}`:'Load buildings';
+  $('hoursSummary').textContent=isLive?'Now · LIVE':rate?`Simulation · ×${rate}`:'Paused';
+  $('visualSummary').textContent=view.effects?`Twinkling ${view.twinkle}%${view.glow?' · glow':''}`:'Star effects off';
+}
+function notice(text) {
+  $('notice').textContent=text;$('notice').hidden=!text;
+}
+function persist() {
+  if (!save(view)) notice('Storage unavailable. Settings last until you reload.');
+}
+function wake() {
+  clearTimeout(idle);document.body.classList.remove('idle');
+  if (isLive && !view.science && $('panel').hidden) idle=setTimeout(()=>document.body.classList.add('idle'),3500);
+}
+function houseName(row) {return row.address || row.name || 'No address available';}
+function info(row) {
+  const height=view.heights[row.id] || row.height;
+  return `${Math.round(row.nearest)} m to facade · ${row.floors?row.floors+' floors':'floor count unknown'}\nHeight ${height} m · ${heightSource(row,view)}`;
+}
+function select(row) {
+  const dialog=$('house');
+  $('houseName').textContent=houseName(row);
+  $('houseInfo').textContent=info(row)+(row.id?'':'\nReload buildings to edit the height.');
+  $('meters').value=view.heights[row.id] || row.height;
+  $('meters').disabled=$('saveHeight').disabled=!row.id;
+  $('undoHeight').disabled=!view.heights[row.id];
+  $('onMap').hidden=!$('setup').hidden;
+  dialog.returnValue='';
+  dialog.querySelector('form').onsubmit=event=>{
+    const action=event.submitter?.value;
+    if(action==='map') {map(true,row);return;}
+    if(!row.id || !['save','reset'].includes(action)) return;
+    if(action==='save') view.heights[row.id]=Number($('meters').value);
+    else delete view.heights[row.id];
+    persist();sync();
+    if(!$('setup').hidden) showMap(blocks,draw.visibleBuildings(),row);
+  };
+  dialog.showModal();
+}
+function map(inspect=false,focus=null) {
+  $('setup').hidden=false;$('night').hidden=true;
+  showMap ||= setup(view,changes=>{
+    if(changes) {
+      Object.assign(view,changes);view.home=viewpoint(view);persist();city();
+    }
+    $('setup').hidden=true;$('night').hidden=false;
+    sync();
+  },select);
+  if(inspect) showMap(blocks,draw.visibleBuildings(),focus);
+  else showMap();
+}
+function tooltip() {
+  const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
+  const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
+  tip.hidden=!item;
+  if(!item) return;
+  const [az,el]=item.at || [];
+  tip.textContent=[item.name,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
+    item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ`:'',item.info].filter(Boolean).join('\n');
+  tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
+  tip.style.top=Math.max(6,item.y-tip.offsetHeight-16)+'px';
+}
+function paint() {
+  if(!data || !current || $('night').hidden || document.hidden) return;
+  if(Math.abs(skyTime()-Date.now())>86400000) {playback(1,Date.now(),true);return;}
+  const date=new Date(skyTime());
+  const chart=sky(data,current,date);
+  draw.background(current,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
+  const available=records.filter(r=>Math.abs(+date-r.epoch)<lifetime);
+  let sats=[];
+  // The satellite observer accepts floor units, including fractional floors.
+  const site={...view,floor:(current.eye-1.5)/3+1};
+  try { if(view.satellites) sats=positions(available,site,date); }
+  catch {orbitError=true;}
+  draw.frame(view,sats);tooltip();
+  const age=Math.max(...available.map(r=>Math.abs(Date.now()-r.epoch)/3600000));
+  $('status').textContent=!view.satellites?'Satellites hidden':orbitError?'Orbit update failed.':
+    !available.length?'No valid orbits within 72 hours.':`CelesTrak · ${available.length} orbits · age up to ${Math.ceil(age)} h`;
+  $('when').textContent=date.toLocaleString('en-GB')+' · device time';
+  $('clock').textContent=date.toLocaleTimeString('en-GB');
+  if(document.activeElement!==$('time')) $('time').value=(+date-Date.now())/60000;
+}
+function sync() {
+  current=framing(view,innerWidth,innerHeight);
+  $('credit').hidden=!(view.city && blocks.length || view.own && ownBlocks.length);
+  $('ownStatus').hidden=!view.own;
+  $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. The plan is at the lower left.':
+    blocks.length?'Your point lies outside all known outlines. Check the map.':'Load buildings for this location.';
+  $('annotations').hidden=!view.city;
+  $('satOptions').hidden=!view.satellites;
+  $('effectOptions').hidden=!view.effects;
+  $('strength').textContent=view.twinkle+'%';
+  $('cutoff').hidden=view.fullCatalog;
+  $('upper').hidden=!view.windowMode;$('free').hidden=view.windowMode;
+  $('edge').textContent=view.ceiling+'°';$('eye').textContent=current.eye+' m' ;
+  $('inspect').disabled=!blocks.length;
+  if(document.activeElement!==$('eyeHeight')) $('eyeHeight').value=view.eyeHeight || '';
+  $('fetchCity').textContent=blocks.length && !blocks[0].id?'Update buildings and addresses':'Load buildings';
+  for(const key of controls) {
+    if(typeof view[key]==='boolean') $(key).checked=view[key];else if(key!=='floor' || document.activeElement!==$('floor')) $(key).value=view[key];
+  }
+  for(const key of ['litOnly','trails']) $(key).disabled=!view.satellites;
+  $('quiet').setAttribute('aria-pressed',!view.science);
+  $('science').setAttribute('aria-pressed',view.science);
+  $('magnitude').textContent=view.limit+'ᵐ';$('pitch').textContent=Math.round(current.alt)+'°';$('span').textContent=view.fov+'°';
+  heading();summary();paint();wake();
+}
+function heading() {
+  const dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(view.az/45)%8];
+  $('heading').textContent=`${dir} ${Math.round(view.az)%360}°　/　↑ ${Math.round(current.alt)}°　/　${Math.round(current.fov)}°`;
+}
+for(const key of controls) $(key).oninput=e=>{
+  if(key==='floor' && !e.target.validity.valid) return;
+  if(key==='floor') view.eyeHeight=0;
+  if(key==='windowMode') view.autoAlt=true;
+  if(key==='alt') view.autoAlt=false;
+  view[key]=e.target.type==='checkbox'?e.target.checked:+e.target.value;persist();sync();
+};
+$('eyeHeight').onchange=()=>{
+  const field=$('eyeHeight');
+  if(field.validity.valid) {view.eyeHeight=Number(field.value);persist();sync();}
+  else field.value=view.eyeHeight || '';
+};
+$('place').onclick=()=>map();
+$('inspect').onclick=()=>map(true);
+for(const mode of ['science','quiet']) $(mode).onclick=()=>{
+  view.science=mode==='science';persist();$(mode).blur();sync();
+};
+$('floor').onchange=()=>{$('floor').value=view.floor;};
+const pages=[...document.querySelectorAll('#menu [data-page]')];
+let activePage;
+function page(button) {
+  for(const entry of pages) $(entry.dataset.page).hidden=button!==entry;
+  $('back').hidden=!button;$('menu').hidden=!!button;
+  $('panelName').textContent=button?button.querySelector('span').firstChild.textContent:'Settings';
+  const focus=button?$('back'):activePage || pages[0];
+  activePage=button;
+  $('panel').scrollTop=0;focus.focus({preventScroll:true});
+}
+for(const entry of pages) entry.onclick=()=>page(entry);
+$('back').onclick=()=>page();
+$('layers').onclick=$('close').onclick=()=>{
+  $('panel').hidden=!$('panel').hidden;
+  $('layers').setAttribute('aria-expanded',!$('panel').hidden);
+  if(!$('panel').hidden) {summary();page();} else $('layers').focus({preventScroll:true});
+  wake();
+};
+$('setPlace').onclick=()=>{$('close').click();map();};
+$('restoreView').onclick=()=>{$('close').click();$('home').click();};
+$('liveTime').onclick=()=>$('now').click();
+window.onkeydown=e=>{
+  if(e.key==='Escape' && !$('house').open && $('setup').hidden && !$('panel').hidden) {
+    if(activePage) page();else $('close').click();
+  }
+};
+$('fullscreen').hidden=!document.fullscreenEnabled;
+$('fullscreen').onclick=async()=>{
+  try {if(document.fullscreenElement) await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+  catch {notice('Full screen is unavailable.');}
+};
+const canvas=$('sky');
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,az:view.az,alt:current.alt};
+  pointer=[drag.x,drag.y];tooltip();wake();
+};
+canvas.onpointermove=e=>{
+  if(!drag) {pointer=[e.clientX,e.clientY];tooltip();return;}
+  const d=current.fov/innerWidth;
+  view.az=wrap(drag.az+(drag.x-e.clientX)*d);
+  if(Math.abs(e.clientY-drag.y)>3 || !view.autoAlt) {
+    view.autoAlt=false;
+    view.alt=clamp(Math.round(drag.alt+(e.clientY-drag.y)*d),-30,85);
+  }
+  pointer=null;pending=true;
+};
+canvas.onpointerup=e=>{
+  if(!drag || Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>4) return;
+  const row=draw.buildingAt(e.clientX,e.clientY);
+  if(row) select(row);
+};
+canvas.onlostpointercapture=()=>{drag=null;persist();};
+canvas.onpointerleave=e=>{if(e.pointerType==='mouse'){pointer=null;tooltip();}};
+canvas.onwheel=e=>{
+  e.preventDefault();
+  if(view.windowMode) view.ceiling=clamp(view.ceiling+Math.sign(e.deltaY)*2,15,60);
+  else view.fov=clamp(view.fov+Math.sign(e.deltaY)*4,25,125);
+  persist();sync();
+};
+window.onpointermove=wake;window.onresize=sync;
+document.onvisibilitychange=()=>paint();
+async function refresh() {
+  try {records=await orbits();orbitError=false;} catch {orbitError=true;}
+  summary();paint();setTimeout(refresh,3600000);
+}
+playback(1,Date.now(),true);
+if(view.lat===null) map();else {$('night').hidden=false;sync();city();}
+catalog().then(result=>{
+  data=result;
+  const faintest=data[0].reduce((max,s)=>Math.max(max,s.mag),0);
+  $('limit').max=Math.ceil(faintest*2)/2;
+  view.limit=clamp(view.limit,1,+$('limit').max);
+  $('catalogSize').textContent=`Catalog: ${data[0].length.toLocaleString('en-GB')} stars. Faintest: ${faintest}ᵐ. The horizon and buildings hide stars.`;
+  if(view.lat!==null) sync();
+}).catch(()=>notice('The sky map did not load. Reload the page.'));
+refresh();
+let last=0,pending=false;
+function animate(now) {
+  const interval=rate>1 || view.effects?45:view.satellites?100:1000;
+  if(pending) {
+    pending=false;current=framing(view,innerWidth,innerHeight);heading();
+    if(!$('panel').hidden) summary();
+    last=now;paint();
+  } else if(rate && now-last>=interval) {last=now;paint();}
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
