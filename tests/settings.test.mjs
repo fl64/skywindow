@@ -22,3 +22,8 @@ test('show daylight stars by default and migrate the old default only once',()=>
   saved={skyMode:'night'};assert.equal(load().skyMode,'night');
   delete globalThis.localStorage;
 });
+test('a steep road view survives a reload',()=>{
+  globalThis.localStorage={getItem:()=>JSON.stringify({alt:-76,autoAlt:false})};
+  assert.equal(load().alt,-76);
+  delete globalThis.localStorage;
+});

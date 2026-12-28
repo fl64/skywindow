@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {surface,localSurfaces,curbs} from '../js/surfaces.js';
+import {nearestRoad} from '../js/search.js';
 import {groundData} from '../js/geodata.js';
 const a={lat:0,lon:179.999},b={lat:0,lon:-179.999},c={lat:.001,lon:179.999};
 const parse=(tags,geometry=[a,b,c,a])=>surface({tags,geometry});
@@ -30,4 +31,16 @@ test('nearby curbs follow road width even when both endpoints are distant',()=>{
     assert.ok(x<0 && u>0 && y===v);
     assert.ok(Math.abs(Math.hypot(x,y)-240)<1e-8);
   }
+});
+test('road navigation checks walls before the road, not beyond it',()=>{
+  const view={eye:12,heights:{}};
+  const wall={id:1,height:15,nearest:10,ring:[[-5,10],[5,10],[5,12],[-5,12],[-5,10]]};
+  const street=d=>({layer:'roads',points:[[-4,d],[4,d]]});
+  assert.equal(nearestRoad([street(20)],[wall],view),undefined);
+  assert.equal(nearestRoad([street(6)],[wall],view).distance,6);
+  view.heights[1]=5;
+  assert.equal(nearestRoad([street(20)],[wall],view),undefined);
+  view.heights[1]=4;
+  assert.equal(nearestRoad([street(20)],[wall],view).distance,20);
+  assert.equal(nearestRoad([{layer:'roads',points:[[-1000,60],[1000,60]]}],[wall],{eye:1.5,heights:{}}).distance>60,true);
 });

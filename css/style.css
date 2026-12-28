@@ -88,6 +88,9 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
 #panel input:checked{background:var(--mint)}#panel input:checked:before{transform:translateX(15px);background:#0b2831}
 #panel section>button:not(#fetchCity){width:100%;background:#93eedc17;color:var(--mint);margin-block:8px;white-space:normal}
 #panel input[type=range]{cursor:ew-resize}
+#panel #showRoad{background:var(--mint);color:#082129;font-weight:600}
+#town>.row button{flex:1;background:var(--surface);font-size:13px;white-space:normal;padding:4px}
+#roadStatus{color:var(--mint)}#roadStatus:empty{display:none}
 @keyframes appear{from{opacity:0;transform:translateY(4px)}}
 @media(max-width:800px){#panel{bottom:0;right:0;width:100%;max-height:min(80dvh,580px);border-radius:20px 20px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}body:has(#panel:not([hidden])) footer{display:none}}
 @media(max-height:460px){#panel{max-height:96dvh}}

@@ -23,19 +23,43 @@ export function searchRows(index,query,describe) {
 // Test the line of sight even outside the camera frustum.
 export function obstruction([az,alt],rows,view) {
   if(alt<0) return 'Below the horizon';
-  const dx=Math.sin(az*rad),dy=Math.cos(az*rad),slope=Math.tan(alt*rad);
+  return blocked(az,Math.tan(alt*rad),Infinity,rows,view)?'Hidden behind a building':'';
+}
+function blocked(az,slope,limit,rows,view) {
+  const dx=Math.sin(az*rad),dy=Math.cos(az*rad);
   for(const row of rows) {
     const roof=view.heights[row.id] || row.height;
-    if(row.inside || roof<view.eye+row.nearest*slope) continue;
+    if(row.inside || row.nearest>limit || (slope>=0 && roof<view.eye+row.nearest*slope)) continue;
     for(let i=1;i<row.ring.length;i++) {
       const [x,y]=row.ring[i-1],[u,v]=row.ring[i];
       const a=x*dy-y*dx,b=u*dy-v*dx;
       if((a>0)===(b>0)) continue;
       const t=a/(a-b),distance=(x+t*(u-x))*dx+(y+t*(v-y))*dy;
-      if(distance>0 && view.eye+slope*distance<=roof) return 'Hidden behind a building';
+      if(distance>0 && distance<=limit && view.eye+slope*distance<=roof) return true;
     }
   }
-  return '';
+  return false;
+}
+
+// Clip long ways to the mapped area before sampling their centerlines.
+export function nearestRoad(surfaces,rows,view) {
+  const samples=[];
+  for(const road of surfaces) {
+    if(road.layer!=='roads' || road.area) continue;
+    for(let i=1;i<road.points.length;i++) {
+      const [x,y]=road.points[i-1],[u,v]=road.points[i],len=Math.hypot(u-x,v-y);
+      if(!len) continue;
+      const dx=(u-x)/len,dy=(v-y)/len,mid=-x*dx-y*dy;
+      const start=Math.max(0,mid-800),end=Math.min(len,mid+800);
+      for(let t=start;t<=end;t+=2) {
+        const a=x+t*dx,b=y+t*dy,d=Math.hypot(a,b);
+        if(d>800 || d<Math.max(2,view.eye/12)) continue;
+        samples.push({distance:d,az:(Math.atan2(a,b)/rad+360)%360,alt:-Math.atan(view.eye/d)/rad});
+      }
+    }
+  }
+  samples.sort((a,b)=>a.distance-b.distance);
+  return samples.find(p=>!blocked(p.az,-view.eye/p.distance,p.distance,rows,view));
 }
 
 // Sample one target, not the full catalog. Short gaps between buildings can be missed.

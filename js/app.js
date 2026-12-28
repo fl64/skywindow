@@ -1,4 +1,4 @@
-import {searchRows,obstruction,nextClear} from './search.js';
+import {searchRows,obstruction,nextClear,nearestRoad} from './search.js';
 import {atmosphere,visibility} from './atmosphere.js';
 import {solarDay,dayKey,shiftDay} from './solar.js';
 import {details} from './details.js';
@@ -123,7 +123,8 @@ async function loadGround(online=false) {
   const job=groundRequest=new AbortController();
   const timeout=setTimeout(()=>job.abort(),25000);
   if(!online) surfaces=[];
-  $('fetchGround').disabled=true;
+  $('roadStatus').textContent='';
+  $('showRoad').disabled=$('fetchGround').disabled=true;
   $('groundStatus').textContent=online?'Loading ground map…':'Checking saved ground map…';
   try {
     const result=await groundData(region(view),job.signal,online);
@@ -132,14 +133,30 @@ async function loadGround(online=false) {
     surfaces=localSurfaces(result.rows,view);
     $('groundStatus').textContent=`Ground features: ${surfaces.length} · Road sections: ${surfaces.filter(r=>r.layer==='roads').length} · ${new Date(result.time).toLocaleDateString('en-GB')}`+(result.unsaved?' · not cached':'');
     if(online) {view.ground=true;persist();}
+    return true;
   } catch {
     if(job===groundRequest) $('groundStatus').textContent=surfaces.length?'Update failed. Using the saved ground map.':'Ground map unavailable. Try again later.';
   } finally {
     clearTimeout(timeout);
-    if(job===groundRequest) {$('fetchGround').disabled=false;sync();}
+    if(job===groundRequest) {$('showRoad').disabled=$('fetchGround').disabled=false;sync();}
   }
 }
 $('fetchGround').onclick=()=>loadGround(true);
+$('showRoad').onclick=async()=>{
+  if(!surfaces.length && !await loadGround(true)) return;
+  if($('panel').hidden || $('town').hidden || !$('setup').hidden) return;
+  const target=nearestRoad(surfaces,view.city?blocks:[],current);
+  if(!target) {
+    $('roadStatus').textContent=surfaces.some(r=>r.layer==='roads' && !r.area)?
+      'No clear road sample from this height. Check the floor and buildings.':'No road lines in this map. Try updating the ground map.';
+    return;
+  }
+  view.ground=true;view.roads=true;persist();sync();
+  $('close').click();
+  fly({az:target.az,alt:target.alt,autoAlt:false,fov:60,windowMode:false});
+  notice(`Road at center · ${Math.round(target.distance)} m away · Home restores your view`);
+  setTimeout(()=>notice(''),5000);
+};
 async function city(online=false) {
   if(!online) loadGround();
   request?.abort();
@@ -213,7 +230,8 @@ function summary() {
   $('lensSummary').textContent='Wider view or closer look';
   $('starsSummary').textContent=[!view.showStars?'Stars hidden':view.fullCatalog?'Full catalog':`Up to ${view.limit}ᵐ`,view.lines!=='off' && 'constellations',view.grid && 'grid'].filter(Boolean).join(' · ');
   if(!view.satellites) $('orbitsSummary').textContent='Hidden';
-  $('townSummary').textContent=blocks.length?`Buildings: ${blocks.length} · ${view.city?'visible':'hidden'}`:'Load buildings';
+  $('townSummary').textContent=[blocks.length && view.city?`${blocks.length} buildings`:'Buildings off',
+    !surfaces.length?'Load roads':!view.ground || !view.roads?'Roads off':`${surfaces.filter(r=>r.layer==='roads').length} road sections`].join(' · ');
   $('hoursSummary').textContent=isLive?'Now · LIVE':rate?`Simulation · ×${rate}`:'Paused';
   $('visualSummary').textContent=[$('skyMode').selectedOptions[0].textContent,view.milkyWay && 'Milky Way',view.effects && 'twinkling'].filter(Boolean).join(' · ');
 }
@@ -434,6 +452,7 @@ function sync() {
   if(!flight) current=framing(view,innerWidth,innerHeight);
   $('groundOptions').hidden=!view.ground;
   $('streetLights').disabled=!view.roads;
+  $('showRoad').textContent=surfaces.length?'Show nearest road':'Load and show roads';
   $('fetchGround').textContent=surfaces.length?'Update ground map':'Load ground map';
   $('credit').hidden=!(view.ground && surfaces.length || view.city && blocks.length || view.own && ownBlocks.length);
   $('ownStatus').hidden=!view.own;
@@ -539,7 +558,7 @@ canvas.onpointermove=e=>{
   view.az=wrap(drag.az+(drag.x-e.clientX)*d);
   if(Math.abs(e.clientY-drag.y)>3 || !view.autoAlt) {
     view.autoAlt=false;
-    view.alt=clamp(Math.round(drag.alt+(e.clientY-drag.y)*d),-30,85);
+    view.alt=clamp(Math.round(drag.alt+(e.clientY-drag.y)*d),-85,85);
   }
   pointer=null;pending=true;
 };

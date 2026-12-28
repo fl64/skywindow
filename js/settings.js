@@ -20,7 +20,7 @@ export function load() {
       if (typeof v === 'boolean' && typeof saved[k] === 'boolean') view[k]=saved[k];
     }
     for (const [k,min,max] of [['lat',-85,85],['lng',-180,180],['az',0,360],
-      ['alt',-30,89.99],['fov',1,125],['twinkle',0,150],['hazeAmount',0,100],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
+      ['alt',-85,89.99],['fov',1,125],['twinkle',0,150],['hazeAmount',0,100],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
       if (Number.isFinite(saved[k]) && saved[k]>=min && saved[k]<=max) view[k]=saved[k];
     }
     if(['off','hover','always'].includes(saved.lines)) view.lines=saved.lines;
@@ -38,7 +38,7 @@ export function load() {
     }
     const h=saved.home;
     if(h && typeof h.autoAlt==='boolean' && typeof h.windowMode==='boolean' &&
-      [['az',0,360],['alt',-30,89.99],['ceiling',15,60],['fov',1,125]].every(
+      [['az',0,360],['alt',-85,89.99],['ceiling',15,60],['fov',1,125]].every(
         ([k,min,max])=>Number.isFinite(h[k]) && h[k]>=min && h[k]<=max)) view.home=viewpoint(h);
     if (view.lng === null) view.lat=null;
   } catch { /* Storage may be disabled. */ }
