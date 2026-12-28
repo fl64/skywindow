@@ -16,7 +16,11 @@ Use simulated solar and lunar positions for lighting. Provide a quiet ambient vi
 ### Modified Capabilities
 
 - `observer`: Smooth, interruptible camera return.
+- `settings`: Global and per-layer information controls that preserve field selections.
+
+- `sky`: Inspect and follow catalog objects. Show the Milky Way from sky data.
+- `time`: Jump to solar events and play the night.
 
 ## Impact
 
-The change affects the canvas, appearance controls, local preferences and the home action. It does not add weather, city lights, roads or new catalogs.
+The change affects the canvas, appearance controls, local preferences and the home action. It does not add weather, roads or a remote backend.

@@ -1,5 +1,7 @@
-const defaults = {fullCatalog:true,twinkle:100,glow:true,landscape:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
-  windowMode:true, ceiling:35, floor:1, city:false, effects:true, grid:false,
+export const appearanceDefaults={skyMode:'natural',dynamic:true,sunGlow:true,moonlight:true,
+  haze:true,hazeAmount:65,extinction:true,perspective:true,effects:true,twinkle:100,glow:true,landscape:true};
+const defaults = {...appearanceDefaults,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
+  windowMode:true, ceiling:35, floor:1, city:false, grid:false,
   lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, science:false,
   lines:true, planets:true, satellites:true, trails:false, litOnly:false, limit:6};
 const key = 'skywindow.v1';
@@ -15,9 +17,10 @@ export function load() {
       if (typeof v === 'boolean' && typeof saved[k] === 'boolean') view[k]=saved[k];
     }
     for (const [k,min,max] of [['lat',-85,85],['lng',-180,180],['az',0,360],
-      ['alt',-30,85],['fov',25,125],['twinkle',0,150],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
+      ['alt',-30,85],['fov',25,125],['twinkle',0,150],['hazeAmount',0,100],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
       if (Number.isFinite(saved[k]) && saved[k]>=min && saved[k]<=max) view[k]=saved[k];
     }
+    if(['natural','celestial','night'].includes(saved.skyMode)) view.skyMode=saved.skyMode;
     if(Number.isFinite(saved.limit)) {
       view.limit=saved.limit;
       if(saved.fullCatalog===undefined) view.fullCatalog=saved.limit>=defaults.limit;

@@ -88,6 +88,15 @@
       <button id="liveTime">Return to live time</button>
     </section>
     <section id="visual" hidden>
+    <label>Sky style<select id="skyMode"><option value="natural">Natural</option><option value="celestial">Celestial</option><option value="night">Deep Night</option></select></label>
+    <small>Celestial keeps stars visible by day. Deep Night removes sunlight.</small>
+    <label>Dynamic sunlight<input id="dynamic" type="checkbox"></label>
+    <label>Sun glow<input id="sunGlow" type="checkbox"></label>
+    <label>Moonlight<input id="moonlight" type="checkbox"></label>
+    <label>Atmospheric extinction<input id="extinction" type="checkbox"></label>
+    <label>Haze<input id="haze" type="checkbox"></label>
+    <div id="mistOptions"><label>Intensity<input id="hazeAmount" type="range" min="0" max="100"></label>
+    <label>Fade distant buildings<input id="perspective" type="checkbox"></label></div><hr>
     <label>Star effects<input type="checkbox" id="effects"></label>
       <div id="effectOptions">
         <label>Twinkling <output id="strength"></output><input type="range" id="twinkle" min="0" max="150" step="5"></label>

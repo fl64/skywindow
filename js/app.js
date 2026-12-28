@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 const view=load(), draw=renderer($('sky'));
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
-const controls=['fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit','alt','fov',
+const controls=['skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit','alt','fov',
   'ceiling','windowMode','effects','grid','city','floor','autoAlt','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
 for(const option of document.querySelectorAll('#playback [data-rate]')) $('rateOptions').append(option.cloneNode(true));
@@ -168,6 +168,10 @@ function sync() {
     blocks.length?'Your point lies outside all known outlines. Check the map.':'Load buildings for this location.';
   $('annotations').hidden=!view.city;
   $('satOptions').hidden=!view.satellites;
+  $('mistOptions').hidden=!view.haze;
+  $('dynamic').disabled=view.skyMode==='night';
+  $('sunGlow').disabled=!view.dynamic || view.skyMode==='night';
+  $('extinction').disabled=!view.dynamic || view.skyMode!=='natural';
   $('effectOptions').hidden=!view.effects;
   $('strength').textContent=view.twinkle+'%';
   $('cutoff').hidden=view.fullCatalog;
@@ -195,7 +199,7 @@ for(const key of controls) $(key).oninput=e=>{
   if(key==='floor') view.eyeHeight=0;
   if(key==='windowMode') view.autoAlt=true;
   if(key==='alt') view.autoAlt=false;
-  view[key]=e.target.type==='checkbox'?e.target.checked:+e.target.value;persist();sync();
+  view[key]=e.target.tagName==='SELECT'?e.target.value:e.target.type==='checkbox'?e.target.checked:+e.target.value;persist();sync();
 };
 $('eyeHeight').onchange=()=>{
   const field=$('eyeHeight');

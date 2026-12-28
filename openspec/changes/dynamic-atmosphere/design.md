@@ -16,3 +16,5 @@ Match the direction and time of the scene. Do not predict local visibility or me
 ## Risks / Trade-offs
 
 The scattering model is illustrative. Test daylight and darkness, angle wrap, interrupted motion and frame times. Preserve stored locations and height corrections.
+
+Use stable object identifiers for tracking. Keep search local. Open external images only on request, with sky coordinates and no observer location. Hide unavailable data instead of estimating object properties. Stop tracking on manual input. Treat missing polar events and expired orbits as normal outcomes. Sample diffuse light at low resolution and measure frame intervals.

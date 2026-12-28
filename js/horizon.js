@@ -110,7 +110,7 @@ export function skyline(buildings,view,width,height,buffers={}) {
     function vertex([x,d],up) {return [x,d*pitch-up*level,d*level+up*pitch];}
     const high=points.map(p=>vertex(p,roof-view.eye));
     const low=points.map(p=>vertex(p,-view.eye));
-    const haze=1-Math.exp(-row.nearest/470);
+    const haze=view.perspective && view.haze?1-Math.exp(-row.nearest*view.hazeAmount/30550):0;
     if(roof<view.eye) face(high,index,36,haze);
     for(let i=1;i<points.length;i++) {
       face([high[i-1],high[i],low[i],low[i-1]],index,row.light[i],haze);

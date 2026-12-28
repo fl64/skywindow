@@ -42,7 +42,7 @@ export function sky(data,view,date) {
     const eq=A.Equator(body,date,observer,true,true);
     const h=A.Horizon(date,observer,eq.ra,eq.dec,null);
     const light=A.Illumination(body,date);
-    points.push({body,name,named:true,at:[h.azimuth,h.altitude],mag:light.mag,
+    points.push({body,name,named:true,at:[h.azimuth,h.altitude],mag:light.mag,phase:light.phase_fraction,
       info:body==='Moon'?`Illuminated ${Math.round(light.phase_fraction*100)}%`:''});
   }
   const chart={points,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};

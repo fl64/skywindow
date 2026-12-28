@@ -1,5 +1,6 @@
 import {camera,clamp,rad} from './projection.js';
 import {skyline,heightSource,outline} from './horizon.js';
+import {atmosphere,visibility,skyPixels,css,mix} from './atmosphere.js';
 const tau=2*Math.PI;
 // Smooth, independent noise bands represent visual scintillation, not measured seeing.
 function noise(seed,t) {
@@ -55,6 +56,10 @@ export function renderer(canvas) {
     labels.push([x,end,y]);b.fillStyle=color;b.fillText(text,x,y);
   }
   const city=document.createElement('canvas'),buffers={};
+  const air=document.createElement('canvas');
+  air.width=128;air.height=80;
+  const image=air.getContext('2d');
+  let light,skyKey;
   let profile,previous,profileKey,edges=[],home=[];
   function covered(x,y) {
     return profile?.at(x,y);
@@ -69,22 +74,26 @@ export function renderer(canvas) {
       c.font='12px system-ui';c.lineWidth=.8;
     }
     project=camera(view,w,h);horizon=Math.max(0,project(view.az,0)[1]);labels=[];objects=[];
-    const key=[w,h,view.alt,view.az,view.fov,view.eye,JSON.stringify(view.heights)].join('/');
+    const key=[w,h,view.alt,view.az,view.fov,view.eye,view.haze,view.hazeAmount,view.perspective,JSON.stringify(view.heights)].join('/');
     if(previous!==buildings || profileKey!==key) {
       profile=buildings?.length?skyline(buildings,view,w,h,buffers):null;
       if(profile) {
         if(city.width!==w || city.height!==h) {city.width=w;city.height=h;}
-        city.getContext('2d').putImageData(new ImageData(profile.pixels,w,h),0,0);
       }
       home=buildings?.filter(row=>row.inside) || [];
       edges=outline(home,view,w,h);
       previous=buildings;profileKey=key;
     }
-    const bottom=Math.min(h*2,horizon);
-    const g=b.createLinearGradient(0,0,0,bottom);
-    for (const [stop,color] of [[0,'#030612'],[.47,'#09162e'],[.8,'#162f49'],[.96,'#385671'],[1,'#977785']]) g.addColorStop(stop,color);
-    b.fillStyle=g;b.fillRect(0,0,w,h);
-    glow(b,w*.22,horizon,w*.48,'#45beb928');
+    light=atmosphere(view,sky);
+    const texture=[w,h,view.alt,view.az,view.fov,light.elevation,light.solar,light.lunar,
+      light.sunlight,light.moonlight,light.haze,light.celestial].join('/');
+    if(texture!==skyKey) {
+      const pixels=skyPixels(light,view,air.width,air.height,w/h);
+      image.putImageData(new ImageData(pixels,air.width,air.height),0,0);
+      skyKey=texture;
+    }
+    b.drawImage(air,0,0,w,h);
+    const darkInk=light.day>.56 && !light.celestial;
     b.save();b.beginPath();b.rect(0,0,w,horizon);b.clip();
     if(view.grid) {
       for(let el=10;el<90;el+=10) path(b,Array.from({length:179},(_,i)=>[view.az+i-89,el]),'#a4d6ff23');
@@ -110,6 +119,9 @@ export function renderer(canvas) {
       if(!pos) continue;
       const [x,y]=pos;
       if(x<0||y<0||x>w||y>h) continue;
+      const opacity=visibility(light,p);
+      if(opacity<.01) continue;
+      b.globalAlpha=opacity;
       const seed=Number.isFinite(p.seed)?p.seed:0;
       const flux=view.effects && !p.body && Number.isFinite(time)?scintillation(seed,time,p.at[1])**(view.twinkle/100):1;
       const r=p.body==='Sun'?10:p.body==='Moon'?9:clamp(2.85*Math.pow(.81,p.mag),.85,3.8)*Math.pow(flux,.22);
@@ -118,20 +130,21 @@ export function renderer(canvas) {
       if(p.body==='Moon') {
         moon(x,y,r,p.at,sky.points.find(q=>q.body==='Sun').at);
       } else {
-        b.globalAlpha=clamp(.85*flux,.2,1);
-        if(view.effects && view.glow && r>1.2) glow(b,x,y,r*6,color+'55');
-        b.globalAlpha=clamp(clamp(1.42-p.mag*.12,.62,1)*Math.pow(flux,.65),.3,1);
-        dot(b,x,y,r,color);b.globalAlpha=1;
+        b.globalAlpha=opacity*clamp(.85*flux,.2,1);
+        if(p.body==='Sun'?light.sunlight>0:view.effects && view.glow && r>1.2) glow(b,x,y,r*6,color+'55');
+        b.globalAlpha=opacity*clamp(clamp(1.42-p.mag*.12,.62,1)*Math.pow(flux,.65),.3,1);
+        dot(b,x,y,r,color);
         if(r>1.6) dot(b,x,y,r*.54,'#ffffffdf');
       }
+      b.globalAlpha=1;
       if(covered(x,y)) continue;
       objects.push({...p,x,y});
-      if(view.science && p.named) label(p.name,x+r+6,y-5,p.body?'#ffe5b6':'#d2e6ff');
+      if(view.science && p.named) label(p.name,x+r+6,y-5,darkInk?'#142942':p.body?'#ffe5b6':'#d2e6ff');
     }
     b.restore();
     if(horizon<h) {
       const ground=b.createLinearGradient(0,horizon,0,h);
-      ground.addColorStop(0,'#394054');ground.addColorStop(.55,'#101c30');ground.addColorStop(1,'#060c18');
+      ground.addColorStop(0,css(mix(light.ground,light.mist,.48)));ground.addColorStop(1,css(light.ground));
       b.fillStyle=ground;b.fillRect(0,horizon,w,h-horizon);
       if(!profile && view.landscape) {
         const ridges=[
@@ -142,8 +155,8 @@ export function renderer(canvas) {
         const depth=Math.min(h-horizon,h*.14);
         for(const [i,points] of ridges.entries()) {
           const mist=b.createLinearGradient(0,horizon,0,horizon+depth);
-          mist.addColorStop(0,['#63738b','#344561','#15263e'][i]);
-          mist.addColorStop(1,'#060c18');
+          mist.addColorStop(0,css(mix(light.ground,light.mist,[.68,.41,.19][i])));
+          mist.addColorStop(1,css(light.ground));
           b.fillStyle=mist;b.beginPath();b.moveTo(0,h);
           for(let x=0;x<w+2;x+=2) {
             const t=Math.min(11.999,x/w*12),n=Math.floor(t),u=t-n;
@@ -174,6 +187,15 @@ export function renderer(canvas) {
     }
     ctx.restore();
     if(profile) {
+      // Tint the opaque surface without rebuilding the depth buffer on clock ticks.
+      const tint=css(light.mist),strength=.24*light.day+.11*light.twilight+.06*light.moonlight;
+      const key=tint+strength.toFixed(3);
+      if(profile.tint!==key) {
+        const c=city.getContext('2d');
+        c.putImageData(new ImageData(profile.pixels,w,h),0,0);
+        c.save();c.globalCompositeOperation='source-atop';c.fillStyle=tint;c.globalAlpha=strength;
+        c.fillRect(0,0,w,h);c.restore();profile.tint=key;
+      }
       ctx.drawImage(city,0,0,w,h);
       drawAddresses(view);
     }
