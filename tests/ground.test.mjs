@@ -14,3 +14,11 @@ test('ground coordinates match building bases across north at both eye heights',
     assert.ok(profile.contacts.length);assert.equal(profile.at(x,y-2),row);assert.equal(profile.at(x,y+2),undefined);
   }
 });
+test('optional light changes wall pixels but not depth or ownership',()=>{
+  const view={eye:5,az:0,alt:0,fov:80};
+  const row={height:24,nearest:60,box:{east:16,west:-16,south:60,north:70},light:[0,10,10,10,10],ring:[[-16,60],[16,60],[16,70],[-16,70],[-16,60]]};
+  const dark=skyline([row],view,800,600),lit=skyline([row],{...view,windowLight:.75},800,600);
+  assert.ok(lit.pixels.some((v,i)=>i%4===0 && v>150));
+  assert.deepEqual(dark.labels,lit.labels);
+  assert.ok(dark.pixels.every((v,i)=>i%4!==3 || v===lit.pixels[i]));
+});

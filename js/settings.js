@@ -2,7 +2,7 @@ export const appearanceDefaults={skyMode:'celestial',skyVersion:2,dynamic:true,s
   haze:true,hazeAmount:65,extinction:true,perspective:true,effects:true,twinkle:100,glow:true,landscape:true};
 const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,skyInfo:true,satInfo:true,
   starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
-  buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
+  windows:false,buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
   windowMode:true, ceiling:35, floor:1, city:false, grid:false,
   lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, mode:'explore',
   lines:'hover', planets:true, satellites:true, trails:false, litOnly:false, limit:6};

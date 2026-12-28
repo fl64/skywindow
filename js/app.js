@@ -14,7 +14,7 @@ const $=id=>document.getElementById(id);
 const view=load(), draw=renderer($('sky'));
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
-const controls=['milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
+const controls=['windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit','alt','fov',
   'ceiling','windowMode','effects','grid','city','floor','autoAlt','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);

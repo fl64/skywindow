@@ -76,9 +76,11 @@ export function renderer(canvas) {
       c.font='12px system-ui';c.lineWidth=.8;
     }
     project=camera(view,w,h);horizon=Math.max(0,project(view.az,0)[1]);labels=[];objects=[];
-    const key=[w,h,view.alt,view.az,view.fov,view.eye,view.haze,view.hazeAmount,view.perspective,JSON.stringify(view.heights)].join('/');
+    light=atmosphere(view,sky);
+    const windowLight=view.windows?Math.round(12*clamp(-light.elevation/8,0,1))/16:0;
+    const key=[w,h,windowLight,view.alt,view.az,view.fov,view.eye,view.haze,view.hazeAmount,view.perspective,JSON.stringify(view.heights)].join('/');
     if(previous!==buildings || profileKey!==key) {
-      profile=buildings?.length?skyline(buildings,view,w,h,buffers):null;
+      profile=buildings?.length?skyline(buildings,{...view,windowLight},w,h,buffers):null;
       if(profile) {
         if(city.width!==w || city.height!==h) {city.width=w;city.height=h;}
       }
@@ -86,7 +88,6 @@ export function renderer(canvas) {
       edges=outline(home,view,w,h);
       previous=buildings;profileKey=key;
     }
-    light=atmosphere(view,sky);
     const texture=[w,h,view.alt,view.az,view.fov,light.elevation,light.solar,light.lunar,
       light.sunlight,light.moonlight,light.haze,light.celestial,view.milkyWay].join('/');
     if(texture!==skyKey) {

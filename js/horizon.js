@@ -67,7 +67,7 @@ export function skyline(buildings,view,width,height,buffers={}) {
   }
   const {depth,owner,pixels}=buffers;
   buffers.first=size;buffers.last=0;
-  function face(vertices,index,shade,haze) {
+  function face(vertices,index,shade,haze,wall) {
     // Blend colour, not opacity: distant walls must still hide stars and satellites.
     const clear=1-haze;
     const red=clear*shade+haze*81,green=clear*(shade+11)+haze*104;
@@ -97,6 +97,20 @@ export function skyline(buildings,view,width,height,buffers={}) {
           const z=z0+(x+.5-left)*(z1-z0)/(right-left),k=y*width+x;
           if(z<=depth[k]) continue;
           depth[k]=z;owner[k]=index+1;
+          // Reconstruct wall coordinates from reciprocal depth. Light placement is decorative.
+          if(wall && z>.003) {
+            const up=view.eye+((height/2-y-.5)*level/f+pitch)/z;
+            const lateral=(x+.5-width/2)/(f*z),ahead=(level-(height/2-y-.5)*pitch/f)/z;
+            const along=Math.hypot(lateral-wall.x,ahead-wall.d);
+            const slot=along/3.6,floor=up/3;
+            const id=Math.imul(Math.floor(slot)+wall.seed,73856093)^Math.imul(Math.floor(floor),19349663);
+            if(up<wall.roof-.6 && along<wall.length-.6 && Math.abs(slot%1-.5)<.18 &&
+              Math.abs(floor%1-.55)<.2 && (id>>>0)%11<2) {
+              const strength=view.windowLight*(1-haze);
+              pixels[k*4]=red+(247-red)*strength;pixels[k*4+1]=green+(187-green)*strength;
+              pixels[k*4+2]=blue+(115-blue)*strength;pixels[k*4+3]=255;continue;
+            }
+          }
           pixels[k*4]=red;pixels[k*4+1]=green;pixels[k*4+2]=blue;pixels[k*4+3]=255;
         }
       }
@@ -119,7 +133,9 @@ export function skyline(buildings,view,width,height,buffers={}) {
         contacts.push([width/2+f*x/z,height/2+f*y/z,width/2+f*u/d,height/2+f*v/d,
           Math.max(2,Math.min(26,3*f*view.eye/(z*d)))]);
       }
-      face([high[i-1],high[i],low[i],low[i-1]],index,row.light[i],haze);
+      const [left,near]=points[i-1],[right,far]=points[i];
+      const wall=view.windowLight && {x:left,d:near,length:Math.hypot(right-left,far-near),roof,seed:(row.id || index)+i};
+      face([high[i-1],high[i],low[i],low[i-1]],index,row.light[i],haze,wall);
     }
   });
   const labels=[];
