@@ -7,7 +7,7 @@ export async function orbits() {
   return (await res.json()).map(row=>({name:row.OBJECT_NAME, id:row.NORAD_CAT_ID,
     epoch:Date.parse(row.EPOCH.replace(/Z?$/,'Z')), rec:S.json2satrec(row)}));
 }
-export function positions(records,view,date) {
+export function positions(records,view,date,includeBelow=false) {
   const site={longitude:view.lng*rad,latitude:view.lat*rad,height:((view.floor-1)*3+1.5)/1000};
   const solar=A.RotateVector(A.Rotation_EQJ_EQD(date),A.GeoVector('Sun',date,false));
   const length=Math.hypot(solar.x,solar.y,solar.z);
@@ -15,7 +15,7 @@ export function positions(records,view,date) {
     const p=S.propagate(rec,t)?.position;
     if (!p) return null;
     const h=S.ecfToLookAngles(site,S.eciToEcf(p,S.gstime(t)));
-    if (!(h.elevation>=0)) return null;
+    if (!includeBelow && !(h.elevation>=0)) return null;
     const dot=(p.x*solar.x+p.y*solar.y+p.z*solar.z)/length;
     // Cylindrical Earth shadow; ignores penumbra and attitude of solar panels.
     const shadow=dot<0 && p.x*p.x+p.y*p.y+p.z*p.z-dot*dot<6371**2;

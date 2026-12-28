@@ -13,7 +13,7 @@
   <canvas id="sky" aria-label="Sky map. Drag to turn. Use the wheel to zoom."></canvas>
   <header class="chrome">
     <b>✧　SKYWINDOW</b><span id="heading"></span>
-    <div class="bar"><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
+    <div class="bar"><button id="stopTrack" hidden>Stop tracking</button><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="find" aria-label="Search the sky" title="Search (/)" disabled>Search</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
   </header>
   <div id="halo" hidden></div>
   <div id="tip" hidden></div>
@@ -148,9 +148,13 @@
     <p id="tileError" hidden>Some map tiles did not load. Check your connection.</p>
   </article>
 </section>
+<dialog id="search" aria-label="Search the sky">
+  <div class="row"><input type="search" id="query" aria-label="Search" placeholder="Name or HIP number" autofocus><button id="cancelSearch" aria-label="Close">×</button></div>
+  <div id="results"></div>
+</dialog>
 <dialog id="detail" aria-labelledby="objectName">
   <div class="row"><b id="objectName"></b><button aria-label="Close" id="dismiss">×</button></div>
-  <p id="facts"></p><button id="figure" hidden></button><div id="links"></div>
+  <p id="facts"></p><div class="row"><button id="center">Center</button><button id="track">Track</button></div><button id="figure" hidden></button><div id="links"></div>
   <small id="surveyNote">A survey shows the surrounding sky, not the stellar surface. Stellar data: HYG 4.1, David Nash, CC BY-SA 4.0.</small>
 </dialog>
 <dialog id="house">

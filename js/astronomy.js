@@ -50,7 +50,7 @@ export function sky(data,view,date) {
     points.push({body,name,named:true,at:[h.azimuth,h.altitude],distance:light.geo_dist*A.KM_PER_AU,mag:light.mag,phase:light.phase_fraction,
       info:body==='Moon'?`Illuminated ${Math.round(light.phase_fraction*100)}%`:''});
   }
-  const chart={points,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
+  const chart={points,horizontal,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
   previous={data,second,lat:view.lat,lng:view.lng,chart};
   return chart;
 }
