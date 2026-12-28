@@ -1,3 +1,4 @@
+import {surface} from './surfaces.js';
 const ttl=7*86400000;
 export const region=({lat,lng})=>`${lat.toFixed(3)},${lng.toFixed(3)}`;
 
@@ -24,11 +25,7 @@ export async function buildings(key,signal,online) {
   if(!online) return null;
   signal.throwIfAborted();
   const query=`[out:json][timeout:12];way["building"](around:800,${key});out geom;`;
-  const url='https://overpass-api.de/api/interpreter?'+new URLSearchParams({data:query});
-  const res=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
-  if(!res.ok) throw Error(`HTTP ${res.status}`);
-  const data=await res.json();
-  if(data.remark || !Array.isArray(data.elements)) throw Error('incomplete');
+  const data=await queryWays(query,signal);
   const rows=[];
   for(const {id,geometry,tags} of data.elements) {
     if(!tags || tags.building==='no' || !Array.isArray(geometry) || geometry.length<4) continue;
@@ -45,5 +42,31 @@ export async function buildings(key,signal,online) {
   }
   const result={version:2,rows,time:Date.now()};
   await cache(key,result).catch(()=>{result.unsaved=true;});
+  return result;
+}
+
+async function queryWays(query,signal) {
+  const url='https://overpass-api.de/api/interpreter?'+new URLSearchParams({data:query});
+  const res=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!res.ok) throw Error(`HTTP ${res.status}`);
+  const data=await res.json();
+  signal.throwIfAborted();
+  if(data.remark || !Array.isArray(data.elements)) throw Error('incomplete');
+  return data;
+}
+
+export async function groundData(key,signal,online) {
+  const area='ground:v1:'+key;
+  const saved=await cache(area).catch(()=>null);
+  if(!online) return saved;
+  signal.throwIfAborted();
+  const filters=['[highway]','[landuse]','[natural~"^(water|wood|grassland|scrub)$"]',
+    '[leisure~"^(park|garden)$"]','[amenity=parking]','[waterway=riverbank]',
+    '[place=square]','[man_made=courtyard]'];
+  const ways=filters.map(filter=>`way${filter}(around:800,${key});`).join('');
+  const data=await queryWays(`[out:json][timeout:18];(${ways});out geom;`,signal);
+  const rows=data.elements.map(surface).filter(Boolean);
+  const result={rows,time:Date.now()};
+  await cache(area,result).catch(()=>{result.unsaved=true;});
   return result;
 }

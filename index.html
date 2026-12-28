@@ -68,7 +68,21 @@
       </section>
       <button id="toggle-town" aria-controls="town" aria-expanded="false" data-page="town"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 3v1"/></svg><span>City<small id="townSummary"></small></span></button>
       <section id="town" aria-labelledby="toggle-town" hidden>
-    <label>Buildings<input type="checkbox" id="city"></label>
+    <button id="fetchGround">Load ground map</button>
+    <small id="groundStatus" role="status"></small>
+    <small>Map requests send coordinates rounded to 0.001° to Overpass.</small>
+    <hr><label>Ground details<input type="checkbox" id="ground"></label>
+    <div id="groundOptions">
+      <label>Roads<input type="checkbox" id="roads"></label>
+      <label>Footpaths and sidewalks<input type="checkbox" id="paths"></label>
+      <label>Residential areas and yards<input type="checkbox" id="yards"></label>
+      <label>Green areas<input type="checkbox" id="green"></label>
+      <label>Parking areas<input type="checkbox" id="parking"></label>
+      <label>Water<input type="checkbox" id="water"></label>
+      <label>Decorative street lights<input type="checkbox" id="streetLights"></label>
+      <small>Light positions are simulated. Road widths can be estimates.</small>
+    </div>
+    <hr><label>Buildings<input type="checkbox" id="city"></label>
     <label>My building outline<input type="checkbox" id="own"></label>
     <small id="ownStatus" hidden></small>
       <div id="annotations"><label>Decorative window lights<input id="windows" type="checkbox"></label>
@@ -82,7 +96,7 @@
       <hr><b>Map data</b>
     <small id="area" role="status"></small>
     <button id="fetchCity">Load buildings</button>
-    <small>Only this button sends coordinates to Overpass. It rounds them to 0.001°. Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>. Some heights are estimates.</small>
+    <small>Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>. Some heights are estimates.</small>
     <button id="inspect">Inspect buildings on the map</button>
     <small>Select a building on the map or in the sky view to correct its height.</small>
       </section>

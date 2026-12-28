@@ -1,3 +1,4 @@
+import {raster,layers,size,scale} from './surfaces.js';
 import {rad,clamp} from './projection.js';
 import {mix} from './atmosphere.js';
 
@@ -23,11 +24,16 @@ function grain(x,y) {
 }
 export function groundLayer() {
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-  let previous;
+  let previous,source,options,map;
   return (b,view,light,w,h,horizon,contacts)=>{
-    const near=mix([19,29,39],[65,79,78],light.day);
-    const far=mix(near,light.mist,.28+.36*light.haze);
-    const key=[w,h,view.eye,view.az,view.alt,view.fov,...near.map(Math.round),...far.map(Math.round)].join('/');
+    const rows=view.ground && view.surfaces?.length?view.surfaces:null;
+    const selected=layers.map(key=>+view[key]).join('')+view.streetLights;
+    if(rows!==source || selected!==options) {
+      source=rows;options=selected;map=rows?raster(rows,view):null;previous=null;
+    }
+    const near=mix([22,24,27],[84,78,65],light.day);
+    const far=mix(near,light.mist,.06+.19*light.haze);
+    const key=[w,h,Math.round(light.day*100),view.eye,view.az,view.alt,view.fov,...near.map(Math.round),...far.map(Math.round)].join('/');
     if(previous!==key) {
       canvas.width=360;canvas.height=clamp(Math.ceil((h-horizon)/w*360),2,200);
       const image=ctx.createImageData(canvas.width,canvas.height),ray=groundRay(view,w/h);
@@ -38,7 +44,15 @@ export function groundLayer() {
           const [x,n,z]=ray((i+.5)/canvas.width,y) || [0,0,1e6];
           const fade=1-Math.exp(-z/330);
           const texture=(grain(x/16,n/16)*8+grain(x/3,n/3)*5/(1+z/140)+grain(x,n)*3/(1+z/40))*(1-fade);
-          for(let c=0;c<3;c++) image.data[k++]=near[c]+(far[c]-near[c])*fade+texture;
+          const col=Math.floor(size/2+x*scale),row=Math.floor(size/2-n*scale);
+          const inside=map && col>=0 && col<size && row>=0 && row<size;
+          const pos=4*(row*size+col),alpha=inside?map.pixels[pos+3]/255:0;
+          const lamp=inside && map.lights?map.lights[pos+3]/255*(1-light.day):0;
+          for(let c=0;c<3;c++) {
+            const material=alpha?map.pixels[pos+c]*(.33+.67*light.day):0;
+            const base=near[c]+(material-near[c])*alpha;
+            image.data[k++]=base+(far[c]-base)*fade+texture*(1-.65*alpha)+lamp*(c===0?182:c===1?116:54)*(1-fade);
+          }
           image.data[k++]=255;
         }
       }

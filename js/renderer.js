@@ -155,7 +155,7 @@ export function renderer(canvas) {
     b.restore();
     if(horizon<h) {
       ground(b,view,light,w,h,horizon,profile?.contacts);
-      if(!profile && view.landscape) {
+      if(!profile && view.landscape && !(view.ground && view.surfaces?.length)) {
         const ridges=[
           [0.12,0.07,0.24,0.27,0.18,0.1,0.2,0.14,0.08,0.17,0.23,0.21,0.1],
           [0.26,0.22,0.39,0.42,0.32,0.38,0.45,0.4,0.27,0.31,0.45,0.39,0.29],

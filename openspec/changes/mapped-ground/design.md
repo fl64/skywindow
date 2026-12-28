@@ -13,3 +13,5 @@ Use explicit requests with rounded coordinates and a separate cache key. Keep ol
 ## Risks / Trade-offs
 
 Cancel stale location requests, reject incomplete replies and keep saved data on failure. Limit texture memory and compare frame intervals. Keep the unmarked ground for missing data.
+
+Use a local worker with one calculation in flight. Discard outdated results after a site change or clock jump. Keep the orbital file on an incomplete update. Exclude stale records at simulation time rather than rejecting a catalog for one old orbit.

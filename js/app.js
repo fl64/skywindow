@@ -8,13 +8,15 @@ import {catalog,sky} from './astronomy.js';
 import {orbits,positions,lifetime} from './satellites.js';
 import {renderer} from './renderer.js';
 import {wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,wheelMotion} from './projection.js';
-import {region,buildings} from './geodata.js';
+import {layers,localSurfaces} from './surfaces.js';
+import {region,buildings,groundData} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
 const $=id=>document.getElementById(id);
 const view=load(), draw=renderer($('sky'));
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
-const controls=['showStars','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
+let surfaces=[],groundRequest;
+const controls=['ground',...layers,'streetLights','showStars','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
@@ -48,7 +50,30 @@ function updateEvents() {
     $('close').click();playback(600,+events.start,false,+events.end);
   };
 }
+async function loadGround(online=false) {
+  groundRequest?.abort();
+  const job=groundRequest=new AbortController();
+  const timeout=setTimeout(()=>job.abort(),25000);
+  if(!online) surfaces=[];
+  $('fetchGround').disabled=true;
+  $('groundStatus').textContent=online?'Loading ground map…':'Checking saved ground map…';
+  try {
+    const result=await groundData(region(view),job.signal,online);
+    if(job!==groundRequest) return;
+    if(!result) {$('groundStatus').textContent='Load the map to see streets and land cover.';return;}
+    surfaces=localSurfaces(result.rows,view);
+    $('groundStatus').textContent=`Ground features: ${surfaces.length} · ${new Date(result.time).toLocaleDateString('en-GB')}`+(result.unsaved?' · not cached':'');
+    if(online) {view.ground=true;persist();}
+  } catch {
+    if(job===groundRequest) $('groundStatus').textContent=surfaces.length?'Update failed. Using the saved ground map.':'Ground map unavailable. Try again later.';
+  } finally {
+    clearTimeout(timeout);
+    if(job===groundRequest) {$('fetchGround').disabled=false;sync();}
+  }
+}
+$('fetchGround').onclick=()=>loadGround(true);
 async function city(online=false) {
+  if(!online) loadGround();
   request?.abort();
   const job=request=new AbortController();
   const timeout=setTimeout(()=>job.abort(),20000);
@@ -281,7 +306,7 @@ function paint() {
       current.az=item.at[0];current.alt=Math.min(89.99,item.at[1]);heading();
     }
   }
-  const scene=presentation(current);
+  const scene=presentation(current);scene.surfaces=surfaces;
   if(scene.info && scene.skyInfo && scene.lines!=='off') scene.focus=focusFigure || (tracking?.members?tracking.name:null);
   draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
   const available=records.filter(r=>Math.abs(+date-r.epoch)<lifetime);
@@ -305,7 +330,10 @@ function paint() {
 }
 function sync() {
   if(!flight) current=framing(view,innerWidth,innerHeight);
-  $('credit').hidden=!(view.city && blocks.length || view.own && ownBlocks.length);
+  $('groundOptions').hidden=!view.ground;
+  $('streetLights').disabled=!view.roads;
+  $('fetchGround').textContent=surfaces.length?'Update ground map':'Load ground map';
+  $('credit').hidden=!(view.ground && surfaces.length || view.city && blocks.length || view.own && ownBlocks.length);
   $('ownStatus').hidden=!view.own;
   $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. The plan is at the lower left.':
     blocks.length?'Your point lies outside all known outlines. Check the map.':'Load buildings for this location.';
