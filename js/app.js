@@ -284,8 +284,9 @@ function map(inspect=false,focus=null) {
   else showMap();
 }
 let focusFigure;
+const figureMembers=new Map();
 function figure(name) {
-  const members=data[0].filter(s=>s.figure===name).sort((a,b)=>a.mag-b.mag).slice(0,6).map(s=>s.name);
+  const members=figureMembers.get(name) || [];
   const vectors=data[1].filter(([key])=>key===name).flatMap(([,paths])=>paths.flat());
   const v=[0,1,2].map(i=>vectors.reduce((sum,p)=>sum+p[i],0));
   return {name,members,v};
@@ -651,6 +652,12 @@ playback(1,Date.now(),true);
 if(view.lat===null) map();else {$('night').hidden=false;sync();city();}
 catalog().then(result=>{
   data=result;$('find').disabled=false;$('milkyWay').disabled=!data[2];
+  // Build once instead of scanning the entire catalog for each figure on every search.
+  for(const star of [...data[0]].sort((a,b)=>a.mag-b.mag)) {
+    if(!figureMembers.has(star.figure)) figureMembers.set(star.figure,[]);
+    const group=figureMembers.get(star.figure);
+    if(group.length<6) group.push(star.name);
+  }
   const faintest=data[0].reduce((max,s)=>Math.max(max,s.mag),0);
   $('limit').max=Math.ceil(faintest*2)/2;
   view.limit=clamp(view.limit,1,+$('limit').max);

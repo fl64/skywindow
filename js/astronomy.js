@@ -10,6 +10,16 @@ function vector([ra,dec]) {
   const c=Math.cos(dec*rad);
   return [c*Math.cos(ra*rad),c*Math.sin(ra*rad),Math.sin(dec*rad)];
 }
+// Illustrative display colors, not a reconstruction of a stellar spectrum.
+const colors=[[-.35,157,191,255],[0,209,225,255],[.35,245,248,255],
+  [.65,255,242,219],[1,255,218,173],[1.6,255,164,119],[2.2,255,131,99]];
+export function starColor(bv) {
+  if(!Number.isFinite(bv)) return '#ffffff';
+  let i=1;
+  while(i<colors.length-1 && bv>colors[i][0]) i++;
+  const a=colors[i-1],b=colors[i],t=Math.min(1,Math.max(0,(bv-a[0])/(b[0]-a[0])));
+  return '#'+[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*t).toString(16).padStart(2,'0')).join('');
+}
 async function galaxy() {
   const image=new Image();image.src='data/milky-way.png';await image.decode();
   const canvas=document.createElement('canvas');canvas.width=720;canvas.height=360;
@@ -22,16 +32,29 @@ export async function catalog() {
     if (!response.ok) throw Error(name);
     return response.json();
   }
-  const [stars,lines,properties,texture]=await Promise.all([read('stars'),read('constellations'),read('stellar').catch(()=>({})),galaxy().catch(()=>null)]);
-  return [stars.map(row=>{
-    const seed=row[4], [alias,ly,spectrum]=properties[seed] || [];
-    const figure=A.Constellation((row[0]+360)%360/15,row[1]).name;
-    return {v:vector(row),eq:row.slice(0,2),mag:row[2],bv:+row[3],seed,ly,spectrum,figure,
+  const [stars,lines,properties,texture,extra]=await Promise.all([read('stars'),read('constellations'),
+    read('stellar').catch(()=>({})),galaxy().catch(()=>null),read('hyg').catch(()=>[])]);
+  const figures=new Map(),tints=new Map();
+  function star(row,alias,ly,spectrum,figure) {
+    const seed=row[4],bv=row[3]==='' || row[3]==null?null:Number(row[3]);
+    if(!tints.has(bv)) tints.set(bv,starColor(bv));
+    return {v:vector(row),eq:row.slice(0,2),mag:row[2],bv,color:tints.get(bv),seed,ly,spectrum,figure,
       name:names[seed] || alias?.replace(/\s+/g,' ') || `HIP ${seed}`,named:!!names[seed]};
-  }),
-    lines.map(([name,paths])=>[name,paths.map(path=>path.map(vector))]),texture];
+  }
+  const all=stars.map(row=>{
+    const [alias,ly,spectrum]=properties[row[4]] || [];
+    const figure=A.Constellation((row[0]+360)%360/15,row[1]);
+    figures.set(figure.symbol,figure.name);
+    return star(row,alias,ly,spectrum,figure.name);
+  });
+  const vectors=new Float64Array(extra.length*3);
+  extra.forEach((row,i)=>{
+    const item=star(row,row[5],row[6],row[7],figures.get(row[8]));
+    vectors.set(item.v,i*3);all.push(item);
+  });
+  return [all,lines.map(([name,paths])=>[name,paths.map(path=>path.map(vector))]),texture,vectors];
 }
-// Horizontal coordinates depend on the site and time, not the camera or twinkle phase.
+// Horizontal coordinates// Horizontal coordinates depend on the site and time, not the camera or twinkle phase.
 let previous;
 export function sky(data,view,date) {
   const second=Math.floor(+date/1000);
@@ -45,7 +68,9 @@ export function sky(data,view,date) {
     return [(Math.atan2(-w,n)/rad+360)%360,Math.atan2(u,Math.hypot(n,w))/rad];
   }
   const points=[];
-  for(const star of stars) {
+  const vectors=data[3],base=stars.length-vectors.length/3;
+  for(let i=0;i<base;i++) {
+    const star=stars[i];
     const at=horizontal(star.v);
     if(at[1]>=0) points.push({...star,at});
   }
@@ -64,7 +89,25 @@ export function sky(data,view,date) {
     const row=Math.min(359,Math.floor(180-2*Math.asin(Math.max(-1,Math.min(1,z)))/rad));
     return data[2][4*(row*720+col)]/255;
   }
-  const chart={points,horizontal,milkyWay:data[2]?milkyWay:null,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
+  // Reject faint stars in Cartesian space before allocating coordinates or computing angles.
+  function faint(view,width,height,draw) {
+    if(!view.showStars || (!view.fullCatalog && view.limit<=6)) return;
+    const az=view.az*rad,alt=view.alt*rad,sa=Math.sin(az),ca=Math.cos(az),sp=Math.sin(alt),cp=Math.cos(alt);
+    const tx=Math.tan(view.fov*rad/2),ty=tx*height/width,f=width/(2*tx);
+    for(let i=0;i<vectors.length;i+=3) {
+      const x=vectors[i],y=vectors[i+1],z=vectors[i+2];
+      const up=x*a[2]+y*b[2]+z*c[2];
+      if(up<0) continue;
+      const north=x*a[0]+y*b[0]+z*c[0],east=-(x*a[1]+y*b[1]+z*c[1]);
+      const ahead=north*ca+east*sa,depth=ahead*cp+up*sp;
+      if(depth<=.01) continue;
+      const right=east*ca-north*sa,high=up*cp-ahead*sp;
+      if(Math.abs(right)>depth*tx || Math.abs(high)>depth*ty) continue;
+      const star=stars[base+i/3];
+      if(view.fullCatalog || star.mag<=view.limit) draw(star,width/2+f*right/depth,height/2-f*high/depth);
+    }
+  }
+  const chart={points,horizontal,faint,milkyWay:data[2]?milkyWay:null,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
   previous={data,second,lat:view.lat,lng:view.lng,chart};
   return chart;
 }

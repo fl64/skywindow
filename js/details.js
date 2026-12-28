@@ -7,6 +7,7 @@ export function details(item,date,view) {
   if(item.seed) {
     fields.push(`HIP ${item.seed} · ${item.figure}`);
     if(item.ly) fields.push(`${item.ly} light-years`);
+    fields.push(Number.isFinite(item.bv)?`Color index B−V · ${item.bv.toFixed(3)}`:'Color index B−V unavailable');
     if(item.spectrum) fields.push(`Spectral class ${item.spectrum}`);
     const [ra,dec]=item.eq;
     const target=encodeURIComponent(`${(ra+360)%360} ${dec>=0?'+':''}${dec}`);

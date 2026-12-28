@@ -118,6 +118,19 @@ export function renderer(canvas) {
         label(name.toUpperCase(),mean(0)-name.length*3,mean(1)+22,'#95b8dbb0');
       }
     }
+    sky.faint(view,w,h,(star,x,y)=>{
+      if(covered(x,y)) return;
+      const at=sky.horizontal(star.v);
+      const p={...star,at,x,y};
+      const opacity=visibility(light,p);
+      if(opacity<.01) return;
+      const zoom=clamp(60/view.fov,1,3),strength=Math.pow(.61,p.mag-6);
+      const size=(.78+.65*strength)*Math.sqrt(zoom);
+      b.globalAlpha=opacity*clamp(.65*strength*zoom,.085,1);
+      b.fillStyle=p.color;b.fillRect(x-size/2,y-size/2,size,size);
+      objects.push(p);
+    });
+    b.globalAlpha=1;
     for(const p of sky.points) {
       if(p.at[1]<0 || (p.body?!view.planets:!view.showStars || !view.fullCatalog && p.mag>view.limit)) continue;
       const pos=project(...p.at);
@@ -131,8 +144,7 @@ export function renderer(canvas) {
       const flux=view.effects && !p.body && Number.isFinite(time)?scintillation(seed,time,p.at[1])**(view.twinkle/100):1;
       const daylight=light.celestial && !p.body?light.day:0;
       const r=p.body==='Sun'?10:p.body==='Moon'?9:clamp(2.85*Math.pow(.81,p.mag),.85,3.8)*Math.pow(flux,.22)+.35*daylight;
-      const color=p.body==='Mars'?'#ffad85':p.body==='Moon'?'#f8f6df':p.body?'#ffdb98':
-        p.bv>1.3?'#ffb894':p.bv>.65?'#ffe1b9':p.bv<.05?'#acd6ff':'#edf5ff';
+      const color=p.body==='Mars'?'#ffad85':p.body==='Moon'?'#f8f6df':p.body?'#ffdb98':p.color;
       if(p.body==='Moon') {
         moon(x,y,r,p.at,sky.points.find(q=>q.body==='Sun').at);
       } else {

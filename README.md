@@ -47,7 +47,7 @@ Select sunrise, solar noon or sunset to see the sky at that time on the selected
 
 Watch sunset to sunrise starts at 600 times normal speed. Pause and resume the preview or select Stop to keep the displayed time. Playback pauses at sunrise. The simulation does not change the validity period of satellite data.
 
-The full catalog option removes the magnitude filter. The local catalog contains 5,044 stars through magnitude 6.
+The full catalog option removes the magnitude filter. The local catalog contains 5,044 stars through magnitude 6 and 112,910 additional HYG stars with HIP identifiers. The faintest entry is 14.08. Coverage is not complete to that magnitude. Star colors approximate the catalog B−V indices. A neutral white point indicates a missing index. The display does not reproduce the measured spectrum.
 The sky model ignores clouds, light pollution and atmospheric refraction. Celestial keeps stars visible by day. Natural hides them in daylight. Deep Night removes sunlight.
 The app enlarges the Sun and Moon. Twinkling simulates changes in brightness near the horizon.
 
@@ -98,6 +98,7 @@ Use an HTTPS proxy for public access. For static hosting, serve only `index.html
 Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and the terms of each data source before public use.
 
 - Map and buildings: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+- `data/hyg.json`: [HYG 4.1, David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This adapted subset retains the same license. It excludes HIP identifiers already in `stars.json`. Each row contains right ascension in degrees, declination, magnitude, B−V, HIP number, name or designation, distance in light-years, spectrum and constellation. Unknown color indices and distances are null. Source CSV SHA-256: `d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd`.
 - `data/stellar.json`: [HYG 4.1, David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This subset retains the same license. It maps Hipparcos IDs to a name or designation, distance in light-years and spectral class. It excludes unknown distances.
 - `data/milky-way.png`: five [d3-celestial Milky Way contours](https://github.com/ofrohn/d3-celestial/blob/master/data/milkyway.json). [Olaf Frohn credits Jose R. Vieira](https://github.com/ofrohn/d3-celestial/blob/master/readme.md) for the Milky Way Outline Catalog. The library uses the BSD license. Check the separate terms for the original contours before redistribution. The local texture combines the levels with soft edges in J2000 coordinates. It is not a photograph.
 - Stars and constellation lines: [d3-celestial](https://github.com/ofrohn/d3-celestial), Olaf Frohn, BSD. See `vendor/celestial-LICENSE.txt`.
