@@ -1,3 +1,4 @@
+import {solarEvents} from './solar.js';
 import {details} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
@@ -18,7 +19,9 @@ view.home ||= viewpoint(view);
 const rates=document.querySelectorAll('[data-rate]');
 let rate=1,isLive=true,anchor=0,start=0;
 function skyTime() {return isLive?Date.now():anchor+(performance.now()-start)*rate;}
-function playback(next,time,live=false) {
+let nightEnd=null;
+function playback(next,time,live=false,end=null) {
+  nightEnd=end;
   anchor=time;start=performance.now();rate=next;isLive=live;
   for(const button of rates) button.setAttribute('aria-pressed',!live && +button.dataset.rate===rate);
   $('now').setAttribute('aria-pressed',live);
@@ -26,7 +29,23 @@ function playback(next,time,live=false) {
 }
 for(const button of rates) button.onclick=()=>playback(+button.dataset.rate,skyTime());
 $('now').onclick=()=>{ $('time').value=0;playback(1,Date.now(),true);$('now').blur(); };
-$('time').oninput=()=>playback(1,Date.now()+Number($('time').value)*60000);
+$('time').oninput=()=>playback(0,Date.now()+Number($('time').value)*60000);
+function updateEvents() {
+  if(view.lat===null) return;
+  const events=solarEvents(window.Astronomy,view,new Date());
+  const hour=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  for(const key of ['sunset','sunrise']) {
+    const event=events[key];
+    $(key).disabled=!event;
+    $(key).textContent=(key==='sunset'?'Sunset':'Sunrise')+(event?' · '+hour(event):' unavailable');
+    $(key).onclick=()=>playback(0,+event);
+  }
+  $('tonight').disabled=!events.end;
+  $('nightSpan').textContent=events.end?`${hour(events.start)} to ${hour(events.end)} · device time · flat horizon`:'No complete night in this interval.';
+  $('tonight').onclick=()=>{
+    $('close').click();playback(600,+events.start,false,+events.end);
+  };
+}
 async function city(online=false) {
   request?.abort();
   const job=request=new AbortController();
@@ -175,7 +194,8 @@ function tooltip() {
 }
 function paint() {
   if(!data || !current || $('night').hidden || document.hidden) return;
-  if(Math.abs(skyTime()-Date.now())>86400000) {playback(1,Date.now(),true);return;}
+  if(nightEnd && skyTime()>=nightEnd) {playback(0,nightEnd);return;}
+  if(!nightEnd && Math.abs(skyTime()-Date.now())>86400000) {playback(1,Date.now(),true);return;}
   const date=new Date(skyTime());
   const chart=sky(data,current,date);
   const scene=presentation(current);
@@ -193,7 +213,12 @@ function paint() {
     !available.length?'No valid orbits within 72 hours.':`CelesTrak · ${available.length} orbits · age up to ${Math.ceil(age)} h`;
   $('when').textContent=date.toLocaleString('en-GB')+' · device time';
   $('clock').textContent=date.toLocaleTimeString('en-GB')+(isLive?'':rate?` ×${rate}`:' Ⅱ');
-  if(document.activeElement!==$('time')) $('time').value=(+date-Date.now())/60000;
+  if(document.activeElement!==$('time')) {
+    const offset=(+date-Date.now())/60000;
+    $('time').min=Math.min(-720,Math.floor(offset/5)*5);
+    $('time').max=Math.max(720,Math.ceil(offset/5)*5);
+    $('time').value=offset;
+  }
 }
 function sync() {
   if(!flight) current=framing(view,innerWidth,innerHeight);
@@ -256,6 +281,7 @@ function expand(button) {
     $(entry.dataset.page).hidden=entry!==button;
   }
   activePage=button;
+  if(button?.dataset.page==='hours') updateEvents();
   focus.focus({preventScroll:true});
   const panel=$('panel');
   panel.scrollTop+=focus.getBoundingClientRect().top-panel.querySelector('.title').getBoundingClientRect().bottom-6;
