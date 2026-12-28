@@ -46,7 +46,7 @@
     <label id="cutoff">Magnitude limit <output id="magnitude"></output><input type="range" id="limit" min="1" step="0.5"></label>
       <small id="catalogSize"></small><hr>
     <label>Coordinate grid<input type="checkbox" id="grid"></label>
-    <label>Constellation lines<input type="checkbox" id="lines"></label>
+    <label>Constellation lines<select id="lines"><option value="off">Off</option><option value="hover">On hover</option><option value="always">Always</option></select></label>
     <label>Sun, Moon and planets<input type="checkbox" id="planets"></label>
     <hr><label>Sky information<input type="checkbox" id="skyInfo"></label>
     <div id="skyFields"><small>Labels in Science mode</small>
@@ -148,7 +148,7 @@
 </section>
 <dialog id="detail" aria-labelledby="objectName">
   <div class="row"><b id="objectName"></b><button aria-label="Close" id="dismiss">×</button></div>
-  <p id="facts"></p><div id="links"></div>
+  <p id="facts"></p><button id="figure" hidden></button><div id="links"></div>
   <small id="surveyNote">A survey shows the surrounding sky, not the stellar surface. Stellar data: HYG 4.1, David Nash, CC BY-SA 4.0.</small>
 </dialog>
 <dialog id="house">

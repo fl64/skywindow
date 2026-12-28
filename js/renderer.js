@@ -101,16 +101,18 @@ export function renderer(canvas) {
       for(let el=10;el<90;el+=10) path(b,Array.from({length:179},(_,i)=>[view.az+i-89,el]),'#a4d6ff23');
       for(let az=0;az<360;az+=15) path(b,Array.from({length:46},(_,i)=>[az,i*2]),'#a4d6ff1a');
     }
-    if(view.lines) for(const [name,paths] of sky.lines) {
+    if(view.lines!=='off') for(const [name,paths] of sky.lines) {
+      const focus=name===view.focus;
+      if(!focus && view.lines==='hover') continue;
       const pts=[];
       for(const line of paths) {
-        path(b,line,view.science?'#8ebbe269':'#8ebbe232');
+        path(b,line,focus?'#aaf5efcf':view.science?'#8ebbe269':'#8ebbe232');
         for(const at of line) {
           const p=project(...at);
           if(p && p[0]>0 && p[0]<w && p[1]>0 && p[1]<Math.min(h,horizon)) pts.push(p);
         }
       }
-      if(view.science && view.info && view.skyInfo && view.constellationNames && pts.length>=3) {
+      if((focus || view.science) && view.info && view.skyInfo && view.constellationNames && pts.length>=3) {
         const mean=i=>pts.reduce((a,p)=>a+p[i],0)/pts.length;
         label(name.toUpperCase(),mean(0)-name.length*3,mean(1)+22,'#95b8dbb0');
       }
@@ -121,7 +123,7 @@ export function renderer(canvas) {
       if(!pos) continue;
       const [x,y]=pos;
       if(x<0||y<0||x>w||y>h) continue;
-      const opacity=visibility(light,p);
+      const opacity=visibility(light,p)*(view.focus && p.seed && p.figure!==view.focus ? .6 : 1);
       if(opacity<.01) continue;
       b.globalAlpha=opacity;
       const seed=Number.isFinite(p.seed)?p.seed:0;

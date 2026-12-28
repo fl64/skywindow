@@ -76,7 +76,7 @@ function summary() {
   if(!current) return;
   $('siteSummary').textContent=`Floor ${view.floor} · ${current.eye} m · ${Math.round(view.az)%360}°`;
   $('lensSummary').textContent=`${view.windowMode?'Window':'Free view'} · width ${Math.round(current.fov)}°`;
-  $('starsSummary').textContent=[view.fullCatalog?'Full catalog':`Up to ${view.limit}ᵐ`,view.lines && 'constellations',view.grid && 'grid'].filter(Boolean).join(' · ');
+  $('starsSummary').textContent=[view.fullCatalog?'Full catalog':`Up to ${view.limit}ᵐ`,view.lines!=='off' && 'constellations',view.grid && 'grid'].filter(Boolean).join(' · ');
   $('orbitsSummary').textContent=view.satellites?`${records.length} orbits${view.trails?' · paths':''}`:'Hidden';
   $('townSummary').textContent=blocks.length?`Buildings: ${blocks.length} · ${view.city?'visible':'hidden'}`:'Load buildings';
   $('hoursSummary').textContent=isLive?'Now · LIVE':rate?`Simulation · ×${rate}`:'Paused';
@@ -131,7 +131,17 @@ function map(inspect=false,focus=null) {
   if(inspect) showMap(blocks,draw.visibleBuildings(),focus);
   else showMap();
 }
+let focusFigure;
+function figure(name) {
+  const members=data[0].filter(s=>s.figure===name).sort((a,b)=>a.mag-b.mag).slice(0,6).map(s=>s.name);
+  return {name,members};
+}
 function inspectObject(item) {
+  $('figure').hidden=!item.figure;
+  if(item.figure) {
+    $('figure').textContent=`Explore ${item.figure} ›`;
+    $('figure').onclick=()=>inspectObject(figure(item.figure));
+  }
   const {fields,links}=details(item,new Date(skyTime()),view);
   $('objectName').textContent=item.name;
   $('facts').textContent=fields.filter(Boolean).join('\n');
@@ -140,13 +150,20 @@ function inspectObject(item) {
     const link=document.createElement('a');
     link.textContent=text;link.href=href;link.target='_blank';link.rel='noreferrer';return link;
   }));
-  pointer=null;tooltip();$('detail').showModal();
+  pointer=null;focusFigure=item.figure || (item.members?item.name:null);
+  if(!$('detail').open) $('detail').showModal();
+  paint();
 }
+$('detail').onclose=()=>{focusFigure=null;paint();};
 $('dismiss').onclick=()=>$('detail').close();
 function tooltip() {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
   const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
   tip.hidden=view.mode==='ambient' || !item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
+  if(!$('detail').open) {
+    const next=tip.hidden?null:item.figure;
+    if(next!==focusFigure) {focusFigure=next;pending=true;}
+  }
   const halo=$('halo');halo.hidden=tip.hidden || !!building;
   if(tip.hidden) return;
   halo.style.left=item.x+'px';halo.style.top=item.y+'px';
@@ -162,6 +179,7 @@ function paint() {
   const date=new Date(skyTime());
   const chart=sky(data,current,date);
   const scene=presentation(current);
+  if(scene.info && scene.skyInfo && scene.lines!=='off') scene.focus=focusFigure;
   draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
   const available=records.filter(r=>Math.abs(+date-r.epoch)<lifetime);
   let sats=[];

@@ -5,7 +5,7 @@ const defaults = {...appearanceDefaults,info:true,cityInfo:true,skyInfo:true,sat
   buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
   windowMode:true, ceiling:35, floor:1, city:false, grid:false,
   lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, mode:'explore',
-  lines:true, planets:true, satellites:true, trails:false, litOnly:false, limit:6};
+  lines:'hover', planets:true, satellites:true, trails:false, litOnly:false, limit:6};
 const key = 'skywindow.v1';
 export function viewpoint({az,alt,autoAlt,windowMode,ceiling,fov}) {
   return {az,alt,autoAlt,windowMode,ceiling,fov};
@@ -22,6 +22,8 @@ export function load() {
       ['alt',-30,85],['fov',25,125],['twinkle',0,150],['hazeAmount',0,100],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
       if (Number.isFinite(saved[k]) && saved[k]>=min && saved[k]<=max) view[k]=saved[k];
     }
+    if(['off','hover','always'].includes(saved.lines)) view.lines=saved.lines;
+    else if(typeof saved.lines==='boolean') view.lines=saved.lines?'always':'off';
     if(['ambient','explore','science'].includes(saved.mode)) view.mode=saved.mode;
     else if(saved.science) view.mode='science';
     if(['celestial','night'].includes(saved.skyMode) || (saved.skyVersion===2 && saved.skyMode==='natural')) view.skyMode=saved.skyMode;
@@ -47,6 +49,6 @@ export function save(view) {
 }
 
 export function presentation(view) {
-  if(view.mode==='ambient') return {...view,science:false,info:false,grid:false,own:false,lines:false,trails:false};
+  if(view.mode==='ambient') return {...view,science:false,info:false,grid:false,own:false,lines:'off',trails:false};
   return {...view,science:view.mode==='science'};
 }
