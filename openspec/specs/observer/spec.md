@@ -32,3 +32,12 @@ The app SHALL limit the initial upper edge to 35 degrees in window mode and allo
 
 - **WHEN** the observer drags the sky upward
 - **THEN** the camera tilts down without changing the observation point
+
+### Requirement: Animated return
+
+Home SHALL interpolate the effective bearing, tilt and zoom along the shortest angular route. It SHALL respect reduced motion and permit manual interruption.
+
+#### Scenario: North crossing
+
+- **WHEN** the observer returns from 355 degrees to 5 degrees
+- **THEN** the camera moves through north without changing time or layers

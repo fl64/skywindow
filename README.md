@@ -28,10 +28,22 @@ Use `docker stop skywindow` to stop the container. Use `docker start skywindow` 
 
 The interface uses English. Settings group the controls by observer, field of view, sky, satellites, city, time and visual effects.
 The window view limits the upper edge to 35° by default. A narrow screen can reduce the horizontal field of view.
-The home button restores the original direction and zoom. It does not change the time or the layers.
+Home restores the original direction, tilt and zoom. It does not change the time or the layers.
 
+Select a heading in Settings to expand its section. Select another heading to collapse the first section.
+Use the information button to hide labels and hover cards. Each layer has its own information switch. These switches retain your field selections.
+
+- Ambient hides technical overlays. Move the pointer or tap the screen to show the controls.
+- Explore shows a short description when you point to an object. Select the object to open a card.
+- Science adds labels. Select the fields in Sky, Satellites or City.
+
+Press `/` or select Search. Enter a name or a Hipparcos identifier. Center turns the camera once. Track follows the object. Drag, zoom or select Home to stop tracking.
+For a hidden star or planet, the app checks the line of sight every five minutes for 24 hours. The estimate can miss short gaps. It does not predict naked-eye visibility.
+A sky survey shows a field around a star, not its surface. External links open only on request. The survey link sends celestial coordinates, not your location.
+
+Select the clock to open Time. Play tonight runs from sunset to sunrise at 600 times normal speed. It uses the current night if one is in progress. Solar events use a flat horizon. The button is unavailable if the app cannot calculate a complete night.
 LIVE uses the current time. You can pause the simulation or change its speed. The slider adds up to 12 hours in either direction.
-The simulation returns to LIVE if the difference exceeds one day. The clock uses the time zone of your device.
+Outside night playback, the simulation returns to LIVE if the difference exceeds one day. The clock uses the time zone of your device.
 
 The full catalog option removes the magnitude filter. The local catalog contains 5,044 stars through magnitude 6.
 The sky model ignores clouds, light pollution and atmospheric refraction. Celestial keeps stars visible by day. Natural hides them in daylight. Deep Night removes sunlight.
@@ -53,6 +65,7 @@ For older records without addresses, use the button to update buildings and addr
 - Labels use addresses or names from building outlines. Distant labels have less contrast. The app does not infer street names.
 - The model uses flat ground, flat roofs and closed building outlines. It excludes complex relations, trees and terrain.
 - Your own building does not block the sky. You can show its outline and a small plan on screens taller than 360 pixels.
+- The ground texture and contact shadows are visual aids. Optional window lights are decorative. They do not indicate occupancy.
 - Decorative hills appear only when no other building appears in the view.
 
 ## Satellites
@@ -71,7 +84,7 @@ Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) an
 
 - Map and buildings: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
 - `data/stellar.json`: [HYG 4.1, David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This subset retains the same license. It maps Hipparcos IDs to a name or designation, distance in light-years and spectral class. It excludes unknown distances.
-- `data/milky-way.png`: five [d3-celestial Milky Way contours](https://github.com/ofrohn/d3-celestial/blob/master/data/milkyway.json), Olaf Frohn, BSD. The local texture combines the levels with soft edges in J2000 coordinates. It is not a photograph.
+- `data/milky-way.png`: five [d3-celestial Milky Way contours](https://github.com/ofrohn/d3-celestial/blob/master/data/milkyway.json). [Olaf Frohn credits Jose R. Vieira](https://github.com/ofrohn/d3-celestial/blob/master/readme.md) for the Milky Way Outline Catalog. The library uses the BSD license. Check the separate terms for the original contours before redistribution. The local texture combines the levels with soft edges in J2000 coordinates. It is not a photograph.
 - Stars and constellation lines: [d3-celestial](https://github.com/ofrohn/d3-celestial), Olaf Frohn, BSD. See `vendor/celestial-LICENSE.txt`.
   The star data comes from XHIP, Anderson and Francis (2012), V/137D. It includes J2000 coordinates, magnitude, B−V and HIP identifiers.
 - [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy) and [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js): MIT. [Leaflet 1.9.4](https://leafletjs.com/): BSD. See `vendor/` for licenses.
@@ -80,6 +93,8 @@ Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) an
 
 ```sh
 for f in js/*.js; do node --check "$f" || exit 1; done
+node --test tests/*.test.mjs
+OPENSPEC_TELEMETRY=0 openspec validate --all --strict
 ```
 
 1. Select a landmark due north. Check that the heading is 0°.
