@@ -13,3 +13,8 @@ The updater SHALL request all active satellites, not just space stations. The ap
 
 - **WHEN** an observer selects Show next pass
 - **THEN** the app finds an unobstructed predicted sample in the next twelve hours and follows it, or reports no match without changing time
+
+#### Scenario: Recognize the target
+
+- **WHEN** an observer follows a satellite with information enabled in Explore
+- **THEN** the app marks the target at the current simulation time and distinguishes it from stars

@@ -298,11 +298,13 @@ function paint() {
   if(!nightEnd && Math.abs(skyTime()-Date.now())>86400000) {playback(1,Date.now(),true);return;}
   const date=new Date(skyTime());
   const chart=sky(data,current,date);
+  let tracked;
   if(tracking) {
     const item=locate(tracking,chart,date),blocked=reason(item,chart);
     if(blocked) {
       stopMotion();notice(blocked);setTimeout(()=>notice(''),3500);
     } else {
+      if(item.id) tracked=item;
       current.az=item.at[0];current.alt=Math.min(89.99,item.at[1]);heading();
     }
   }
@@ -310,7 +312,13 @@ function paint() {
   if(scene.info && scene.skyInfo && scene.lines!=='off') scene.focus=focusFigure || (tracking?.members?tracking.name:null);
   draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
   const snapshot=satelliteFrame(scene,date);
-  const sats=snapshot?.sats || [];
+  let sats=snapshot?.sats || [];
+  if(tracked) {
+    scene.tracked=tracked.id;
+    const previous=sats.find(p=>p.id===tracked.id);
+    tracked.trail=previous?.trail || [];
+    sats=[tracked,...sats.filter(p=>p.id!==tracked.id)];
+  }
   const count=draw.frame(scene,sats);tooltip();
   $('status').textContent=!view.satellites?'Satellites hidden':orbitError?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
@@ -473,17 +481,18 @@ function siteKey() {
   return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.trails,view.mode].join('/');
 }
 function satelliteFrame(scene,date) {
-  if(!worker || !records.length || !scene.satellites || orbitError) return;
+  if(!worker || !records.length || !scene.satellites) return;
   const key=siteKey();
   const age=snapshot?.key===key?Math.abs(+date-snapshot.time):Infinity;
-  if(!busy && !passPending && (age>=500 || rate>1 && age>0)) {
+  const camera=scene.trails?[scene.az,scene.alt,scene.fov,innerWidth,innerHeight].join('/'):'';
+  if(!busy && !passPending && (age>=500 || rate>1 && age>0 || !rate && snapshot?.camera!==camera)) {
     busy=true;
-    worker.postMessage({type:'frame',key,time:+date,site:siteFor(scene)});
+    worker.postMessage({type:'frame',key,camera,time:+date,site:siteFor(scene)});
   }
   if(age>Math.max(1500,rate*500)) return;
   return snapshot;
 }
-function receive({data:{type,key,result,error}}) {
+function receive({data:{type,key,result,error,camera}}) {
   if(type==='pass') {
     passPending=false;$('pass').disabled=false;
     if(key!==siteKey() || !$('setup').hidden || $('orbits').hidden || $('panel').hidden) {
@@ -498,12 +507,12 @@ function receive({data:{type,key,result,error}}) {
     return;
   }
   busy=false;
-  if(error) orbitError=true;
-  else snapshot={...result,key};
+  if(error) {orbitError=true;worker.terminate();worker=null;}
+  else snapshot={...result,key,camera};
   paint();
 }
 $('pass').onclick=()=>{
-  if(!worker || !records.length || orbitError) {$('passResult').textContent='Orbit data unavailable.';return;}
+  if(!worker || !records.length) {$('passResult').textContent='Orbit data unavailable.';return;}
   passPending=true;$('pass').disabled=true;$('passResult').textContent='Checking the next 12 hours…';
   const site={...siteFor(current),heights:view.heights};
   const walls=view.city?blocks.map(({id,inside,height,nearest,ring})=>({id,inside,height,nearest,ring})):[];

@@ -192,11 +192,18 @@ export function renderer(canvas) {
       drawn.add(cell);visible.push({...p,x,y});
       if(p.trail.length) {ctx.setLineDash([3,5]);path(ctx,p.trail,'#78efda99');}
       ctx.globalAlpha=.35+.65*p.brightness;
+      const target=view.tracked===p.id && view.info && view.satInfo;
       const tint=p.shadow?'#9eb5cf':'#70fadb';
       if(p.brightness>.45) glow(ctx,x,y,12,tint+'80');
       dot(ctx,x,y,1.1+1.6*p.brightness,tint);
       ctx.globalAlpha=1;
-      if(view.science && view.info && view.satInfo && !labelRows.has(Math.floor(y/18))) {
+      if(target) {
+        ctx.save();ctx.setLineDash([]);ctx.lineWidth=1.5;ctx.strokeStyle='#a5ffeb';
+        ctx.shadowColor='#081528';ctx.shadowBlur=4;
+        ctx.beginPath();ctx.arc(x,y,13,0,tau);ctx.stroke();
+        if(view.satNames) {ctx.fillStyle='#edfffb';ctx.fillText(p.name,x+18,y+4);}
+        ctx.restore();
+      } else if(view.science && view.info && view.satInfo && !labelRows.has(Math.floor(y/18))) {
         labelRows.add(Math.floor(y/18));
         const text=[view.satNames && p.name,view.satRange && `${Math.round(p.distance)} km`,
           view.satLight && (p.shadow?'Shadow':'Sunlit')].filter(Boolean).join(' · ');

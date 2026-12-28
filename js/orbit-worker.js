@@ -40,6 +40,6 @@ self.onmessage=({data})=>{
   try {
     if(type==='catalog') {records=data.records;return;}
     const result=type==='pass'?pass(data):frame(data);
-    self.postMessage({type,key,result});
+    self.postMessage({type,key,result,camera:data.camera});
   } catch {self.postMessage({type,key,error:true});}
 };
