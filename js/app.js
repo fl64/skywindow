@@ -1,4 +1,4 @@
-import {matches,obstruction,nextClear} from './search.js';
+import {searchRows,obstruction,nextClear} from './search.js';
 import {atmosphere,visibility} from './atmosphere.js';
 import {solarDay,dayKey,shiftDay} from './solar.js';
 import {details} from './details.js';
@@ -7,7 +7,7 @@ import {setup} from './map.js';
 import {catalog,sky} from './astronomy.js';
 import {orbits,positions} from './satellites.js';
 import {renderer} from './renderer.js';
-import {wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,wheelMotion} from './projection.js';
+import {camera,wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,wheelMotion} from './projection.js';
 import {layers,localSurfaces} from './surfaces.js';
 import {region,buildings,groundData} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
@@ -290,12 +290,23 @@ function reason(item,chart) {
 }
 let index=[];
 function search() {
-  const list=matches(index,$('query').value);
-  $('results').replaceChildren(...list.map(item=>{
+  const date=new Date(skyTime()),chart=sky(data,current,date);
+  const project=camera(current,innerWidth,innerHeight);
+  $('searchTime').textContent=`Sky at ${dateLabel.format(date)} · ${date.toTimeString().slice(0,8)} · device time`;
+  const list=searchRows(index,$('query').value,target=>{
+    const item=locate(target,chart,date),blocked=reason(item,chart);
+    if(blocked) return {rank:2,status:blocked};
+    const p=project(...item.at);
+    const inside=p && p[0]>=0 && p[0]<innerWidth && p[1]>=0 && p[1]<innerHeight;
+    return {rank:inside?0:1,status:inside?'In view':'Outside view'};
+  });
+  $('results').replaceChildren(...list.map(({item,rank,status})=>{
     const button=document.createElement('button'),kind=document.createElement('small');
-    button.textContent=item.name;
+    const name=document.createElement('span'),state=document.createElement('span');
+    name.textContent=item.name;
     kind.textContent=item.body?'Solar system':item.members?'Constellation':item.id?'Satellite':`HIP ${item.seed}`;
-    button.append(kind);
+    name.append(kind);state.textContent=status;
+    button.dataset.rank=rank;button.append(name,state);
     button.onclick=()=>{$('search').close();inspectObject(item);};
     return button;
   }));
@@ -324,9 +335,22 @@ function inspectObject(target) {
   }
   const {fields,links}=details(item,date,view);
   const hidden=reason(item,chart);
+  $('jumpClear').hidden=true;
   if((item.seed || item.body) && (hidden==='Below the horizon' || hidden==='Hidden behind a building')) {
     const time=nextClear(window.Astronomy,item,date,view.city?blocks:[],current);
-    fields.unshift(time?`Clear line of sight · ${time.toLocaleString('en-GB')} (5 min samples)`:'No clear sample in the next 24 h');
+    fields.unshift(time?'Next clear direction · checked every 5 min':'No clear sample in the next 24 h');
+    if(time) {
+      $('jumpClear').hidden=false;
+      $('jumpClear').textContent=`Go to ${dateLabel.format(time)} · ${hour(time)}`;
+      $('jumpClear').onclick=()=>{
+        stopMotion();playback(0,+time);
+        const frame=sky(data,current,time),object=locate(item,frame,time);
+        if(reason(object,frame)) {inspectObject(item);return;}
+        $('detail').close();
+        if(!$('panel').hidden) $('close').click();
+        fly({az:object.at[0],alt:Math.min(89.99,object.at[1]),autoAlt:false});
+      };
+    }
   }
   fields.unshift(hidden);
   for(const key of ['center','track']) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matches,obstruction} from '../js/search.js';
+import {matches,obstruction,searchRows} from '../js/search.js';
 test('catalog search accepts compact HIP identifiers',()=>{
   const vega={seed:91262,name:'Vega'};
   assert.equal(matches([vega],'hip91262')[0],vega);
@@ -23,4 +23,11 @@ test('a hidden Sun returns after dawn; a southern polar star stays below the hor
   const rise=nextClear(A,{body:'Sun'},date,[],site);
   assert.ok(rise>date && +rise-+date<12*3600000);
   assert.equal(nextClear(A,{v:[0,0,-1]},date,[],site),null);
+});
+test('suggestions prefer clear directions but exact hidden matches stay first',()=>{
+  const index=['Sun','Sunrise','Moon'].map(name=>({name,named:true}));
+  const describe=item=>({rank:item.name==='Sun'?2:item.name==='Moon'?0:1});
+  const names=query=>searchRows(index,query,describe).map(row=>row.item.name);
+  assert.deepEqual(names(''),['Moon','Sunrise','Sun']);
+  assert.deepEqual(names('sun'),['Sun','Sunrise']);
 });

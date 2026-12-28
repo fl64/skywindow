@@ -13,6 +13,8 @@ Select a calendar date, see its solar events and preview a dated night. Keep pla
 - `time`: Select dates and control a bounded night preview.
 - `settings`: Use consistent input sizes and grids.
 
+- `sky`: Identify hidden matches and offer the next clear viewing time.
+
 ## Impact
 
 Only the local viewer changes. Keep the existing location, orbit validity rules and preferences.

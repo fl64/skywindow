@@ -37,8 +37,8 @@ Use the information button to hide labels and hover cards. Each layer has its ow
 - Explore shows a short description when you point to an object. Select the object to open a card.
 - Science adds labels. Select the fields in Sky, Satellites or City.
 
-Press `/` or select Search. Enter a name or a Hipparcos identifier. Center turns the camera once. Track follows the object. Drag, zoom or select Home to stop tracking.
-For a hidden star or planet, the app checks the line of sight every five minutes for 24 hours. The estimate can miss short gaps. It does not predict naked-eye visibility.
+Press `/` or select Search. Enter a name or a Hipparcos identifier. Results describe the sky at the time above the list. Objects outside the view can be above the horizon. Center turns the camera once. Track follows the object. Drag, zoom or select Home to stop tracking.
+For a hidden star or planet, the app checks the line of sight every five minutes for 24 hours. Select the dated action to pause at the first clear sample. The estimate can miss short gaps. It does not predict naked-eye visibility.
 A sky survey shows a field around a star, not its surface. External links open only on request. The survey link sends celestial coordinates, not your location.
 
 Select the clock to open Time. Dates and times use the device time zone. Choose a date or time to pause the sky. The day buttons keep the selected hour. Today selects the current date. LIVE returns to the current date and time. The slider moves up to 12 hours from its center time.

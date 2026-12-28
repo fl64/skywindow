@@ -13,6 +13,13 @@ export function matches(index,query) {
   return [...exact,...prefix,...rest].slice(0,20);
 }
 
+// Only project the short suggestion list, not the full orbit catalog.
+export function searchRows(index,query,describe) {
+  const rows=matches(index,query).map(item=>({item,...describe(item)}));
+  if(!query.trim()) rows.sort((a,b)=>a.rank-b.rank);
+  return rows;
+}
+
 // Test the line of sight even outside the camera frustum.
 export function obstruction([az,alt],rows,view) {
   if(alt<0) return 'Below the horizon';

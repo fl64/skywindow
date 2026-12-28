@@ -13,3 +13,5 @@ Use device calendar boundaries, not fixed 24-hour days. Calculate events once pe
 ## Risks / Trade-offs
 
 Handle leap days, year boundaries, missing events, device time zones and narrow screens. A date away from the orbit epoch can have no valid satellites.
+
+Classify the suggested objects at the displayed search time. Keep exact name matches first and show obstructions rather than removing them. Check the target again before moving the camera. Sample only the selected object for a future clear direction.
