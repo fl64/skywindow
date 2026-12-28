@@ -58,3 +58,15 @@ export function frustum(view,width,height) {
     return true;
   };
 }
+
+export function homeFrame(from,to,progress) {
+  const t=clamp(progress,0,1);
+  const eased=t*t*(3-2*t);
+  const delta=wrap(to.az-from.az+180)-180;
+  return {
+    az:wrap(from.az+delta*eased),
+    alt:from.alt+(to.alt-from.alt)*eased,
+    fov:from.fov+(to.fov-from.fov)*eased,
+    ceiling:from.ceiling+(to.ceiling-from.ceiling)*eased
+  };
+}

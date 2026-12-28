@@ -3,7 +3,7 @@ import {setup} from './map.js';
 import {catalog,sky} from './astronomy.js';
 import {orbits,positions,lifetime} from './satellites.js';
 import {renderer} from './renderer.js';
-import {wrap,clamp,framing} from './projection.js';
+import {wrap,clamp,framing,homeFrame} from './projection.js';
 import {region,buildings} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
 const $=id=>document.getElementById(id);
@@ -52,7 +52,25 @@ async function city(online=false) {
   }
 }
 $('fetchCity').onclick=()=>city(true);
-$('home').onclick=()=>{Object.assign(view,view.home);pointer=null;persist();sync();};
+let flight=null;
+function finishHome() {
+  flight=null;
+  Object.assign(view,view.home);
+  persist();sync();
+}
+function stopHome() {
+  if(!flight) return;
+  flight=null;
+  Object.assign(view,viewpoint(current),{autoAlt:false});
+  persist();
+}
+$('home').onclick=()=>{
+  pointer=null;pending=false;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) {finishHome();return;}
+  const to=framing({...view,...view.home},innerWidth,innerHeight);
+  const travel=Math.abs(wrap(to.az-current.az+180)-180);
+  flight={from:current,to,start:performance.now(),duration:850+Math.min(850,travel*7)};
+};
 function summary() {
   if(!current) return;
   $('siteSummary').textContent=`Floor ${view.floor} · ${current.eye} m · ${Math.round(view.az)%360}°`;
@@ -99,6 +117,7 @@ function select(row) {
   dialog.showModal();
 }
 function map(inspect=false,focus=null) {
+  stopHome();
   $('setup').hidden=false;$('night').hidden=true;
   showMap ||= setup(view,changes=>{
     if(changes) {
@@ -142,7 +161,7 @@ function paint() {
   if(document.activeElement!==$('time')) $('time').value=(+date-Date.now())/60000;
 }
 function sync() {
-  current=framing(view,innerWidth,innerHeight);
+  if(!flight) current=framing(view,innerWidth,innerHeight);
   $('credit').hidden=!(view.city && blocks.length || view.own && ownBlocks.length);
   $('ownStatus').hidden=!view.own;
   $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. The plan is at the lower left.':
@@ -153,7 +172,7 @@ function sync() {
   $('strength').textContent=view.twinkle+'%';
   $('cutoff').hidden=view.fullCatalog;
   $('upper').hidden=!view.windowMode;$('free').hidden=view.windowMode;
-  $('edge').textContent=view.ceiling+'°';$('eye').textContent=current.eye+' m' ;
+  $('edge').textContent=view.ceiling+'°';$('eye').textContent=current.eye+' m';
   $('inspect').disabled=!blocks.length;
   if(document.activeElement!==$('eyeHeight')) $('eyeHeight').value=view.eyeHeight || '';
   $('fetchCity').textContent=blocks.length && !blocks[0].id?'Update buildings and addresses':'Load buildings';
@@ -167,10 +186,11 @@ function sync() {
   heading();summary();paint();wake();
 }
 function heading() {
-  const dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(view.az/45)%8];
-  $('heading').textContent=`${dir} ${Math.round(view.az)%360}°　/　↑ ${Math.round(current.alt)}°　/　${Math.round(current.fov)}°`;
+  const dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(current.az/45)%8];
+  $('heading').textContent=`${dir} ${Math.round(current.az)%360}°　/　↑ ${Math.round(current.alt)}°　/　${Math.round(current.fov)}°`;
 }
 for(const key of controls) $(key).oninput=e=>{
+  if(['windowMode','alt','autoAlt','ceiling','fov'].includes(key)) stopHome();
   if(key==='floor' && !e.target.validity.valid) return;
   if(key==='floor') view.eyeHeight=0;
   if(key==='windowMode') view.autoAlt=true;
@@ -221,6 +241,7 @@ $('fullscreen').onclick=async()=>{
 };
 const canvas=$('sky');
 canvas.onpointerdown=e=>{
+  stopHome();
   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,az:view.az,alt:current.alt};
   pointer=[drag.x,drag.y];tooltip();wake();
 };
@@ -242,12 +263,12 @@ canvas.onpointerup=e=>{
 canvas.onlostpointercapture=()=>{drag=null;persist();};
 canvas.onpointerleave=e=>{if(e.pointerType==='mouse'){pointer=null;tooltip();}};
 canvas.onwheel=e=>{
-  e.preventDefault();
+  e.preventDefault();stopHome();
   if(view.windowMode) view.ceiling=clamp(view.ceiling+Math.sign(e.deltaY)*2,15,60);
   else view.fov=clamp(view.fov+Math.sign(e.deltaY)*4,25,125);
   persist();sync();
 };
-window.onpointermove=wake;window.onresize=sync;
+window.onpointermove=wake;window.onresize=()=>{stopHome();sync();};
 document.onvisibilitychange=()=>paint();
 async function refresh() {
   try {records=await orbits();orbitError=false;} catch {orbitError=true;}
@@ -267,7 +288,15 @@ refresh();
 let last=0,pending=false;
 function animate(now) {
   const interval=rate>1 || view.effects?45:view.satellites?100:1000;
-  if(pending) {
+  if(flight) {
+    const t=(now-flight.start)/flight.duration;
+    if(t>=1) finishHome();
+    else {
+      current={...view,...homeFrame(flight.from,flight.to,t),eye:flight.to.eye};
+      heading();paint();
+    }
+    last=now;
+  } else if(pending) {
     pending=false;current=framing(view,innerWidth,innerHeight);heading();
     if(!$('panel').hidden) summary();
     last=now;paint();
