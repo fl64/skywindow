@@ -107,14 +107,33 @@
       </section>
       <button id="toggle-hours" aria-controls="hours" aria-expanded="false" data-page="hours"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg><span>Time<small id="hoursSummary"></small></span></button>
       <section id="hours" aria-labelledby="toggle-hours" hidden>
-      <div class="row"><button id="sunset">Sunset</button><button id="sunrise">Sunrise</button></div>
-      <button id="tonight">Play tonight</button><small id="nightSpan"></small>
-      <hr><b>Offset from now</b>
-    <input id="time" type="range" min="-720" max="720" step="5" value="0" aria-label="Time offset in minutes">
-    <small id="when"></small>
-      <hr><div id="rateOptions"><button data-rate="0" aria-label="Pause">Ⅱ</button><button data-rate="1">×1</button>
-      <button data-rate="60">×60</button><button data-rate="600">×600</button><button data-rate="3600">×3600</button></div>
-      <button id="liveTime">Return to live time</button>
+        <div class="timeGroup">
+          <div class="row"><b id="when"></b><button id="liveTime" title="Return to the current date and time">Go live</button></div>
+          <div class="dateFields"><input type="date" id="day" min="1000-01-01" max="2999-12-31" aria-label="Observation date" required><input type="time" id="hour" aria-label="Observation time" required></div>
+          <div class="three"><button id="prevDay" aria-label="Previous day">‹ 1 day</button><button id="today" title="Today at the selected time">Today</button><button id="nextDay" aria-label="Next day">1 day ›</button></div>
+          <small id="zone"></small>
+        </div>
+        <div class="timeGroup">
+          <b>Sun on <span id="eventDate"></span></b>
+          <div class="three" id="events">
+            <button id="sunrise">Sunrise<span></span></button>
+            <button id="noon">Solar noon<span></span></button>
+            <button id="sunset">Sunset<span></span></button>
+          </div>
+          <small>Flat horizon. Buildings can block the Sun.</small>
+        </div>
+        <div class="timeGroup" id="preview">
+          <b id="nightTitle">Night preview</b>
+          <div id="nightSpan"></div>
+          <button id="tonight" aria-describedby="nightSpan nightHint">Watch sunset to sunrise</button>
+          <small id="nightHint"></small>
+        </div>
+        <div class="timeGroup">
+          <b>Playback speed</b>
+          <div id="rateOptions"><button data-rate="0">Pause</button><button data-rate="1">1×</button><button data-rate="60">60×</button><button data-rate="600">600×</button><button data-rate="3600">3600×</button></div>
+          <input id="time" type="range" min="-720" max="720" step="5" value="0" aria-label="Time offset in minutes">
+          <div class="row" id="rangeLabels"><span>−12 h</span><span id="origin"></span><span>+12 h</span></div>
+        </div>
       </section>
       <button id="toggle-visual" aria-controls="visual" aria-expanded="false" data-page="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Visual effects<small id="visualSummary"></small></span></button>
       <section id="visual" aria-labelledby="toggle-visual" hidden>
@@ -139,13 +158,17 @@
     </div>
   </aside>
   <footer>
+    <div id="nightPlayer" class="bar" hidden>
+      <div class="row"><span id="progressText"></span><button id="pauseNight">Pause</button><button id="stopNight" title="Stop at the displayed time">Stop</button></div>
+      <progress id="nightProgress" aria-label="Sunset to sunrise"></progress>
+    </div>
     <button id="stopTrack" hidden><span id="trackingName"></span><strong>Stop</strong></button>
     <nav class="bar chrome" aria-label="Observation controls">
       <div>
         <button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button>
         <button id="find" aria-label="Search the sky" title="Search (/)" disabled>Search</button>
         <button id="now" title="Current time">LIVE</button>
-        <button id="clock" title="Time controls"></button>
+        <button id="clock" aria-controls="hours" title="Choose a date and time"><span id="clockTime"></span><span id="clockDate" hidden></span></button>
       </div>
       <div>
         <select id="mode" aria-label="Observation mode"><option value="ambient">Ambient</option><option value="explore">Explore</option><option value="science">Science</option></select>

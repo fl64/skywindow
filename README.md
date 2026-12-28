@@ -41,9 +41,11 @@ Press `/` or select Search. Enter a name or a Hipparcos identifier. Center turns
 For a hidden star or planet, the app checks the line of sight every five minutes for 24 hours. The estimate can miss short gaps. It does not predict naked-eye visibility.
 A sky survey shows a field around a star, not its surface. External links open only on request. The survey link sends celestial coordinates, not your location.
 
-Select the clock to open Time. Play tonight runs from sunset to sunrise at 600 times normal speed. It uses the current night if one is in progress. Solar events use a flat horizon. The button is unavailable if the app cannot calculate a complete night.
-LIVE uses the current time. You can pause the simulation or change its speed. The slider adds up to 12 hours in either direction.
-Outside night playback, the simulation returns to LIVE if the difference exceeds one day. The clock uses the time zone of your device.
+Select the clock to open Time. Dates and times use the device time zone. Choose a date or time to pause the sky. The day buttons keep the selected hour. Today selects the current date. LIVE returns to the current date and time. The slider moves up to 12 hours from its center time.
+
+Select sunrise, solar noon or sunset to see the sky at that time on the selected day. The calculation uses a flat horizon. In LIVE, the night preview uses the night in progress or the next night. If you choose a date, the preview starts at sunset on that date. Check both dates before you start. The action is unavailable without a complete night.
+
+Watch sunset to sunrise starts at 600 times normal speed. Pause and resume the preview or select Stop to keep the displayed time. Playback pauses at sunrise. The simulation does not change the validity period of satellite data.
 
 The full catalog option removes the magnitude filter. The local catalog contains 5,044 stars through magnitude 6.
 The sky model ignores clouds, light pollution and atmospheric refraction. Celestial keeps stars visible by day. Natural hides them in daylight. Deep Night removes sunlight.

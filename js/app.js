@@ -1,6 +1,6 @@
 import {matches,obstruction,nextClear} from './search.js';
 import {atmosphere,visibility} from './atmosphere.js';
-import {solarEvents} from './solar.js';
+import {solarDay,dayKey,shiftDay} from './solar.js';
 import {details} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
@@ -23,32 +23,100 @@ view.home ||= viewpoint(view);
 const rates=document.querySelectorAll('[data-rate]');
 let rate=1,isLive=true,anchor=0,start=0;
 function skyTime() {return isLive?Date.now():anchor+(performance.now()-start)*rate;}
-let nightEnd=null;
-function playback(next,time,live=false,end=null) {
-  orbitRevision++;nightEnd=end;
+let preview=null,sliderOrigin=0,eventKey,clockKey;
+const dateLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const hour=d=>d.toTimeString().slice(0,5);
+function playback(next,time,live=false,night=null) {
+  orbitRevision++;preview=night;clockKey=null;
   anchor=time;start=performance.now();rate=next;isLive=live;
+  if(preview && rate) preview.speed=rate;
+  $('nightPlayer').hidden=!preview;
+  $('pauseNight').textContent=rate?'Pause':'Resume';
   for(const button of rates) button.setAttribute('aria-pressed',!live && +button.dataset.rate===rate);
   $('now').setAttribute('aria-pressed',live);
+  $('liveTime').textContent='Go live';
+  $('liveTime').disabled=live;
+  $('liveTime').title='Return to the current date and time';
   summary();wake();paint();
 }
-for(const button of rates) button.onclick=()=>playback(+button.dataset.rate,skyTime());
-$('now').onclick=()=>{ if(tracking?.id || flight?.target?.id) stopMotion();$('time').value=0;playback(1,Date.now(),true);$('now').blur(); };
-$('time').oninput=()=>playback(0,Date.now()+Number($('time').value)*60000);
-function updateEvents() {
-  if(view.lat===null) return;
-  const events=solarEvents(window.Astronomy,view,new Date());
-  const hour=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  for(const key of ['sunset','sunrise']) {
-    const event=events[key];
-    $(key).disabled=!event;
-    $(key).textContent=(key==='sunset'?'Sunset':'Sunrise')+(event?' · '+hour(event):' unavailable');
-    $(key).onclick=()=>playback(0,+event);
-  }
-  $('tonight').disabled=!events.end;
-  $('nightSpan').textContent=events.end?`${hour(events.start)} to ${hour(events.end)} · device time · flat horizon`:'No complete night in this interval.';
-  $('tonight').onclick=()=>{
-    $('close').click();playback(600,+events.start,false,+events.end);
+for(const button of rates) button.onclick=()=>playback(+button.dataset.rate,skyTime(),false,preview);
+$('pauseNight').onclick=()=>playback(rate?0:preview.speed,skyTime(),false,preview);
+$('stopNight').onclick=()=>playback(0,Math.min(skyTime(),+preview.end));
+$('now').onclick=()=>{if(tracking?.id || flight?.target?.id) stopMotion();playback(1,Date.now(),true);$('now').blur();};
+$('time').oninput=()=>playback(0,sliderOrigin+Number($('time').value)*60000);
+function choose(date) {
+  if(!Number.isFinite(+date) || date.getFullYear()<1000 || date.getFullYear()>2999) return;
+  playback(0,+date);
+}
+for(const id of ['day','hour']) {
+  $(id).onchange=()=>{
+    if(!$('day').checkValidity() || !$('hour').checkValidity()) return;
+    const date=new Date(`${$('day').value}T${$('hour').value}`);
+    if(hour(date)!==$('hour').value) {
+      notice('That time does not exist on this date.');setTimeout(()=>notice(''),3500);
+      clockKey=null;paint();return;
+    }
+    choose(date);
   };
+  $(id).onblur=()=>{clockKey=null;paint();};
+}
+$('prevDay').onclick=()=>choose(shiftDay(new Date(skyTime()),-1));
+$('nextDay').onclick=()=>choose(shiftDay(new Date(skyTime()),1));
+$('today').onclick=()=>choose(new Date(`${dayKey(new Date())}T${hour(new Date(skyTime()))}`));
+function updateEvents(date=new Date(skyTime())) {
+  if(view.lat===null) return;
+  const key=[view.lat,view.lng,dayKey(date),isLive,preview?.start,date.getTimezoneOffset()].join('/');
+  if(eventKey===key) return;
+  eventKey=key;
+  const events=solarDay(window.Astronomy,view,date,isLive);
+  $('eventDate').textContent=dateLabel.format(date);
+  $('zone').textContent=`Device time · ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
+  for(const id of ['sunrise','noon','sunset']) {
+    const event=events[id];
+    $(id).disabled=!event;
+    $(id).querySelector('span').textContent=event?hour(event):'–';
+    $(id).onclick=()=>choose(event);
+  }
+  const {start,end}=preview || events;
+  $('tonight').disabled=!end;
+  $('nightTitle').textContent=isLive && start && start<=date && date<end?'Current night':'Night preview';
+  $('nightSpan').textContent=end?`Sunset · ${dateLabel.format(start)} · ${hour(start)}\nSunrise · ${dateLabel.format(end)} · ${hour(end)}`:'No complete night for this date.';
+  $('nightHint').textContent='';
+  if(!end) return;
+  const seconds=Math.round((end-start)/600000);
+  $('nightHint').textContent=`${Math.floor(seconds/60)} min ${seconds%60} sec at 600×. Pauses at sunrise.`;
+  $('tonight').onclick=()=>{
+    $('close').click();playback(600,+start,false,{start,end});
+  };
+  // Refresh a live preview when sunrise passes without a calendar change.
+  if(isLive && start<=date && date<end) liveSunrise=+end;
+}
+let liveSunrise=Infinity;
+function showTime(date) {
+  if(preview) {
+    $('nightProgress').max=preview.end-preview.start;
+    $('nightProgress').value=date-preview.start;
+  }
+  const stamp=Math.floor(+date/1000);
+  if(clockKey===stamp) return;
+  clockKey=stamp;
+  const time=date.toTimeString().slice(0,8),status=isLive?'Live':rate?`${rate}×`:'Paused';
+  $('clockDate').hidden=isLive;
+  if(!isLive) $('clockDate').textContent=dateLabel.format(date);
+  $('clockTime').textContent=time+(isLive?'':rate?` ×${rate}`:' Ⅱ');
+  $('clock').title=`${dateLabel.format(date)} · ${status} · Time controls`;
+  $('when').textContent=`${time} · ${status}`;
+  if(preview) $('progressText').textContent=`${hour(date)} → ${hour(preview.end)} · ${status}`;
+  if($('panel').hidden || $('hours').hidden) return;
+  if(isLive && +date>=liveSunrise) {eventKey=null;liveSunrise=Infinity;}
+  updateEvents(date);
+  if(document.activeElement!==$('day')) $('day').value=dayKey(date);
+  if(document.activeElement!==$('hour')) $('hour').value=hour(date);
+  if(document.activeElement!==$('time') || isLive || rate) {
+    sliderOrigin=+date;$('time').value=0;
+  }
+  const origin=new Date(sliderOrigin);
+  $('origin').textContent=`${dateLabel.format(origin)} · ${hour(origin)}`;
 }
 async function loadGround(online=false) {
   groundRequest?.abort();
@@ -306,8 +374,7 @@ function tooltip() {
 }
 function paint() {
   if(!data || !current || $('night').hidden || document.hidden) return;
-  if(nightEnd && skyTime()>=nightEnd) {playback(0,nightEnd);return;}
-  if(!nightEnd && Math.abs(skyTime()-Date.now())>86400000) {playback(1,Date.now(),true);return;}
+  if(preview && skyTime()>=preview.end) {playback(0,+preview.end);return;}
   const date=new Date(skyTime());
   const chart=sky(data,current,date);
   let tracked;
@@ -337,14 +404,7 @@ function paint() {
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
     `CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
   if(view.satellites) $('orbitsSummary').textContent=`${count} in view · ${records.length} catalog entries`;
-  $('when').textContent=date.toLocaleString('en-GB')+' · device time';
-  $('clock').textContent=date.toLocaleTimeString('en-GB')+(isLive?'':rate?` ×${rate}`:' Ⅱ');
-  if(document.activeElement!==$('time')) {
-    const offset=(+date-Date.now())/60000;
-    $('time').min=Math.min(-720,Math.floor(offset/5)*5);
-    $('time').max=Math.max(720,Math.ceil(offset/5)*5);
-    $('time').value=offset;
-  }
+  showTime(date);
 }
 function sync() {
   if(!flight) current=framing(view,innerWidth,innerHeight);
@@ -411,7 +471,7 @@ function expand(button) {
     $(entry.dataset.page).hidden=entry!==button;
   }
   activePage=button;
-  if(button?.dataset.page==='hours') updateEvents();
+  if(button?.dataset.page==='hours') {clockKey=null;eventKey=null;showTime(new Date(skyTime()));}
   focus.focus({preventScroll:true});
   const panel=$('panel');
   panel.scrollTop+=focus.getBoundingClientRect().top-panel.querySelector('.title').getBoundingClientRect().bottom-6;
