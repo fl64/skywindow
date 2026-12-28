@@ -119,7 +119,7 @@ export function renderer(canvas) {
       }
     }
     for(const p of sky.points) {
-      if(p.at[1]<0 || (p.body?!view.planets:!view.fullCatalog && p.mag>view.limit)) continue;
+      if(p.at[1]<0 || (p.body?!view.planets:!view.showStars || !view.fullCatalog && p.mag>view.limit)) continue;
       const pos=project(...p.at);
       if(!pos) continue;
       const [x,y]=pos;
@@ -146,7 +146,11 @@ export function renderer(canvas) {
       b.globalAlpha=1;
       if(covered(x,y)) continue;
       objects.push({...p,x,y});
-      if(view.science && view.info && view.skyInfo && p.named && (p.body?view.bodyNames:view.starNames)) label(p.name,x+r+6,y-5,darkInk?'#142942':p.body?'#ffe5b6':'#d2e6ff');
+      if(view.science && view.info && view.skyInfo && p.named) {
+        const name=(p.body?view.bodyNames:view.starNames) && p.name;
+        const text=[name,view.showMagnitude && `${p.mag.toFixed(1)}ᵐ`].filter(Boolean).join(' · ');
+        if(text) label(text,x+r+6,y-5,darkInk?'#142942':p.body?'#ffe5b6':'#d2e6ff');
+      }
     }
     b.restore();
     if(horizon<h) {

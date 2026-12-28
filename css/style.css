@@ -34,7 +34,7 @@ header{top:var(--gap)}footer{bottom:var(--gap)}.bar{pointer-events:auto;font-siz
 #tip,#notice{position:fixed;padding:10px 15px;pointer-events:none;font-size:13px;white-space:pre-line;line-height:1.65}
 #tip::first-line{color:var(--mint);font-weight:600}#notice{top:14%;left:50%;transform:translateX(-50%);z-index:1100}
 #credit{position:fixed;right:var(--gap);bottom:1px;font-size:10px;color:var(--dim)}
-.idle .chrome:not(:focus-within){opacity:0}
+.idle .chrome{opacity:0}
 .aim{background:#087e76;border:3px solid white;border-radius:50%;box-shadow:0 2px 12px #05273880;cursor:grab}
 @media(max-width:800px){
   :root{--dock:122px}
@@ -84,7 +84,7 @@ select{color:inherit;background:#182c43;border:1px solid var(--line);border-radi
 #heading,header b{text-shadow:0 1px 5px #081224,0 1px 12px #081224}
 #heading{color:white}#clock{min-width:80px;color:var(--ink)}#info{font-size:19px}
 #skyFields,#satFields,#cityFields,#mistOptions{border-left:1px solid var(--line);padding-left:12px}
-.idle .chrome:not(:focus-within) .bar{pointer-events:none}
+.idle .chrome .bar{pointer-events:none}
 @media(max-width:450px){#playback{width:auto}#playback button{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){header,footer,button{transition:none}}
 

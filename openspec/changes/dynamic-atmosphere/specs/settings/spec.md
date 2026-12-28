@@ -27,3 +27,8 @@ Settings SHALL keep all seven headings in one scrollable panel and expand at mos
 
 - **WHEN** the observer activates the expanded heading again
 - **THEN** all sections collapse and the panel stays open
+
+#### Scenario: Hide the star layer
+
+- **WHEN** an observer hides catalog stars
+- **THEN** the magnitude filter disappears without changing the saved cutoff or the planet layer
