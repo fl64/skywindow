@@ -65,3 +65,12 @@ The viewer SHALL group Home, search, time, observation mode, information, settin
 
 - **WHEN** the viewer opens at 320 CSS pixels wide
 - **THEN** the dock fits without horizontal scrolling and the stop action sits above it during tracking
+
+### Requirement: Aligned controls
+
+The dock and settings SHALL use consistent control heights and corner radii for buttons and selectors. Related time actions SHALL share a grid.
+
+#### Scenario: Compact view
+
+- **WHEN** the viewer is 320 CSS pixels wide
+- **THEN** the calendar, event buttons and playback controls fit without horizontal scrolling

@@ -57,7 +57,7 @@ The browser stores your location and settings in local storage. Other people wit
 The map requests tiles from OpenStreetMap. The buttons to load buildings and ground features send a location to [Overpass](https://overpass-api.de/).
 The browser rounds the coordinates to three decimal places for this request. It uses your exact position locally.
 
-Select City → Load ground map to add streets and land cover to existing buildings. Drag the sky upward to look down. The browser stores ground features separately. Update ground map requests fresh data. Panning, zoom and layer switches use local data.
+Select City → Load and show roads to find a street from your floor. With saved map data, select Show nearest road. The viewer samples road centerlines every two meters and checks the loaded buildings. Home restores your view. Select Load ground map to load streets and land cover without moving the camera. Drag the sky upward to look down. The browser stores ground features separately. Update ground map requests fresh data. Panning, zoom and layer switches use local data.
 
 The ground layer uses mapped ways. It estimates road widths by type when numeric widths are absent. It excludes bridges, tunnels, multi-level junctions and multipolygon relations. Residential areas do not define individual properties. Decorative street lights are optional, not surveyed lamp positions.
 

@@ -34,7 +34,7 @@ export function localSurfaces(rows,{lat,lng}) {
 
 // A north-up texture keeps boundaries stable across camera movements.
 export const size=2048,scale=size/1600;
-const palette={yards:'#686052',green:'#345b40',parking:'#686970',water:'#20495f',roads:'#737e8e',paths:'#bbb09b'};
+const palette={yards:'#535755',green:'#395a43',parking:'#60676d',water:'#26465e',roads:'#7b828a',paths:'#999a91'};
 export function raster(rows,view) {
   const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -49,9 +49,9 @@ export function raster(rows,view) {
       ctx.beginPath();for(const [x,y] of r.points) ctx.lineTo(x,y);
       if(r.area) {
         if(border) continue;
-        ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#151b2380';ctx.lineWidth=1;ctx.stroke();continue;
+        ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#27354440';ctx.lineWidth=1;ctx.stroke();continue;
       }
-      ctx.strokeStyle=border?(layer==='roads'?'#ccc2a9':'#413e39'):color;
+      ctx.strokeStyle=border?(layer==='roads'?'#909795':'#454b51'):color;
       ctx.lineWidth=r.width+(border?(layer==='roads'?1.5:.7):0);ctx.stroke();
       if(!border && layer==='roads') streets.push(r);
     }

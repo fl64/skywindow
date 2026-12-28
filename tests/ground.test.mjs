@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {groundRay} from '../js/ground.js';
+import {groundRay,groundTones} from '../js/ground.js';
 import {camera,rad} from '../js/projection.js';
 import {skyline} from '../js/horizon.js';
 test('ground coordinates match building bases across north at both eye heights',()=>{
@@ -32,4 +32,13 @@ test('a slow turn keeps the address on the same visible facade',()=>{
     if(previous) assert.ok(Math.abs(x-previous)<=2,`${previous} to ${x}`);
     previous=x;
   }
+});
+test('ground light follows sky tint and haze without a warm daylight base',()=>{
+  const night={day:0,twilight:0,moonlight:0,mist:[33,54,81],haze:0};
+  const dark=groundTones(night),misty=groundTones({...night,haze:1});
+  assert.deepEqual(dark.near,misty.near);
+  assert.ok(misty.far[2]>dark.far[2]);
+  const noon=groundTones({...night,day:1,mist:[205,230,239]});
+  assert.ok(noon.near[2]>noon.near[0] && noon.near[0]>dark.near[0]);
+  assert.ok(groundTones({...night,twilight:1,mist:[216,160,155]}).near[0]>dark.near[0]);
 });
