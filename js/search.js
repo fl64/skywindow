@@ -30,3 +30,23 @@ export function obstruction([az,alt],rows,view) {
   }
   return '';
 }
+
+// Sample one target, not the full catalog. Short gaps between buildings can be missed.
+export function nextClear(A,item,date,rows,view) {
+  const observer=new A.Observer(view.lat,view.lng,0);
+  for(let minute=5;minute<=1440;minute+=5) {
+    const time=new Date(+date+minute*60000);
+    let at;
+    if(item.body) {
+      const eq=A.Equator(item.body,time,observer,true,true);
+      const h=A.Horizon(time,observer,eq.ra,eq.dec,null);
+      at=[h.azimuth,h.altitude];
+    } else {
+      const [x,y,z]=item.v;
+      const v=A.RotateVector(A.Rotation_EQJ_HOR(time,observer),new A.Vector(x,y,z,A.MakeTime(time)));
+      at=[(360+Math.atan2(-v.y,v.x)/rad)%360,Math.atan2(v.z,Math.hypot(v.x,v.y))/rad];
+    }
+    if(!obstruction(at,rows,view)) return time;
+  }
+  return null;
+}

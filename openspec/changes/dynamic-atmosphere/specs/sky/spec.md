@@ -23,3 +23,8 @@ Explore SHALL support hover, touch cards, local search, centering and tracking. 
 
 - **WHEN** the observer selects hover-only lines
 - **THEN** only the focused constellation appears
+
+#### Scenario: Next clear line of sight
+
+- **WHEN** a star or planet lies below the horizon or behind a loaded building
+- **THEN** the card reports the first clear sample within 24 hours if there is one, without a claim of naked-eye visibility

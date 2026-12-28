@@ -15,3 +15,12 @@ test('off-camera visibility uses the corrected height and facing direction',()=>
   assert.equal(obstruction([180,5],rows,view),'');
   assert.equal(obstruction([0,-1],rows,view),'Below the horizon');
 });
+import A from '../vendor/astronomy.js';
+import {nextClear} from '../js/search.js';
+test('a hidden Sun returns after dawn; a southern polar star stays below the horizon',()=>{
+  const site={lat:52,lng:13,eye:1.5,heights:{}};
+  const date=new Date('2026-03-20T23:00Z');
+  const rise=nextClear(A,{body:'Sun'},date,[],site);
+  assert.ok(rise>date && +rise-+date<12*3600000);
+  assert.equal(nextClear(A,{v:[0,0,-1]},date,[],site),null);
+});

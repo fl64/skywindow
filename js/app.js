@@ -1,4 +1,4 @@
-import {matches,obstruction} from './search.js';
+import {matches,obstruction,nextClear} from './search.js';
 import {atmosphere,visibility} from './atmosphere.js';
 import {solarEvents} from './solar.js';
 import {details} from './details.js';
@@ -223,6 +223,10 @@ function inspectObject(target) {
   }
   const {fields,links}=details(item,date,view);
   const hidden=reason(item,chart);
+  if((item.seed || item.body) && (hidden==='Below the horizon' || hidden==='Hidden behind a building')) {
+    const time=nextClear(window.Astronomy,item,date,view.city?blocks:[],current);
+    fields.unshift(time?`Clear line of sight · ${time.toLocaleString('en-GB')} (5 min samples)`:'No clear sample in the next 24 h');
+  }
   fields.unshift(hidden);
   for(const key of ['center','track']) {
     $(key).disabled=!!hidden;
