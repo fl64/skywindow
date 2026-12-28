@@ -102,6 +102,7 @@ export function skyline(buildings,view,width,height,buffers={}) {
       }
     }
   }
+  const contacts=[];
   buildings.forEach((row,index)=>{
     if(row.inside) return;
     const roof=view.heights?.[row.id] || row.height;
@@ -113,6 +114,11 @@ export function skyline(buildings,view,width,height,buffers={}) {
     const haze=view.perspective && view.haze?1-Math.exp(-row.nearest*view.hazeAmount/30550):0;
     if(roof<view.eye) face(high,index,36,haze);
     for(let i=1;i<points.length;i++) {
+      const [x,y,z]=low[i-1],[u,v,d]=low[i];
+      if(z>.05 && d>.05 && Math.min(y/z,v/d)*f<height/2) {
+        contacts.push([width/2+f*x/z,height/2+f*y/z,width/2+f*u/d,height/2+f*v/d,
+          Math.max(2,Math.min(26,3*f*view.eye/(z*d)))]);
+      }
       face([high[i-1],high[i],low[i],low[i-1]],index,row.light[i],haze);
     }
   });
@@ -124,7 +130,7 @@ export function skyline(buildings,view,width,height,buffers={}) {
     labels[id].count++;
   }
   if(!labels.length) return null;
-  return {pixels,labels:labels.filter(Boolean).sort((a,b)=>b.count-a.count),
+  return {pixels,contacts,labels:labels.filter(Boolean).sort((a,b)=>b.count-a.count),
     at:(x,y)=>x>=0 && x<width && y>=0 && y<height?buildings[owner[Math.floor(y)*width+Math.floor(x)]-1]:null};
 }
 

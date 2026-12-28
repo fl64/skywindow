@@ -1,6 +1,7 @@
 import {camera,clamp,rad} from './projection.js';
 import {skyline,heightSource,outline} from './horizon.js';
 import {atmosphere,visibility,skyPixels,css,mix} from './atmosphere.js';
+import {groundLayer} from './ground.js';
 const tau=2*Math.PI;
 // Smooth, independent noise bands represent visual scintillation, not measured seeing.
 function noise(seed,t) {
@@ -17,6 +18,7 @@ export function scintillation(seed,time,elevation) {
   return Math.exp(Math.min(.38,.09*air)*(.75*noise(seed,time*6.7)+.42*noise(seed+7919,time*2.1)));
 }
 export function renderer(canvas) {
+  const ground=groundLayer();
   const ctx=canvas.getContext('2d'), base=document.createElement('canvas');
   const b=base.getContext('2d');
   let w,h,scale,project,horizon,labels,objects,visible;
@@ -145,9 +147,7 @@ export function renderer(canvas) {
     }
     b.restore();
     if(horizon<h) {
-      const ground=b.createLinearGradient(0,horizon,0,h);
-      ground.addColorStop(0,css(mix(light.ground,light.mist,.48)));ground.addColorStop(1,css(light.ground));
-      b.fillStyle=ground;b.fillRect(0,horizon,w,h-horizon);
+      ground(b,view,light,w,h,horizon,profile?.contacts);
       if(!profile && view.landscape) {
         const ridges=[
           [0.12,0.07,0.24,0.27,0.18,0.1,0.2,0.14,0.08,0.17,0.23,0.21,0.1],

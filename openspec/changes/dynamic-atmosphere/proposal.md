@@ -18,6 +18,7 @@ Use simulated solar and lunar positions for lighting. Provide a quiet ambient vi
 - `observer`: Smooth, interruptible camera return.
 - `settings`: Global and per-layer information controls that preserve field selections.
 
+- `rendering`: Ground buildings on a shared perspective surface.
 - `sky`: Inspect and follow catalog objects. Show the Milky Way from sky data.
 - `time`: Jump to solar events and play the night.
 
