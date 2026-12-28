@@ -13,8 +13,9 @@
   <canvas id="sky" aria-label="Sky map. Drag to turn. Use the wheel to zoom."></canvas>
   <header class="chrome">
     <b>✧　SKYWINDOW</b><span id="heading"></span>
-    <div class="bar"><button id="stopTrack" hidden>Stop tracking</button><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="find" aria-label="Search the sky" title="Search (/)" disabled>Search</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
+    <div class="bar"><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="find" aria-label="Search the sky" title="Search (/)" disabled>Search</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
   </header>
+  <button id="stopTrack" hidden><span id="trackingName"></span><strong>Stop</strong></button>
   <div id="halo" hidden></div>
   <div id="tip" hidden></div>
   <aside id="panel" aria-labelledby="panelName" hidden>

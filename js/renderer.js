@@ -257,12 +257,17 @@ export function renderer(canvas) {
     }
     return drawn.size;
   }
+  let retained=new Set();
   function drawAddresses(view) {
     if(!view.addresses && !view.distances && !view.levels && !view.diagnostic && !view.buildingHeight) return;
-    const placed=[];
+    const placed=[],prior=retained;
+    retained=new Set();
+    // Keep existing labels ahead of new candidates when visible areas trade rank.
+    const candidates=profile.labels.slice().sort((a,b)=>Number(prior.has(b.row))-Number(prior.has(a.row)));
     ctx.save();ctx.font='12px system-ui';ctx.textAlign='center';
-    for(const {row,x,y,count} of profile.labels) {
-      if(count<30) continue;
+    for(const {row,x,y,count} of candidates) {
+      const existing=prior.has(row);
+      if(count<(existing?18:30)) continue;
       const text=[view.addresses && (row.address || row.name),
         view.distances && `${Math.round(row.nearest)} m`,view.levels && row.floors && `${row.floors} fl.`,
         view.buildingHeight && `${view.heights[row.id] || row.height} m high`,view.diagnostic && heightSource(row,view)].filter(Boolean).join(' · ');
@@ -270,7 +275,9 @@ export function renderer(canvas) {
       const width=ctx.measureText(text).width+16;
       if(width>w-12) continue;
       const left=clamp(x-width/2,6,w-width-6),top=clamp(y-33,5,h-25);
-      if(placed.some(([l,t,r])=>Math.abs(t-top)<26 && left<r+6 && left+width>l-6)) continue;
+      const gap=existing?3:8;
+      if(placed.some(([l,t,r])=>Math.abs(t-top)<22+gap && left<r+gap && left+width>l-gap)) continue;
+      retained.add(row);
       placed.push([left,top,left+width]);
       ctx.globalAlpha=clamp(1.08-row.nearest/950,.40,1);
       ctx.strokeStyle='#bce1f080';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left+width/2,top+22);ctx.stroke();

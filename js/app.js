@@ -103,7 +103,8 @@ let flight=null,tracking=null;
 function follow(target) {
   tracking=target;
   $('stopTrack').hidden=!target;
-  $('stopTrack').title=target?.name || '';
+  $('trackingName').textContent=target?`Tracking · ${target.name}`:'';
+  $('stopTrack').title=target?`Stop tracking ${target.name}`:'';
 }
 function finishFlight() {
   const {destination,target}=flight;
@@ -123,6 +124,10 @@ function stopMotion() {
 }
 function fly(destination,target=null) {
   pointer=null;pending=false;follow(null);
+  if(target) {
+    $('trackingName').textContent=`Finding · ${target.name}`;
+    $('stopTrack').hidden=false;
+  }
   const to=framing({...view,...destination},innerWidth,innerHeight);
   const travel=Math.abs(wrap(to.az-current.az+180)-180);
   flight={from:current,to,destination,target,start:performance.now(),duration:850+Math.min(850,travel*7)};

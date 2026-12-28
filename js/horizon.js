@@ -139,11 +139,19 @@ export function skyline(buildings,view,width,height,buffers={}) {
     }
   });
   const labels=[];
-  for(let k=buffers.first;k<buffers.last;k++) {
+  // The first roof pixel can switch corners after a fraction of a degree.
+  // Anchor the label to the widest visible span in the top eight rows instead.
+  for(let k=buffers.first;k<buffers.last;) {
     const id=owner[k];
-    if(!id) continue;
-    if(!labels[id]) labels[id]={row:buildings[id-1],x:k%width,y:Math.floor(k/width),count:0};
-    labels[id].count++;
+    if(!id) {k++;continue;}
+    const start=k,y=Math.floor(k/width),end=(y+1)*width;
+    while(k<end && owner[k]===id) k++;
+    const span=k-start;
+    const label=labels[id] ??= {row:buildings[id-1],top:y,span:0,count:0};
+    label.count+=span;
+    if(y<label.top+8 && span>label.span) {
+      label.span=span;label.x=start%width+Math.floor(span/2);label.y=y;
+    }
   }
   if(!labels.length) return null;
   return {pixels,contacts,labels:labels.filter(Boolean).sort((a,b)=>b.count-a.count),

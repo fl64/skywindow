@@ -22,3 +22,14 @@ test('optional light changes wall pixels but not depth or ownership',()=>{
   assert.deepEqual(dark.labels,lit.labels);
   assert.ok(dark.pixels.every((v,i)=>i%4!==3 || v===lit.pixels[i]));
 });
+test('a slow turn keeps the address on the same visible facade',()=>{
+  const row={height:24,nearest:60,box:{east:16,west:-16,south:60,north:70},light:[0,10,10,10,10],ring:[[-16,60],[16,60],[16,70],[-16,70],[-16,60]]};
+  let previous;
+  for(let i=-100;i<=100;i+=2) {
+    const profile=skyline([row],{eye:5,az:i/100,alt:10,fov:80},800,600);
+    const {x,y}=profile.labels[0];
+    assert.equal(profile.at(x,y),row);
+    if(previous) assert.ok(Math.abs(x-previous)<=2,`${previous} to ${x}`);
+    previous=x;
+  }
+});
