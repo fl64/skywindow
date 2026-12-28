@@ -1,0 +1,34 @@
+# Observer Specification
+
+## Purpose
+
+Connect the camera to the location and viewing direction of a real window.
+
+## Requirements
+
+### Requirement: Map selection
+
+The app SHALL use the first map point as the observer and the second as the direction of view.
+
+#### Scenario: North crossing
+
+- **WHEN** the observer selects a landmark due north
+- **THEN** the displayed bearing is 0 degrees
+
+### Requirement: Home view
+
+The home action SHALL restore the confirmed direction, field of view and tilt without changing time or layers.
+
+#### Scenario: Return after exploration
+
+- **WHEN** the observer rotates the camera, pauses time and selects home
+- **THEN** the original frame returns and time stays paused
+
+### Requirement: Window geometry
+
+The app SHALL limit the initial upper edge to 35 degrees in window mode and allow manual vertical movement.
+
+#### Scenario: Look below the skyline
+
+- **WHEN** the observer drags the sky upward
+- **THEN** the camera tilts down without changing the observation point

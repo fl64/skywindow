@@ -1,0 +1,15 @@
+schema: spec-driven
+context: |
+  Language: English. Use English headings and SHALL or MUST in requirements.
+  Skywindow is a static browser application. It projects the sky from an observer's location.
+  Preserve local settings and cached data. Do not send exact coordinates to external services.
+  Use astronomical positions for objects. Describe visual approximations and data limits explicitly.
+rules:
+  proposal:
+    - Describe the user scenario, the outcome and the exclusions.
+  design:
+    - Identify effects on privacy, rendering cost and saved preferences.
+  specs:
+    - Include observable scenarios. Separate astronomical geometry from visual effects.
+  tasks:
+    - Include browser verification and regression tests where applicable.
