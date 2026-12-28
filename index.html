@@ -13,7 +13,7 @@
   <canvas id="sky" aria-label="Sky map. Drag to turn. Use the wheel to zoom."></canvas>
   <header class="chrome">
     <b>✧　SKYWINDOW</b><span id="heading"></span>
-    <div class="bar"><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="place">⌖ Location</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
+    <div class="bar"><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
   </header>
   <div id="tip" hidden></div>
   <aside id="panel" aria-labelledby="panelName" hidden>
@@ -53,12 +53,22 @@
     <label>Coordinate grid<input type="checkbox" id="grid"></label>
     <label>Constellation lines<input type="checkbox" id="lines"></label>
     <label>Sun, Moon and planets<input type="checkbox" id="planets"></label>
+    <hr><label>Sky information<input type="checkbox" id="skyInfo"></label>
+    <div id="skyFields"><small>Labels in Science mode</small>
+      <label>Star names<input type="checkbox" id="starNames"></label>
+      <label>Solar system names<input type="checkbox" id="bodyNames"></label>
+      <label>Constellation names<input type="checkbox" id="constellationNames"></label></div>
     </section>
     <section id="orbits" hidden>
     <label>Satellites<input type="checkbox" id="satellites"></label>
       <div id="satOptions">
     <label>Sunlit objects only<input type="checkbox" id="litOnly"></label>
     <label>Next two minutes<input type="checkbox" id="trails"></label>
+    <hr><label>Satellite information<input type="checkbox" id="satInfo"></label>
+    <div id="satFields"><small>Labels in Science mode</small>
+      <label>Name<input type="checkbox" id="satNames"></label>
+      <label>Distance<input type="checkbox" id="satRange"></label>
+      <label>Illumination<input type="checkbox" id="satLight"></label></div>
       </div>
     <small id="status"></small>
     <small>Satellite brightness is an estimate. Select an object for details.</small>
@@ -67,11 +77,12 @@
     <label>Buildings<input type="checkbox" id="city"></label>
     <label>My building outline<input type="checkbox" id="own"></label>
     <small id="ownStatus" hidden></small>
-      <div id="annotations"><hr><b>Building labels</b>
+      <div id="annotations"><hr><label>Building information<input type="checkbox" id="cityInfo"></label><div id="cityFields">
     <label>Street and house number<input type="checkbox" id="addresses"></label>
     <label>Distances<input type="checkbox" id="distances"></label>
     <label>Floor count<input type="checkbox" id="levels"></label>
-    <label>Height sources<input type="checkbox" id="diagnostic"></label>
+    <label>Height<input type="checkbox" id="buildingHeight"></label>
+    <label>Height sources<input type="checkbox" id="diagnostic"></label></div>
       </div>
       <hr><b>Map data</b>
     <small id="area" role="status"></small>
@@ -84,7 +95,8 @@
       <b>Offset from now</b>
     <input id="time" type="range" min="-720" max="720" step="5" value="0" aria-label="Time offset in minutes">
     <small id="when"></small>
-      <hr><div id="rateOptions"></div>
+      <hr><div id="rateOptions"><button data-rate="0" aria-label="Pause">Ⅱ</button><button data-rate="1">×1</button>
+      <button data-rate="60">×60</button><button data-rate="600">×600</button><button data-rate="3600">×3600</button></div>
       <button id="liveTime">Return to live time</button>
     </section>
     <section id="visual" hidden>
@@ -108,11 +120,9 @@
   </aside>
   <footer class="chrome">
     <div class="bar" id="playback">
-      <button id="now" title="Current time">LIVE</button><span id="clock"></span>
-      <button data-rate="0" aria-label="Pause">Ⅱ</button><button data-rate="1">×1</button>
-      <button data-rate="60">×60</button><button data-rate="600">×600</button><button data-rate="3600">×3600</button>
+      <button id="now" title="Current time">LIVE</button><button id="clock" title="Time controls"></button>
     </div>
-    <nav class="bar"><button id="quiet">Quiet</button><button id="science">Science</button><button id="layers" aria-controls="panel" aria-expanded="false">Settings</button></nav>
+    <nav class="bar"><select id="mode" aria-label="Observation mode"><option value="ambient">Ambient</option><option value="explore">Explore</option><option value="science">Science</option></select><button id="info" aria-label="Show information" title="Show information">ⓘ</button><button id="layers" aria-controls="panel" aria-expanded="false">Settings</button></nav>
   </footer>
   <a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
 </main>

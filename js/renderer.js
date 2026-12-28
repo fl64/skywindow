@@ -108,7 +108,7 @@ export function renderer(canvas) {
           if(p && p[0]>0 && p[0]<w && p[1]>0 && p[1]<Math.min(h,horizon)) pts.push(p);
         }
       }
-      if(view.science && pts.length>=3) {
+      if(view.science && view.info && view.skyInfo && view.constellationNames && pts.length>=3) {
         const mean=i=>pts.reduce((a,p)=>a+p[i],0)/pts.length;
         label(name.toUpperCase(),mean(0)-name.length*3,mean(1)+22,'#95b8dbb0');
       }
@@ -139,7 +139,7 @@ export function renderer(canvas) {
       b.globalAlpha=1;
       if(covered(x,y)) continue;
       objects.push({...p,x,y});
-      if(view.science && p.named) label(p.name,x+r+6,y-5,darkInk?'#142942':p.body?'#ffe5b6':'#d2e6ff');
+      if(view.science && view.info && view.skyInfo && p.named && (p.body?view.bodyNames:view.starNames)) label(p.name,x+r+6,y-5,darkInk?'#142942':p.body?'#ffe5b6':'#d2e6ff');
     }
     b.restore();
     if(horizon<h) {
@@ -183,7 +183,11 @@ export function renderer(canvas) {
       const tint=p.shadow?'#9eb5cf':'#70fadb';
       glow(ctx,x,y,15,tint+'80');dot(ctx,x,y,1+2*p.brightness,tint);
       ctx.globalAlpha=1;
-      if(view.science) {ctx.fillStyle=tint;ctx.fillText(p.name,x+8,y-7);}
+      if(view.science && view.info && view.satInfo) {
+        const text=[view.satNames && p.name,view.satRange && `${Math.round(p.distance)} km`,
+          view.satLight && (p.shadow?'Shadow':'Sunlit')].filter(Boolean).join(' · ');
+        ctx.fillStyle=light.day>.56?'#112e45':tint;ctx.fillText(text,x+8,y-7);
+      }
     }
     ctx.restore();
     if(profile) {
@@ -197,7 +201,7 @@ export function renderer(canvas) {
         c.fillRect(0,0,w,h);c.restore();profile.tint=key;
       }
       ctx.drawImage(city,0,0,w,h);
-      drawAddresses(view);
+      if(view.info && view.cityInfo) drawAddresses(view);
     }
     if(view.own && home.length) {
       ctx.save();ctx.strokeStyle='#a1f4dd55';ctx.lineWidth=1;
@@ -220,7 +224,7 @@ export function renderer(canvas) {
       }
       ctx.restore();
     }
-    if(view.grid) {
+    if(view.grid && view.info) {
       ctx.save();ctx.font='11px monospace';ctx.textAlign='center';
       for(let a=0;a<360;a+=5) {
         const p=project(a,0);if(!p) continue;
@@ -232,14 +236,14 @@ export function renderer(canvas) {
     }
   }
   function drawAddresses(view) {
-    if(!view.addresses && !view.distances && !view.levels && !view.diagnostic) return;
+    if(!view.addresses && !view.distances && !view.levels && !view.diagnostic && !view.buildingHeight) return;
     const placed=[];
     ctx.save();ctx.font='12px system-ui';ctx.textAlign='center';
     for(const {row,x,y,count} of profile.labels) {
       if(count<30) continue;
       const text=[view.addresses && (row.address || row.name),
         view.distances && `${Math.round(row.nearest)} m`,view.levels && row.floors && `${row.floors} fl.`,
-        view.diagnostic && heightSource(row,view)].filter(Boolean).join(' · ');
+        view.buildingHeight && `${view.heights[row.id] || row.height} m high`,view.diagnostic && heightSource(row,view)].filter(Boolean).join(' · ');
       if(!text) continue;
       const width=ctx.measureText(text).width+16;
       if(width>w-12) continue;

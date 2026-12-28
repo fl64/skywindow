@@ -77,3 +77,11 @@ header{top:var(--gap)}footer{bottom:var(--gap)}.bar{pointer-events:auto;font-siz
 @media(max-width:800px){#panel{bottom:0;right:0;width:100%;max-height:min(80dvh,580px);border-radius:20px 20px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}body:has(#panel:not([hidden])) footer{display:none}}
 @media(max-height:460px){#panel{max-height:96dvh}}
 @media(prefers-reduced-motion:reduce){#panel section{animation:none}#panel input[type=checkbox]:before{transition:none}}
+
+select{color:inherit;background:#182c43;border:1px solid var(--line);border-radius:11px;font:inherit;min-height:36px;padding:0 8px;cursor:pointer}
+#heading,header b{text-shadow:0 1px 5px #081224,0 1px 12px #081224}
+#heading{color:white}#clock{min-width:80px;color:var(--ink)}#info{font-size:19px}
+#skyFields,#satFields,#cityFields,#mistOptions{border-left:1px solid var(--line);padding-left:12px}
+.idle .chrome:not(:focus-within) .bar{pointer-events:none}
+@media(max-width:450px){#playback{width:auto}#playback button{padding-inline:10px}}
+@media(prefers-reduced-motion:reduce){header,footer,button{transition:none}}
