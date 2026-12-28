@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {surface,localSurfaces} from '../js/surfaces.js';
+import {surface,localSurfaces,curbs} from '../js/surfaces.js';
 import {groundData} from '../js/geodata.js';
 const a={lat:0,lon:179.999},b={lat:0,lon:-179.999},c={lat:.001,lon:179.999};
 const parse=(tags,geometry=[a,b,c,a])=>surface({tags,geometry});
@@ -21,4 +21,13 @@ test('ground requests require explicit permission and reject partial replies',as
   const signal=new AbortController().signal;
   assert.equal(await groundData('0.000,0.000',signal,false),null);assert.equal(calls,0);
   await assert.rejects(groundData('0.000,0.000',signal,true),/incomplete/);assert.equal(calls,1);
+});
+test('nearby curbs follow road width even when both endpoints are distant',()=>{
+  const edges=curbs([{width:6,points:[[-800,60],[800,60],[800,60]]}]);
+  assert.equal(edges.length,2);
+  assert.deepEqual(edges.map(e=>e[1]),[57,63]);
+  for(const [x,y,u,v] of edges) {
+    assert.ok(x<0 && u>0 && y===v);
+    assert.ok(Math.abs(Math.hypot(x,y)-240)<1e-8);
+  }
 });

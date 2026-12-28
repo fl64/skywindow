@@ -34,7 +34,7 @@ export function localSurfaces(rows,{lat,lng}) {
 
 // A north-up texture keeps boundaries stable across camera movements.
 export const size=2048,scale=size/1600;
-const palette={yards:'#686052',green:'#345b40',parking:'#686970',water:'#20495f',roads:'#545861',paths:'#afa28a'};
+const palette={yards:'#686052',green:'#345b40',parking:'#686970',water:'#20495f',roads:'#737e8e',paths:'#bbb09b'};
 export function raster(rows,view) {
   const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -51,12 +51,12 @@ export function raster(rows,view) {
         if(border) continue;
         ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#151b2380';ctx.lineWidth=1;ctx.stroke();continue;
       }
-      ctx.strokeStyle=border?(layer==='roads'?'#a29b88':'#413e39'):color;
+      ctx.strokeStyle=border?(layer==='roads'?'#ccc2a9':'#413e39'):color;
       ctx.lineWidth=r.width+(border?(layer==='roads'?1.5:.7):0);ctx.stroke();
       if(!border && layer==='roads') streets.push(r);
     }
   }
-  function edges(lamps) {
+  function roadside(lamps) {
     for(const r of streets) {
       let distance=12;
       for(let i=1;i<r.points.length;i++) {
@@ -82,9 +82,27 @@ export function raster(rows,view) {
       }
     }
   }
-  edges(false);
+  roadside(false);
   const pixels=ctx.getImageData(0,0,size,size).data;
-  if(!view.streetLights || !streets.length) return {pixels};
-  ctx.clearRect(-800,-800,1600,1600);edges(true);
-  return {pixels,lights:ctx.getImageData(0,0,size,size).data};
+  const edges=curbs(streets);
+  if(!view.streetLights || !streets.length) return {pixels,edges};
+  ctx.clearRect(-800,-800,1600,1600);roadside(true);
+  return {pixels,edges,lights:ctx.getImageData(0,0,size,size).data};
+}
+
+// Keep only the nearby part of each curb, including long ways with both ends outside.
+export function curbs(streets,radius=240) {
+  const edges=[];
+  for(const {points,width} of streets) for(let i=1;i<points.length;i++) {
+    const [x,y]=points[i-1],[u,v]=points[i],len=Math.hypot(u-x,v-y);
+    if(!len) continue;
+    const dx=(u-x)/len,dy=(v-y)/len;
+    for(const offset of [-width/2,width/2]) {
+      const a=x-dy*offset,b=y+dx*offset,mid=-a*dx-b*dy;
+      const half=Math.sqrt(Math.max(0,radius**2-(a*dy-b*dx)**2));
+      const start=Math.max(0,mid-half),end=Math.min(len,mid+half);
+      if(end>start) edges.push([a+dx*start,b+dy*start,a+dx*end,b+dy*end]);
+    }
+  }
+  return edges;
 }

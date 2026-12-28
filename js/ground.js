@@ -22,6 +22,27 @@ function grain(x,y) {
   }
   return (1-v)*((1-u)*value(i,j)+u*value(i+1,j))+v*((1-u)*value(i,j+1)+u*value(i+1,j+1));
 }
+function drawCurbs(b,edges,view,w,h,horizon,day) {
+  const a=view.az*rad,p=view.alt*rad,f=w/(2*Math.tan(view.fov*rad/2));
+  const sa=Math.sin(a),ca=Math.cos(a),sp=Math.sin(p),cp=Math.cos(p);
+  function point(x,y) {
+    const ahead=x*sa+y*ca;
+    return [x*ca-y*sa,ahead*sp+view.eye*cp,ahead*cp-view.eye*sp];
+  }
+  b.save();b.beginPath();b.rect(0,horizon,w,h-horizon);b.clip();b.beginPath();
+  for(const [x,y,u,v] of edges) {
+    let left=point(x,y),right=point(u,v);
+    if(left[2]>right[2]) [left,right]=[right,left];
+    if(right[2]<=.1) continue;
+    if(left[2]<.1) {
+      const t=(.1-left[2])/(right[2]-left[2]);
+      left=left.map((n,i)=>n+t*(right[i]-n));
+    }
+    b.moveTo(w/2+f*left[0]/left[2],h/2+f*left[1]/left[2]);
+    b.lineTo(w/2+f*right[0]/right[2],h/2+f*right[1]/right[2]);
+  }
+  b.lineWidth=1.2;b.strokeStyle=`rgba(216,218,206,${.32+.17*day})`;b.stroke();b.restore();
+}
 export function groundLayer() {
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   let previous,source,options,map;
@@ -59,6 +80,7 @@ export function groundLayer() {
       ctx.putImageData(image,0,0);previous=key;
     }
     b.drawImage(canvas,0,horizon,w,h-horizon);
+    if(map?.edges.length) drawCurbs(b,map.edges,view,w,h,horizon,light.day);
     if(!contacts?.length) return;
     b.save();b.beginPath();b.rect(0,horizon,w,h-horizon);b.clip();b.lineCap='round';
     for(const [x,y,u,v,size] of contacts) {

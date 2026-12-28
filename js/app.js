@@ -62,7 +62,7 @@ async function loadGround(online=false) {
     if(job!==groundRequest) return;
     if(!result) {$('groundStatus').textContent='Load the map to see streets and land cover.';return;}
     surfaces=localSurfaces(result.rows,view);
-    $('groundStatus').textContent=`Ground features: ${surfaces.length} · ${new Date(result.time).toLocaleDateString('en-GB')}`+(result.unsaved?' · not cached':'');
+    $('groundStatus').textContent=`Ground features: ${surfaces.length} · Road sections: ${surfaces.filter(r=>r.layer==='roads').length} · ${new Date(result.time).toLocaleDateString('en-GB')}`+(result.unsaved?' · not cached':'');
     if(online) {view.ground=true;persist();}
   } catch {
     if(job===groundRequest) $('groundStatus').textContent=surfaces.length?'Update failed. Using the saved ground map.':'Ground map unavailable. Try again later.';
@@ -134,6 +134,10 @@ function fly(destination,target=null) {
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) finishFlight();
 }
 $('home').onclick=()=>fly(view.home);
+$('lookDown').onclick=()=>{
+  $('close').click();
+  fly({az:current.az,alt:-25,autoAlt:false,fov:Math.max(current.fov,55),windowMode:false});
+};
 $('stopTrack').onclick=()=>{stopMotion();sync();};
 function summary() {
   if(!current) return;
