@@ -135,7 +135,7 @@ function summary() {
   $('siteSummary').textContent=`Floor ${view.floor} · ${current.eye} m · ${Math.round(view.az)%360}°`;
   $('lensSummary').textContent='Wider view or closer look';
   $('starsSummary').textContent=[!view.showStars?'Stars hidden':view.fullCatalog?'Full catalog':`Up to ${view.limit}ᵐ`,view.lines!=='off' && 'constellations',view.grid && 'grid'].filter(Boolean).join(' · ');
-  $('orbitsSummary').textContent=view.satellites?`${records.length} orbits${view.trails?' · paths':''}`:'Hidden';
+  if(!view.satellites) $('orbitsSummary').textContent='Hidden';
   $('townSummary').textContent=blocks.length?`Buildings: ${blocks.length} · ${view.city?'visible':'hidden'}`:'Load buildings';
   $('hoursSummary').textContent=isLive?'Now · LIVE':rate?`Simulation · ×${rate}`:'Paused';
   $('visualSummary').textContent=[$('skyMode').selectedOptions[0].textContent,view.milkyWay && 'Milky Way',view.effects && 'twinkling'].filter(Boolean).join(' · ');
@@ -314,7 +314,7 @@ function paint() {
   const count=draw.frame(scene,sats);tooltip();
   $('status').textContent=!view.satellites?'Satellites hidden':orbitError?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
-    `CelesTrak · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
+    `CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
   if(view.satellites) $('orbitsSummary').textContent=`${count} in view · ${records.length} catalog entries`;
   $('when').textContent=date.toLocaleString('en-GB')+' · device time';
   $('clock').textContent=date.toLocaleTimeString('en-GB')+(isLive?'':rate?` ×${rate}`:' Ⅱ');
