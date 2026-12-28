@@ -15,6 +15,8 @@ Default to quiet satellite markers with short fading tails. Make nearby mapped r
 
 - `sky`: Show the tracking target and stabilize building labels.
 
+- `settings`: Group sky controls in one dock.
+
 ## Impact
 
 Only the local viewer and saved display preferences change. The catalog and update schedule stay intact.

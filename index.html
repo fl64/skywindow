@@ -13,9 +13,7 @@
   <canvas id="sky" aria-label="Sky map. Drag to turn. Use the wheel to zoom."></canvas>
   <header class="chrome">
     <b>✧　SKYWINDOW</b><span id="heading"></span>
-    <div class="bar"><button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button><button id="find" aria-label="Search the sky" title="Search (/)" disabled>Search</button><button id="fullscreen" aria-label="Full screen">⛶</button></div>
   </header>
-  <button id="stopTrack" hidden><span id="trackingName"></span><strong>Stop</strong></button>
   <div id="halo" hidden></div>
   <div id="tip" hidden></div>
   <aside id="panel" aria-labelledby="panelName" hidden>
@@ -140,11 +138,22 @@
       </section>
     </div>
   </aside>
-  <footer class="chrome">
-    <div class="bar" id="playback">
-      <button id="now" title="Current time">LIVE</button><button id="clock" title="Time controls"></button>
-    </div>
-    <nav class="bar"><select id="mode" aria-label="Observation mode"><option value="ambient">Ambient</option><option value="explore">Explore</option><option value="science">Science</option></select><button id="info" aria-label="Show information" title="Show information">ⓘ</button><button id="layers" aria-controls="panel" aria-expanded="false">Settings</button></nav>
+  <footer>
+    <button id="stopTrack" hidden><span id="trackingName"></span><strong>Stop</strong></button>
+    <nav class="bar chrome" aria-label="Observation controls">
+      <div>
+        <button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button>
+        <button id="find" aria-label="Search the sky" title="Search (/)" disabled>Search</button>
+        <button id="now" title="Current time">LIVE</button>
+        <button id="clock" title="Time controls"></button>
+      </div>
+      <div>
+        <select id="mode" aria-label="Observation mode"><option value="ambient">Ambient</option><option value="explore">Explore</option><option value="science">Science</option></select>
+        <button id="info" aria-label="Show information" title="Show information">ⓘ</button>
+        <button id="layers" aria-controls="panel" aria-expanded="false">Settings</button>
+        <button id="fullscreen" aria-label="Full screen" title="Full screen">⛶</button>
+      </div>
+    </nav>
   </footer>
   <a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
 </main>

@@ -15,3 +15,5 @@ Default existing and new profiles to focus-only details. Use the existing toolti
 Check focus changes while paused, tracking priority, Ambient overrides, hidden roads and saved fields after reload.
 
 Keep the stop control outside the idle toolbar. Prefer previously visible address labels over new candidates while the camera moves. Drop occluded anchors immediately. Do not change saved fields.
+
+Use one bottom dock with a two-row layout on narrow screens. Keep tracking feedback above the controls. Reuse the existing controls and shortcuts. No additional storage or network requests.

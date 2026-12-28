@@ -61,3 +61,17 @@ Explore SHALL support hover, touch cards, local search, centering and tracking. 
 
 - **WHEN** a star or planet lies below the horizon or behind a loaded building
 - **THEN** the card reports the first clear sample within 24 hours if there is one, without a claim of naked-eye visibility
+
+### Requirement: Tracking feedback
+
+The viewer SHALL keep the target name and stop action visible during tracking. Visible building labels SHALL retain priority during small camera movements.
+
+#### Scenario: Idle tracking
+
+- **WHEN** the controls fade while the observer tracks a satellite
+- **THEN** the tracking indicator and stop action remain available
+
+#### Scenario: Building visibility
+
+- **WHEN** two competing buildings exchange rank by a few visible pixels
+- **THEN** the existing label keeps its place unless the building disappears or space runs out
