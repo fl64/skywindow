@@ -6,6 +6,7 @@ test('legacy settings survive display overrides',()=>{
   const view=load();assert.equal(view.mode,'science');
   const ambient=presentation({...view,mode:'ambient'});
   assert.ok(!ambient.info && !ambient.grid && !ambient.trails && ambient.lines==='off');
+  assert.ok(view.tails && !ambient.tails && !view.allDetails);
   assert.ok(view.info && view.grid && view.trails && view.addresses);
   assert.equal(view.heights[137],18);
   delete globalThis.localStorage;

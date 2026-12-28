@@ -16,7 +16,7 @@ const view=load(), draw=renderer($('sky'));
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
 let surfaces=[],groundRequest;
-const controls=['ground',...layers,'streetLights','showStars','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
+const controls=['tails','allDetails','ground',...layers,'streetLights','showStars','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
@@ -284,6 +284,7 @@ function inspectObject(target) {
 }
 $('detail').onclose=()=>{focusFigure=null;paint();};
 $('dismiss').onclick=()=>$('detail').close();
+let hoverOrbit;
 function tooltip() {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
   const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
@@ -292,6 +293,8 @@ function tooltip() {
     const next=tip.hidden?null:item.figure;
     if(next!==focusFigure) {focusFigure=next;pending=true;}
   }
+  const orbit=!tip.hidden && item.trail?item.id:null;
+  if(hoverOrbit!==orbit) {hoverOrbit=orbit;pending=true;}
   const halo=$('halo');halo.hidden=tip.hidden || !!building;
   if(tip.hidden) return;
   halo.style.left=item.x+'px';halo.style.top=item.y+'px';
@@ -320,6 +323,7 @@ function paint() {
   const scene=presentation(current);scene.surfaces=surfaces;
   if(scene.info && scene.skyInfo && scene.lines!=='off') scene.focus=focusFigure || (tracking?.members?tracking.name:null);
   draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
+  scene.hoverOrbit=pointer && scene.info && scene.satInfo?hoverOrbit:null;
   const snapshot=satelliteFrame(scene,date);
   let sats=snapshot?.sats || [];
   if(tracked) {
@@ -484,10 +488,10 @@ document.onvisibilitychange=()=>paint();
 let worker,orbitRevision=0,busy=false,snapshot,passPending=false;
 function siteFor(scene) {
   const {lat,lng,eye,az,alt,fov,litOnly,trails}=scene;
-  return {lat,lng,eye,az,alt,fov,litOnly,trails,floor:(eye-1.5)/3+1,width:innerWidth,height:innerHeight};
+  return {lat,lng,eye,az,alt,fov,litOnly,trails,tails:scene.tails,floor:(eye-1.5)/3+1,width:innerWidth,height:innerHeight};
 }
 function siteKey() {
-  return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.trails,view.mode].join('/');
+  return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.trails,view.tails,view.mode].join('/');
 }
 function satelliteFrame(scene,date) {
   if(!worker || !records.length || !scene.satellites) return;

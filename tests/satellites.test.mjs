@@ -15,3 +15,12 @@ test('orbits expire in both directions and remain searchable below the horizon',
   assert.ok(p.height>300 && p.height<500);assert.equal(p.name,'ISS');
   assert.equal(positions([record],site,new Date(epoch)).length,Number(p.at[1]>=0));
 });
+test('a short tail uses the earlier orbit, not the camera movement',()=>{
+  const t=new Date(epoch),state=satellite.propagate(satellite.json2satrec(row),t);
+  const sub=satellite.eciToGeodetic(state.position,satellite.gstime(t));
+  const observer={...site,lat:sub.latitude*180/Math.PI,lng:sub.longitude*180/Math.PI};
+  const [past]=positions([record],observer,new Date(epoch-2000));
+  const [now]=positions([record],{...observer,tails:true,az:100},t);
+  assert.deepEqual(now.past,past.at);
+  assert.equal(positions([record],observer,t)[0].past,undefined);
+});

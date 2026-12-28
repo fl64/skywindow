@@ -28,6 +28,11 @@ export function positions(records,view,date,includeBelow=false) {
     const rec=record.rec ??= S.json2satrec(record.row);
     const p=locate(rec,date);
     if (!p || (view.litOnly && p.shadow)) continue;
+    const past=new Date(+date-2000);
+    if(view.tails && Math.abs(+past-epoch)<lifetime) {
+      const previous=locate(rec,past);
+      if(previous && previous.at[1]>=0 && !(view.litOnly && previous.shadow)) p.past=previous.at;
+    }
     const trail=[];
     if (view.trails) for(let t=0;t<=120;t+=5) {
       if(Math.abs(+date+t*1000-epoch)>=lifetime) break;

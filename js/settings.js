@@ -6,7 +6,7 @@ const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,sk
   windows:false,buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
   windowMode:true, ceiling:35, floor:1, city:false, grid:false,
   lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, mode:'explore',
-  lines:'hover', planets:true, satellites:true, trails:false, litOnly:false, limit:6};
+  lines:'hover', planets:true, satellites:true, trails:false, allDetails:false, tails:true, litOnly:false, limit:6};
 const key = 'skywindow.v1';
 export function viewpoint({az,alt,autoAlt,windowMode,ceiling,fov}) {
   return {az,alt,autoAlt,windowMode,ceiling,fov};
@@ -50,6 +50,6 @@ export function save(view) {
 }
 
 export function presentation(view) {
-  if(view.mode==='ambient') return {...view,science:false,info:false,grid:false,own:false,lines:'off',trails:false};
+  if(view.mode==='ambient') return {...view,science:false,tails:false,info:false,grid:false,own:false,lines:'off',trails:false};
   return {...view,science:view.mode==='science'};
 }

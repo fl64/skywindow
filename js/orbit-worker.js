@@ -25,7 +25,7 @@ function pass({time,site,blocks}) {
   const candidates=records.filter(r=>r.epoch+lifetime>time && r.epoch-lifetime<time+43200000);
   if(!candidates.length) return null;
   for(let t=time;t<=time+43200000;t+=30000) {
-    const sats=positions(candidates,{...site,trails:false},new Date(t));
+    const sats=positions(candidates,{...site,trails:false,tails:false},new Date(t));
     // Prefer a bright, high pass over a grazing one at the same instant.
     const score=p=>p.brightness*(.5+p.at[1]/90);
     sats.sort((a,b)=>score(b)-score(a));
