@@ -1,4 +1,4 @@
-import {bearing,rad,clamp} from './projection.js';
+import {bearing,rad,clamp,zoomAngle,zoomLevel,framing} from './projection.js';
 const $=id=>document.getElementById(id);
 export function setup(view,apply,select) {
   const map=L.map('map',{worldCopyJump:true, minZoom:2});
@@ -6,7 +6,7 @@ export function setup(view,apply,select) {
     attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'})
     .on('tileerror',()=> $('tileError').hidden=false).addTo(map);
   const overlay=L.layerGroup().addTo(map);
-  let origin,az,preview,inspecting=false;
+  let origin,az,preview,inspecting=false,adjusted=false;
   const houses=L.layerGroup().addTo(map);
   const handle=L.marker([0,0],{draggable:true,icon:L.divIcon({className:'aim',iconSize:[24,24]})});
   handle.on('drag',()=>{
@@ -22,12 +22,12 @@ export function setup(view,apply,select) {
     $('step').textContent=!origin?'01   Where are you?':az===null?'02   Which way do you face?':`03   Bearing ${Math.round(az)%360}°`;
     $('hint').textContent=!origin?'Zoom in and select your location.':az===null?
       'Select a landmark in front of you.':'Drag the marker or select another landmark.';
-    $('angle').textContent=$('width').value+'°';
+    const width=zoomAngle(+$('width').value);
     if (!origin) return;
     if (angle!=null) {
       const p=map.latLngToLayerPoint(origin), radius=Math.min(190,map.getSize().x*.34);
       const edge=a=>map.layerPointToLatLng(p.add([radius*Math.sin(a*rad),-radius*Math.cos(a*rad)]));
-      const arc=Array.from({length:61},(_,i)=>edge(angle+(i/60-.5)*Number($('width').value)));
+      const arc=Array.from({length:61},(_,i)=>edge(angle+(i/60-.5)*width));
       if (az!==null && dragging!==true) handle.setLatLng(edge(angle)).addTo(map);
       if (az===null) {
         $('step').textContent=`02   Bearing ${Math.round(angle)%360}°`;
@@ -51,8 +51,8 @@ export function setup(view,apply,select) {
     update();
   }).on('zoomend',update);
   $('reset').onclick=()=>{origin=null;az=null;preview=null;update();};
-  $('width').oninput=update;
-  $('start').onclick=()=>apply({lat:origin.lat,lng:origin.lng,az,fov:+$('width').value});
+  $('width').oninput=()=>{adjusted=true;update();};
+  $('start').onclick=()=>apply({lat:origin.lat,lng:origin.lng,az,...(adjusted?{fov:zoomAngle(+$('width').value),windowMode:false}:{})});
   $('cancel').onclick=()=>apply(null);
   $('exitMap').onclick=()=>apply(null);
   return (rows,visible,focus)=>{
@@ -83,7 +83,8 @@ export function setup(view,apply,select) {
     preview=null;
     origin=view.lat===null?null:L.latLng(view.lat,view.lng);
     az=origin?view.az:null;
-    $('width').value=view.fov;
+    adjusted=false;
+    $('width').value=zoomLevel(framing(view,innerWidth,innerHeight).fov);
     $('cancel').hidden=!origin;
     map.invalidateSize().setView(origin || [40,20],origin?15:3);
     update();

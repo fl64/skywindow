@@ -29,16 +29,11 @@
     <label>Eye height, m<input type="number" id="eyeHeight" min="0.5" max="500" step="0.1" placeholder="Auto"></label>
     <small>Clear the height or change the floor to use the estimate.</small>
       </section>
-      <button id="toggle-lens" aria-controls="lens" aria-expanded="false" data-page="lens"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12h8m-4-4v8"/></svg><span>Field of view<small id="lensSummary"></small></span></button>
+      <button id="toggle-lens" aria-controls="lens" aria-expanded="false" data-page="lens"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12h8m-4-4v8"/></svg><span>Zoom<small id="lensSummary"></small></span></button>
       <section id="lens" aria-labelledby="toggle-lens" hidden>
-    <label>Window mode<input type="checkbox" id="windowMode"></label>
-    <label id="upper">Upper edge <output id="edge"></output><input type="range" id="ceiling" min="15" max="60"></label>
-    <div id="free">
-      <label>Tilt <output id="pitch"></output><input type="range" id="alt" min="-30" max="85"></label>
-      <label>Automatic tilt<input type="checkbox" id="autoAlt"></label>
-    </div>
-    <label>Max. width <output id="span"></output><input type="range" id="fov" min="25" max="125"></label>
-      <button id="restoreView">Restore window view</button>
+      <label class="zoom">Wider<input type="range" id="zoom" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
+      <small>Scroll to zoom. Scroll sideways or use Shift + scroll to turn. Drag up or down to change the view.</small>
+      <button id="restoreView">Return home</button>
       </section>
       <button id="toggle-stars" aria-controls="stars" aria-expanded="false" data-page="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky<small id="starsSummary"></small></span></button>
       <section id="stars" aria-labelledby="toggle-stars" hidden>
@@ -144,7 +139,7 @@
     </div>
     <div id="choose">
     <h1 id="step"></h1><p id="hint"></p>
-    <label>View angle <output id="angle"></output><input type="range" id="width" min="25" max="125"></label>
+    <label class="zoom">Wider<input type="range" id="width" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
     <button id="start" disabled>View sky　↗</button>
     <div class="row"><button id="reset">Start over</button><button id="cancel">Back</button></div>
     <small>This browser stores your settings. OpenStreetMap receives map requests for this area.</small>

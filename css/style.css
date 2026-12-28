@@ -103,3 +103,5 @@ select{color:inherit;background:#182c43;border:1px solid var(--line);border-radi
 
 #center,#track{background:#93eedc21;color:var(--mint);flex:1;margin-bottom:12px}#stopTrack{color:var(--mint)}
 @media(max-width:450px){header .bar{flex-wrap:wrap;justify-content:center}#stopTrack{font-size:11px}}
+
+.zoom input[type=range]{flex:1;min-width:0;height:34px}.zoom{gap:12px;color:var(--mint)}

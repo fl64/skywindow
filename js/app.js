@@ -7,7 +7,7 @@ import {setup} from './map.js';
 import {catalog,sky} from './astronomy.js';
 import {orbits,positions,lifetime} from './satellites.js';
 import {renderer} from './renderer.js';
-import {wrap,clamp,framing,homeFrame} from './projection.js';
+import {wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,wheelMotion} from './projection.js';
 import {region,buildings} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
 const $=id=>document.getElementById(id);
@@ -15,8 +15,8 @@ const view=load(), draw=renderer($('sky'));
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
 const controls=['showStars','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
-  'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit','alt','fov',
-  'ceiling','windowMode','effects','grid','city','floor','autoAlt','own','addresses','distances','levels','diagnostic'];
+  'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
+  'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
 const rates=document.querySelectorAll('[data-rate]');
 let rate=1,isLive=true,anchor=0,start=0;
@@ -108,7 +108,7 @@ $('stopTrack').onclick=()=>{stopMotion();sync();};
 function summary() {
   if(!current) return;
   $('siteSummary').textContent=`Floor ${view.floor} · ${current.eye} m · ${Math.round(view.az)%360}°`;
-  $('lensSummary').textContent=`${view.windowMode?'Window':'Free view'} · width ${Math.round(current.fov)}°`;
+  $('lensSummary').textContent='Wider view or closer look';
   $('starsSummary').textContent=[!view.showStars?'Stars hidden':view.fullCatalog?'Full catalog':`Up to ${view.limit}ᵐ`,view.lines!=='off' && 'constellations',view.grid && 'grid'].filter(Boolean).join(' · ');
   $('orbitsSummary').textContent=view.satellites?`${records.length} orbits${view.trails?' · paths':''}`:'Hidden';
   $('townSummary').textContent=blocks.length?`Buildings: ${blocks.length} · ${view.city?'visible':'hidden'}`:'Load buildings';
@@ -324,8 +324,8 @@ function sync() {
   $('bodyNames').disabled=!view.planets;
   $('constellationNames').disabled=view.lines==='off';
   $('cutoff').hidden=view.fullCatalog;
-  $('upper').hidden=!view.windowMode;$('free').hidden=view.windowMode;
-  $('edge').textContent=view.ceiling+'°';$('eye').textContent=current.eye+' m';
+  $('zoom').value=zoomLevel(current.fov);
+  $('eye').textContent=current.eye+' m';
   $('inspect').disabled=!blocks.length;
   if(document.activeElement!==$('eyeHeight')) $('eyeHeight').value=view.eyeHeight || '';
   $('fetchCity').textContent=blocks.length && !blocks[0].id?'Update buildings and addresses':'Load buildings';
@@ -335,19 +335,16 @@ function sync() {
   for(const key of ['litOnly','trails']) $(key).disabled=!view.satellites;
   $('mode').value=view.mode;
   $('info').disabled=view.mode==='ambient';
-  $('magnitude').textContent=view.limit+'ᵐ';$('pitch').textContent=Math.round(current.alt)+'°';$('span').textContent=view.fov+'°';
+  $('magnitude').textContent=view.limit+'ᵐ';
   heading();summary();paint();wake();
 }
 function heading() {
   const dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(current.az/45)%8];
-  $('heading').textContent=`${dir} ${Math.round(current.az)%360}°　/　↑ ${Math.round(current.alt)}°　/　${Math.round(current.fov)}°`;
+  $('heading').textContent=view.mode==='science'?`${dir} ${Math.round(current.az)%360}° · Tilt ${Math.round(current.alt)}° · Width ${Math.round(current.fov)}°`:dir;
 }
 for(const key of controls) $(key).oninput=e=>{
-  if(['windowMode','alt','autoAlt','ceiling','fov'].includes(key)) stopMotion();
   if(key==='floor' && !e.target.validity.valid) return;
   if(key==='floor') view.eyeHeight=0;
-  if(key==='windowMode') view.autoAlt=true;
-  if(key==='alt') view.autoAlt=false;
   view[key]=e.target.tagName==='SELECT'?e.target.value:e.target.type==='checkbox'?e.target.checked:+e.target.value;persist();sync();
 };
 $('eyeHeight').onchange=()=>{
@@ -427,11 +424,16 @@ canvas.onpointerup=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null;persist();};
 canvas.onpointerleave=e=>{if(e.pointerType==='mouse'){pointer=null;tooltip();}};
+function setZoom(level) {
+  view.fov=zoomAngle(level);view.windowMode=false;
+}
+$('zoom').oninput=()=>{stopMotion();setZoom(+$('zoom').value);persist();sync();};
 canvas.onwheel=e=>{
   e.preventDefault();stopMotion();
-  if(view.windowMode) view.ceiling=clamp(view.ceiling+Math.sign(e.deltaY)*2,15,60);
-  else view.fov=clamp(view.fov+Math.sign(e.deltaY)*4,25,125);
-  persist();sync();
+  const motion=wheelMotion(e,innerWidth);
+  if('pan' in motion) view.az=wrap(view.az+motion.pan*current.fov);
+  else setZoom(zoomLevel(current.fov)+motion.zoom);
+  pointer=null;persist();sync();
 };
 window.addEventListener('keydown',wake,true);
 window.addEventListener('focusin',wake);

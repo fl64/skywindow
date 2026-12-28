@@ -70,3 +70,15 @@ export function homeFrame(from,to,progress) {
     ceiling:from.ceiling+(to.ceiling-from.ceiling)*eased
   };
 }
+
+// Equal slider steps change the apparent size by the same factor.
+const wide=Math.tan(125*rad/2),range=Math.log(wide/Math.tan(5*rad/2));
+export const zoomLevel=fov=>clamp(100*Math.log(wide/Math.tan(fov*rad/2))/range,0,100);
+export const zoomAngle=level=>Math.min(125,2*Math.atan(wide*Math.exp(-range*clamp(level,0,100)/100))/rad);
+
+export function wheelMotion({deltaX,deltaY,deltaMode,shiftKey,ctrlKey},width) {
+  const turn=!ctrlKey && (shiftKey || Math.abs(deltaX)>Math.abs(deltaY));
+  const delta=turn && Math.abs(deltaX)>Math.abs(deltaY)?deltaX:deltaY;
+  const pixels=delta*(deltaMode===1?16:deltaMode===2?width:1);
+  return turn?{pan:clamp(pixels/width,-.4,.4)}:{zoom:clamp(-pixels*(ctrlKey ? .28 : .04),-12,12)};
+}
