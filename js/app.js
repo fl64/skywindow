@@ -5,7 +5,7 @@ import {details} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
 import {catalog,sky} from './astronomy.js';
-import {orbits,positions,lifetime} from './satellites.js';
+import {orbits,positions} from './satellites.js';
 import {renderer} from './renderer.js';
 import {wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,wheelMotion} from './projection.js';
 import {layers,localSurfaces} from './surfaces.js';
@@ -25,14 +25,14 @@ let rate=1,isLive=true,anchor=0,start=0;
 function skyTime() {return isLive?Date.now():anchor+(performance.now()-start)*rate;}
 let nightEnd=null;
 function playback(next,time,live=false,end=null) {
-  nightEnd=end;
+  orbitRevision++;nightEnd=end;
   anchor=time;start=performance.now();rate=next;isLive=live;
   for(const button of rates) button.setAttribute('aria-pressed',!live && +button.dataset.rate===rate);
   $('now').setAttribute('aria-pressed',live);
   summary();wake();paint();
 }
 for(const button of rates) button.onclick=()=>playback(+button.dataset.rate,skyTime());
-$('now').onclick=()=>{ $('time').value=0;playback(1,Date.now(),true);$('now').blur(); };
+$('now').onclick=()=>{ if(tracking?.id || flight?.target?.id) stopMotion();$('time').value=0;playback(1,Date.now(),true);$('now').blur(); };
 $('time').oninput=()=>playback(0,Date.now()+Number($('time').value)*60000);
 function updateEvents() {
   if(view.lat===null) return;
@@ -309,16 +309,13 @@ function paint() {
   const scene=presentation(current);scene.surfaces=surfaces;
   if(scene.info && scene.skyInfo && scene.lines!=='off') scene.focus=focusFigure || (tracking?.members?tracking.name:null);
   draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
-  const available=records.filter(r=>Math.abs(+date-r.epoch)<lifetime);
-  let sats=[];
-  // The satellite observer accepts floor units, including fractional floors.
-  const site={...scene,floor:(current.eye-1.5)/3+1};
-  try { if(view.satellites) sats=positions(available,site,date); }
-  catch {orbitError=true;}
-  draw.frame(scene,sats);tooltip();
-  const age=Math.max(...available.map(r=>Math.abs(Date.now()-r.epoch)/3600000));
+  const snapshot=satelliteFrame(scene,date);
+  const sats=snapshot?.sats || [];
+  const count=draw.frame(scene,sats);tooltip();
   $('status').textContent=!view.satellites?'Satellites hidden':orbitError?'Orbit update failed.':
-    !available.length?'No valid orbits within 72 hours.':`CelesTrak · ${available.length} orbits · age up to ${Math.ceil(age)} h`;
+    !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
+    `CelesTrak · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
+  if(view.satellites) $('orbitsSummary').textContent=`${count} in view · ${records.length} catalog entries`;
   $('when').textContent=date.toLocaleString('en-GB')+' · device time';
   $('clock').textContent=date.toLocaleTimeString('en-GB')+(isLive?'':rate?` ×${rate}`:' Ⅱ');
   if(document.activeElement!==$('time')) {
@@ -467,8 +464,62 @@ window.addEventListener('keydown',wake,true);
 window.addEventListener('focusin',wake);
 window.onpointermove=wake;window.onresize=()=>{stopMotion();sync();};
 document.onvisibilitychange=()=>paint();
+let worker,orbitRevision=0,busy=false,snapshot,passPending=false;
+function siteFor(scene) {
+  const {lat,lng,eye,az,alt,fov,litOnly,trails}=scene;
+  return {lat,lng,eye,az,alt,fov,litOnly,trails,floor:(eye-1.5)/3+1,width:innerWidth,height:innerHeight};
+}
+function siteKey() {
+  return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.trails,view.mode].join('/');
+}
+function satelliteFrame(scene,date) {
+  if(!worker || !records.length || !scene.satellites || orbitError) return;
+  const key=siteKey();
+  const age=snapshot?.key===key?Math.abs(+date-snapshot.time):Infinity;
+  if(!busy && !passPending && (age>=500 || rate>1 && age>0)) {
+    busy=true;
+    worker.postMessage({type:'frame',key,time:+date,site:siteFor(scene)});
+  }
+  if(age>Math.max(1500,rate*500)) return;
+  return snapshot;
+}
+function receive({data:{type,key,result,error}}) {
+  if(type==='pass') {
+    passPending=false;$('pass').disabled=false;
+    if(key!==siteKey() || !$('setup').hidden || $('orbits').hidden || $('panel').hidden) {
+      $('passResult').textContent='Search canceled.';return;
+    }
+    if(!result) {$('passResult').textContent=error?'Pass calculation failed.':'No clear sample in the next 12 hours.';return;}
+    const {sat,time}=result;
+    $('passResult').textContent=`${sat.name} · ${new Date(time).toLocaleString('en-GB')}`;
+    $('close').click();playback(1,time);
+    fly({az:sat.at[0],alt:Math.min(89.99,sat.at[1]),autoAlt:false},sat);
+    notice(`Tracking ${sat.name} · Select LIVE to return to now`);setTimeout(()=>notice(''),4500);
+    return;
+  }
+  busy=false;
+  if(error) orbitError=true;
+  else snapshot={...result,key};
+  paint();
+}
+$('pass').onclick=()=>{
+  if(!worker || !records.length || orbitError) {$('passResult').textContent='Orbit data unavailable.';return;}
+  passPending=true;$('pass').disabled=true;$('passResult').textContent='Checking the next 12 hours…';
+  const site={...siteFor(current),heights:view.heights};
+  const walls=view.city?blocks.map(({id,inside,height,nearest,ring})=>({id,inside,height,nearest,ring})):[];
+  worker.postMessage({type:'pass',time:Date.now(),key:siteKey(),site,blocks:walls});
+};
 async function refresh() {
-  try {records=await orbits();orbitError=false;} catch {orbitError=true;}
+  try {
+    const next=await orbits();
+    if(!worker) {
+      worker=new Worker(new URL('./orbit-worker.js',import.meta.url),{type:'module'});
+      worker.onmessage=receive;
+      worker.onerror=()=>{worker.terminate();worker=null;busy=passPending=false;orbitError=true;$('pass').disabled=false;paint();};
+    }
+    worker.postMessage({type:'catalog',records:next});
+    records=next;orbitRevision++;orbitError=false;
+  } catch {orbitError=true;}
   summary();paint();setTimeout(refresh,3600000);
 }
 playback(1,Date.now(),true);

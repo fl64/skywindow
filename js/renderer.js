@@ -181,18 +181,23 @@ export function renderer(canvas) {
   function frame(view,satellites) {
     ctx.drawImage(base,0,0,w,h);visible=objects.slice();
     ctx.save();ctx.beginPath();ctx.rect(0,0,w,horizon);ctx.clip();
-    const drawn=[];
+    const drawn=new Set();
+    const labelRows=new Set();
     for(const p of satellites) {
       const pos=project(...p.at);if(!pos) continue;
       const [x,y]=pos;
-      if(x<0||x>w||y<0||y>h||covered(x,y)||drawn.some(q=>Math.hypot(x-q.x,y-q.y)<5)) continue;
-      drawn.push({x,y});visible.push({...p,x,y});
-      ctx.setLineDash([3,5]);path(ctx,p.trail,'#78efda99');
+      if(x<0||x>w||y<0||y>h||covered(x,y)) continue;
+      const cell=Math.floor(x/5)+Math.ceil(w/5)*Math.floor(y/5);
+      if(drawn.has(cell)) continue;
+      drawn.add(cell);visible.push({...p,x,y});
+      if(p.trail.length) {ctx.setLineDash([3,5]);path(ctx,p.trail,'#78efda99');}
       ctx.globalAlpha=.35+.65*p.brightness;
       const tint=p.shadow?'#9eb5cf':'#70fadb';
-      glow(ctx,x,y,15,tint+'80');dot(ctx,x,y,1+2*p.brightness,tint);
+      if(p.brightness>.45) glow(ctx,x,y,12,tint+'80');
+      dot(ctx,x,y,1.1+1.6*p.brightness,tint);
       ctx.globalAlpha=1;
-      if(view.science && view.info && view.satInfo) {
+      if(view.science && view.info && view.satInfo && !labelRows.has(Math.floor(y/18))) {
+        labelRows.add(Math.floor(y/18));
         const text=[view.satNames && p.name,view.satRange && `${Math.round(p.distance)} km`,
           view.satLight && (p.shadow?'Shadow':'Sunlit')].filter(Boolean).join(' · ');
         ctx.fillStyle=light.day>.56?'#112e45':tint;ctx.fillText(text,x+8,y-7);
@@ -243,6 +248,7 @@ export function renderer(canvas) {
       }
       ctx.restore();
     }
+    return drawn.size;
   }
   function drawAddresses(view) {
     if(!view.addresses && !view.distances && !view.levels && !view.diagnostic && !view.buildingHeight) return;
