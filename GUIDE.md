@@ -42,7 +42,9 @@ Use the information button next to Layers to switch between Explore and Science.
 
 Select Settings → Clean sky to hide overlays while keeping your mode and layer choices. Point at an object for a short name. Choose Settings → Restore overlays to return. Showing lines also restores overlays. Existing Ambient profiles open Explore with Clean sky active.
 
-Hover for a visual summary. Select an object to open its dossier. The dot on the arc shows altitude relative to the horizon. Illustrations are schematic. The illuminated fraction follows the simulated date. Orientation is illustrative. Clean sky keeps the short hint.
+Hover for a visual summary. Select an object to open its dossier. Illustrations are schematic. The illuminated fraction follows the simulated date. Orientation is illustrative. Clean sky keeps the short hint.
+
+In a star dossier, point to the constellation name or focus it with Tab to highlight its lines. Tap the name to toggle the preview. The star stays selected. With lines off or Clean sky active, the name is plain text. Search for the constellation by name to open its own dossier.
 
 Light times use [the speed of light](https://physics.nist.gov/cgi-bin/cuu/Value?c) and catalog distances or model ranges. A radio reply assumes no delay. The [Voyager 1 comparison](https://voyager.jpl.nasa.gov/pdf/2073_Voyagerposter_back_AS.pdf) uses a constant 17.3 km/s over the same straight line. These are scale comparisons, not trajectories. They ignore motion, acceleration and cosmic expansion. Distant host estimates use [3.26 million light-years per Mpc](https://science.nasa.gov/universe/glossary/).
 

@@ -199,7 +199,7 @@ dialog .row button[aria-label=Close],#close{min-width:44px;font-size:20px}
 #results button[data-rank="0"]>span:last-child{color:var(--mint)}
 #results button[data-rank="2"]>span:first-child{color:#bdcada}
 #jumpClear,#reveal{width:100%;margin-bottom:12px;background:var(--mint);color:#082129;white-space:normal}
-#results small{margin:2px 0 0}#figure{color:var(--mint);padding:0}
+#results small{margin:2px 0 0}
 
 #center,#track{background:#93eedc21;color:var(--mint);flex:1;margin-bottom:12px}
 #stopTrack{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:92vw;color:var(--mint);background:#091c2bf2;border:1px solid #93eedc88;border-radius:20px}
@@ -298,7 +298,9 @@ nav.bar #clock{min-width:78px;padding-inline:6px;align-content:center}
 .portrait.planet,.portrait.hole{--tone:#ffb48a}
 .portrait.galaxy,.portrait.satellite{--tone:#96d8ff}
 .portrait svg{width:48px;height:48px;flex:none}
-.portrait b{font:600 10px/1.3 system-ui;letter-spacing:.13em;text-transform:uppercase}
+.portrait b,.portrait .previewFigure{font:600 10px/1.3 system-ui;letter-spacing:.13em;text-transform:uppercase}
+.portrait .previewFigure{padding:0 6px;margin:-5px -6px;min-height:32px;min-width:44px;text-align:left;white-space:normal;text-decoration:underline dotted;text-underline-offset:4px}
+.portrait .previewFigure[aria-pressed=true]{color:var(--mint);text-decoration-style:solid}
 .portrait strong{display:block;color:var(--ink);font:normal 21px/1.25 Georgia,serif;margin:3px 0}
 .portrait small{margin:0;font-size:12px}
 #dossier .portrait,#houseProfile .portrait{background:#091629;border-radius:14px;padding:10px 12px;margin:6px 0 12px}

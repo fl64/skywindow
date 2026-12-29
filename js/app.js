@@ -379,7 +379,23 @@ function illustrate(container,item,date,compact=false) {
       <path d="M30 10A20 20 0 0 1 30 50A${Math.abs(curve)*20} 20 0 0 ${curve<0?1:0} 30 10" fill="${fill}"/>`;
   }
   head.innerHTML=`<svg viewBox="0 0 60 60" aria-hidden="true">${icon}</svg>`.replaceAll('>\n','>');
-  copy.append(element('b',compact?item.name:category),element('strong',item.trail?Math.round(item.height)+' km above Earth · '+category:title));
+  const preview=!compact && item.figure && !view.cleanSky && view.lines!=='off';
+  const label=element(preview?'button':'b',compact?item.name:category);
+  if(preview) {
+    label.className='previewFigure';
+    label.setAttribute('aria-label','Highlight '+item.figure);
+    label.setAttribute('aria-pressed','false');
+    const highlight=active=>{
+      label.setAttribute('aria-pressed',String(active));
+      selectFigure(active?item.figure:null,false);
+    };
+    label.onpointerenter=e=>{if(e.pointerType!=='touch') highlight(true);};
+    label.onpointerleave=e=>{if(e.pointerType!=='touch') highlight(false);};
+    label.onfocus=()=>{if(label.matches(':focus-visible')) highlight(true);};
+    label.onblur=()=>highlight(false);
+    label.onclick=()=>highlight(label.getAttribute('aria-pressed')!=='true');
+  }
+  copy.append(label,element('strong',item.trail?Math.round(item.height)+' km above Earth · '+category:title));
   if(!compact && Number.isFinite(alt) && title.indexOf('the horizon')<0) copy.append(element('small',Math.abs(alt).toFixed(1)+'° '+(alt<0?'below':'above')+' the horizon'));
   head.append(copy);
   container.replaceChildren(head);
@@ -572,11 +588,6 @@ function inspectObject(target) {
   clearArrival();
   const date=new Date(skyTime()),chart=sky(data,current,date),item=locate(target,chart,date);
   if(!item) {notice(reason(item,chart));setTimeout(()=>notice(''),3500);return;}
-  $('figure').hidden=!item.figure;
-  if(item.figure) {
-    $('figure').textContent=`Explore ${item.figure} ›`;
-    $('figure').onclick=()=>inspectObject(figure(item.figure));
-  }
   if(item.trail) {
     const mission=missions?.[item.id];
     if(Array.isArray(mission) && mission[0]===item.designator && typeof mission[1]==='string') item.mission=mission;
@@ -632,7 +643,7 @@ function inspectObject(target) {
     const link=document.createElement('a');
     link.textContent=text;link.href=href;link.target='_blank';link.rel='noreferrer';return link;
   }));
-  pointer=null;selectFigure(item.figure || (item.members?item.name:null),false);
+  pointer=null;selectFigure(item.members?item.name:null,false);
   if(!$('detail').open) $('detail').showModal();
   paint();
 }
