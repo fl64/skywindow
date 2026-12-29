@@ -818,18 +818,11 @@ function changePresentation(changes) {
     };
   }
   Object.assign(view,changes);
-  const saved=persist();
-  sync();
-  return saved;
+  persist();sync();
 }
-let modeNotice;
 $('mode').onclick=()=>{
   const science=view.mode!=='science' || view.cleanSky;
-  clearTimeout(modeNotice);
-  if(!changePresentation({mode:science?'science':'explore',cleanSky:false})) return;
-  const message=science && !view.info?'Science · Labels are off in Settings › Information':science?'Science':'Explore';
-  notice(message);
-  modeNotice=setTimeout(()=>{if($('notice').textContent===message) notice('');},1800);
+  changePresentation({mode:science?'science':'explore',cleanSky:false});
 };
 $('cleanSky').onclick=()=>changePresentation({cleanSky:!view.cleanSky});
 $('inspect').onclick=()=>map(true);

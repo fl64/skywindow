@@ -28,6 +28,11 @@ test('surroundings share loaded layers with Settings and recover from failed req
     await page.goto('http://localhost/index.html');
     await page.waitForSelector('#find:enabled');
     const activate=id=>width===360?page.tap(id):page.click(id);
+    for(const pressed of ['true','false']) {
+      await activate('#mode');
+      assert.equal(await page.getAttribute('#mode','aria-pressed'),pressed);
+      assert.ok(await page.isHidden('#notice'));
+    }
     await activate('#skyLayers');
     const city='[data-layer="city"]',ground='[data-layer="ground"]';
     assert.deepEqual(calls,[]);
