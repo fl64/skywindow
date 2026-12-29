@@ -11,6 +11,8 @@ import {camera,wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,zoomAt,wheelMoti
 import {layers,localSurfaces} from './surfaces.js';
 import {region,buildings,groundData} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
+import {selection,prediction} from './trajectory.js';
+const trajectory=selection(),pathCache=prediction();
 const $=id=>document.getElementById(id);
 const pages=location.hostname.endsWith('.github.io');
 const view=load(), draw=renderer($('sky'));
@@ -308,7 +310,7 @@ function wake() {
   clearTimeout(idle);document.body.classList.remove('idle');
   if((view.cleanSky || view.mode!=='science') && $('panel').hidden) idle=setTimeout(()=>{
     document.body.classList.add('idle');
-    pointer=null;tooltip();
+    if(!trajectory.hovering()) {pointer=null;tooltip();}
   },3500);
 }
 function facade(row) {
@@ -686,13 +688,19 @@ for(const dialog of document.querySelectorAll('dialog')) {
     dialog.close();
   };
 }
-let hoverOrbit,hintStar,hintKey;
-function tooltip() {
+let hoverOrbit,hintStar,hintKey,hint,hintMove;
+function tooltip(redraw=false) {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
   const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
-  tip.hidden=!item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
+  const drift=redraw && pointer && !tracking && !drag && !view.cleanSky && trajectory.drifted(item);
+  tip.hidden=!!drift || !item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
   if(!$('detail').open) {
-    selectFigure(view.cleanSky?null:item?.figure,!!pointer && !item && !view.cleanSky);
+    selectFigure(view.cleanSky || drift?null:item?.figure,!!pointer && !item && !view.cleanSky);
+  }
+  if(drift) hint=null;
+  else if(trajectory.point(!view.cleanSky && !drag && !tip.hidden?item:null,performance.now())) {
+    hintMove?.cancel();
+    hint=null;pending=true;
   }
   const orbit=!tip.hidden && item.trail?item.id:null;
   if(hoverOrbit!==orbit) {hoverOrbit=orbit;pending=true;}
@@ -725,9 +733,21 @@ function tooltip() {
       if(text) tip.append(element('small',text));
     }
   }
-  tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
-  const above=item.y-tip.offsetHeight-16;
-  tip.style.top=(above>=6?above:Math.max(6,Math.min(item.y+16,innerHeight-tip.offsetHeight-6)))+'px';
+  const width=tip.offsetWidth,height=tip.offsetHeight;
+  const box=trajectory.hovering()?hint?.box:null;
+  const left=box?.left ?? clamp(item.x-width/2,6,innerWidth-width-6);
+  const above=item.y-height-16;
+  const top=box?.top ?? (above>=6?above:clamp(item.y+16,6,innerHeight-height-6));
+  if(box && box.side!==hint.side && !reducedMotion.matches) {
+    const dx=parseFloat(tip.style.left)-left,dy=parseFloat(tip.style.top)-top;
+    if(Math.hypot(dx,dy)>1) {
+      hintMove?.cancel();
+      hintMove=tip.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:180,easing:'ease-out'});
+    }
+  }
+  tip.style.left=left+'px';
+  tip.style.top=top+'px';
+  if(trajectory.hovering()) hint={x:item.x,y:item.y,width,height,w:innerWidth,h:innerHeight,side:box?.side,box};
 }
 function paint() {
   if(!data || !current || $('night').hidden || document.hidden) return;
@@ -759,7 +779,20 @@ function paint() {
     tracked.trail=previous?.trail || [];
     sats=[tracked,...sats.filter(p=>p.id!==tracked.id)];
   }
-  const count=draw.frame(scene,sats);tooltip();
+  const focus=trajectory.update(performance.now(),tracked,scene.cleanSky,reducedMotion.matches);
+  if(focus.animating) pending=true;
+  const target=focus.item;
+  const arc=pathCache.get(target?.trail && (!worker || !scene.satellites)?null:target,
+    scene,+date,orbitRevision,message=>worker.postMessage({...message,site:siteFor(scene)}));
+  if(arc && focus.alpha) {
+    scene.arc={...arc,alpha:focus.alpha};
+    scene.captions=[];
+    if(hint && !focus.leaving) scene.arc.hint=hint;
+    else if(!$('tip').hidden) scene.captions.push($('tip').getBoundingClientRect());
+    if(!arrival.hidden) scene.captions.push(arrival.firstElementChild.getBoundingClientRect());
+  }
+  if(hint) hint.box=null;
+  const count=draw.frame(scene,sats);tooltip(true);
   $('status').textContent=!view.satellites?'Satellites hidden':orbitRequest && !records.length?'Loading orbits…':orbitError && !snapshot?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
     `${orbitError?'Refresh failed. Using previous data. ':''}CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
@@ -1058,7 +1091,7 @@ canvas.onpointerup=e=>{
   else action();
 };
 canvas.onlostpointercapture=endPointer;
-canvas.onpointerleave=e=>{if(e.pointerType==='mouse'){pointer=null;tooltip();}};
+canvas.onpointerleave=e=>{if(e.pointerType!=='touch'){pointer=null;tooltip();}};
 const bearing=$('bearing');
 function adjustCamera(values) {
   stopMotion();
@@ -1130,6 +1163,10 @@ function satelliteFrame(scene,date) {
   return snapshot;
 }
 function receive({data:{type,key,result,error,camera}}) {
+  if(type==='trajectory') {
+    if(pathCache.receive(key,result) && result) pending=true;
+    return;
+  }
   if(type==='pass') {
     passPending=false;$('pass').disabled=false;
     if(key!==siteKey() || !$('setup').hidden || $('orbits').hidden || $('panel').hidden) {
@@ -1256,7 +1293,7 @@ function animate(now) {
       heading();paint();
     }
     last=now;
-  } else if(pending) {
+  } else if(pending || trajectory.ready(now)) {
     pending=false;if(!tracking) current=framing(view,innerWidth,innerHeight);heading();
     last=now;paint();
   } else if(rate && now-last>=interval) {last=now;paint();}

@@ -4,7 +4,15 @@ import {positions,lifetime} from './satellites.js';
 import {camera} from './projection.js';
 import {obstruction} from './search.js';
 
+import {sampleArc} from './trajectory.js';
+
 let records=[];
+function trajectory({id,time,site}) {
+  const record=records.find(r=>r.id===id);
+  if(!record) return null;
+  const view={...site,trails:false,tails:false,litOnly:false};
+  return sampleArc(time,1000,date=>positions([record],view,date,true)[0]?.at);
+}
 function frame({time,site}) {
   const valid=records.filter(r=>Math.abs(time-r.epoch)<lifetime);
   const sats=positions(valid,{...site,trails:false},new Date(time));
@@ -39,7 +47,7 @@ self.onmessage=({data})=>{
   const {type,key}=data;
   try {
     if(type==='catalog') {records=data.records;return;}
-    const result=type==='pass'?pass(data):frame(data);
+    const result=type==='trajectory'?trajectory(data):type==='pass'?pass(data):frame(data);
     self.postMessage({type,key,result,camera:data.camera});
   } catch {self.postMessage({type,key,error:true});}
 };

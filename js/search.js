@@ -62,21 +62,26 @@ export function nearestRoad(surfaces,rows,view) {
   return samples.find(p=>!blocked(p.az,-view.eye/p.distance,p.distance,rows,view));
 }
 
-// Sample one target, not the full catalog. Short gaps between buildings can be missed.
-export function nextClear(A,item,date,rows,view) {
+export function directionAt(A,item,view) {
   const observer=new A.Observer(view.lat,view.lng,0);
-  for(let minute=5;minute<=1440;minute+=5) {
-    const time=new Date(+date+minute*60000);
-    let at;
+  return time=>{
     if(item.body) {
       const eq=A.Equator(item.body,time,observer,true,true);
       const h=A.Horizon(time,observer,eq.ra,eq.dec,null);
-      at=[h.azimuth,h.altitude];
-    } else {
-      const [x,y,z]=item.v;
-      const v=A.RotateVector(A.Rotation_EQJ_HOR(time,observer),new A.Vector(x,y,z,A.MakeTime(time)));
-      at=[(360+Math.atan2(-v.y,v.x)/rad)%360,Math.atan2(v.z,Math.hypot(v.x,v.y))/rad];
+      return [h.azimuth,h.altitude];
     }
+    const [x,y,z]=item.v;
+    const v=A.RotateVector(A.Rotation_EQJ_HOR(time,observer),new A.Vector(x,y,z,A.MakeTime(time)));
+    return [(360+Math.atan2(-v.y,v.x)/rad)%360,Math.atan2(v.z,Math.hypot(v.x,v.y))/rad];
+  };
+}
+
+// Sample one target, not the full catalog. Short gaps between buildings can be missed.
+export function nextClear(A,item,date,rows,view) {
+  const direction=directionAt(A,item,view);
+  for(let minute=5;minute<=1440;minute+=5) {
+    const time=new Date(+date+minute*60000);
+    const at=direction(time);
     if(!obstruction(at,rows,view)) return time;
   }
   return null;

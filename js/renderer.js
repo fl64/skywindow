@@ -2,6 +2,7 @@ import {camera,clamp,rad} from './projection.js';
 import {skyline,heightSource,outline} from './horizon.js';
 import {atmosphere,visibility,skyPixels,css} from './atmosphere.js';
 import {groundLayer} from './ground.js';
+import {drawArc} from './trajectory.js';
 const tau=2*Math.PI;
 // Smooth, independent noise bands represent visual scintillation, not measured seeing.
 function noise(seed,t) {
@@ -262,13 +263,13 @@ export function renderer(canvas) {
       drawn.add(cell);visible.push({...p,x,y});
       const focus=(view.tracked ?? view.hoverOrbit)===p.id;
       const detailed=view.allDetails || focus;
-      if(detailed && view.trails && p.trail.length) {
+      if(view.arc?.id!==p.id && detailed && view.trails && p.trail.length) {
         ctx.save();ctx.setLineDash([3,5]);path(ctx,p.trail,'#78efda99');ctx.restore();
       }
       ctx.globalAlpha=(.35+.65*p.brightness)*(detailed?1:.7);
       const target=view.tracked===p.id && view.info && view.satInfo;
       const tint=p.shadow?'#9eb5cf':'#70fadb';
-      if(view.tails && p.past) tail(x,y,p.past,tint);
+      if(view.arc?.id!==p.id && view.tails && p.past) tail(x,y,p.past,tint);
       if(detailed && p.brightness>.45) glow(ctx,x,y,12,tint+'80');
       dot(ctx,x,y,1.1+(detailed?1.6:1)*p.brightness,tint);
       ctx.globalAlpha=1;
@@ -276,14 +277,24 @@ export function renderer(canvas) {
         ctx.save();ctx.setLineDash([]);ctx.lineWidth=1.5;ctx.strokeStyle='#a5ffeb';
         ctx.shadowColor='#081528';ctx.shadowBlur=4;
         ctx.beginPath();ctx.arc(x,y,13,0,tau);ctx.stroke();
-        if(view.satNames) {ctx.fillStyle='#edfffb';ctx.fillText(p.name,x+18,y+4);}
+        if(view.satNames) {
+          if(view.arc) labels.push([x+18,x+18+ctx.measureText(p.name).width,y+4]);
+          ctx.fillStyle='#edfffb';ctx.fillText(p.name,x+18,y+4);
+        }
         ctx.restore();
       } else if(view.allDetails && view.science && view.info && view.satInfo && !labelRows.has(Math.floor(y/18))) {
         labelRows.add(Math.floor(y/18));
         const text=[view.satNames && p.name,view.satRange && `${Math.round(p.distance)} km`,
           view.satLight && (p.shadow?'Shadow':'Sunlit')].filter(Boolean).join(' · ');
+        if(view.arc) labels.push([x+8,x+8+ctx.measureText(text).width,y-7]);
         ctx.fillStyle=light.day>.56?'#112e45':tint;ctx.fillText(text,x+8,y-7);
       }
+    }
+    if(view.arc) {
+      for(const {left,right,top,bottom} of view.captions || []) {
+        for(let y=top;y<=bottom+10;y+=12) labels.push([left,right,y]);
+      }
+      drawArc(ctx,view.arc,project,w,Math.min(h,horizon),covered,labels,light.day>.56 && !light.celestial);
     }
     ctx.restore();
     if(profile) {
