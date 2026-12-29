@@ -77,9 +77,11 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
 #panelName{font-size:15px;margin-right:auto}
 #quickLayers label{padding:0 6px;min-height:50px}
 #quickLayers label:first-child{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
-#quick small{margin:6px;color:var(--dim)}#quick #quickStatus{color:var(--mint);height:3em;overflow:auto}
-#allSettings,#menu #backQuick{color:var(--mint);background:var(--surface);width:100%;margin-top:12px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
-#allSettings span{font-size:22px}#menu #backQuick:after{display:none}
+#quick small{margin:6px;color:var(--dim)}
+#quickStatus{color:var(--mint);margin:0;max-height:var(--control);line-height:1.35;overflow:auto}
+#backQuick{color:var(--mint);padding-inline:6px}
+#allSettings{color:var(--mint);background:var(--surface);width:100%;margin-top:12px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+#allSettings span{font-size:22px}
 #menu>button>span{min-width:0}#menu>button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #panel label:has(:disabled),#panel [inert]{opacity:.48;cursor:default}
 #panel [inert] label:has(:disabled),#panel [inert] [inert]{opacity:1}

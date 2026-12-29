@@ -314,14 +314,21 @@ export function renderer(canvas) {
     }
     ctx.restore();
   }
-  function nearest(x,y) {
+  function nearest(x,y,precise) {
     if(covered(x,y)) return;
-    let target,dist=16;
-    for(const p of visible || []) {
-      const d=Math.hypot(x-p.x,y-p.y);
-      if (d<=dist) {target=p;dist=d;}
-    }
-    return target;
+    return pickObject(visible,x,y,precise);
   }
   return {background,frame,nearest,buildingAt:covered,visibleBuildings:()=>profile?.labels.map(l=>l.row) || []};
+}
+
+export function pickObject(objects,x,y,precise) {
+  let target,best=16*16;
+  for(const p of objects || []) {
+    const distance=(x-p.x)**2+(y-p.y)**2;
+    if(distance>best) continue;
+    const radius=p.body==='Sun'?10:p.body==='Moon'?9:3;
+    if(precise && distance>radius*radius) continue;
+    target=p;best=distance;
+  }
+  return target;
 }

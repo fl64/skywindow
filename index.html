@@ -18,16 +18,17 @@
   <div id="tip" hidden></div>
   <aside id="panel" aria-labelledby="panelName" hidden>
     <div class="row title">
-      <b id="panelName">Settings</b><button id="close" aria-label="Close">×</button>
+      <b id="panelName">Settings</b>
+      <small id="quickStatus" role="status"></small>
+      <button id="backQuick" hidden>‹ Quick settings</button>
+      <button id="close" aria-label="Close">×</button>
     </div>
     <div id="quick">
       <div id="quickLayers"></div>
-      <small id="quickStatus" role="status"></small>
       <small>Missing maps use Overpass with coordinates rounded to 0.001°.</small>
       <button id="allSettings">All settings <span aria-hidden="true">›</span></button>
     </div>
     <div id="menu" hidden>
-      <button id="backQuick">‹ Quick settings</button>
       <button id="toggle-site" aria-controls="site" aria-expanded="false" data-page="site"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg><span>Observer<small id="siteSummary"></small></span></button>
       <section id="site" aria-labelledby="toggle-site" hidden>
       <button id="setPlace">Choose location and direction</button>

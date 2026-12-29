@@ -248,7 +248,10 @@ function persist() {
 }
 function wake() {
   clearTimeout(idle);document.body.classList.remove('idle');
-  if(view.mode!=='science' && $('panel').hidden) idle=setTimeout(()=>document.body.classList.add('idle'),3500);
+  if(view.mode!=='science' && $('panel').hidden) idle=setTimeout(()=>{
+    document.body.classList.add('idle');
+    pointer=null;tooltip();
+  },3500);
 }
 function houseName(row) {return row.address || row.name || 'No address available';}
 function info(row) {
@@ -403,7 +406,7 @@ $('dismiss').onclick=()=>$('detail').close();
 let hoverOrbit;
 function tooltip() {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
-  const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
+  const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer,view.mode==='explore');
   tip.hidden=view.mode==='ambient' || !item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
   if(!$('detail').open) {
     const next=tip.hidden?null:item.figure;
@@ -531,6 +534,7 @@ function settingsPage(quick) {
   for(const {label,slot} of shortcuts) {
     if(quick) $('quickLayers').append(label);else slot.after(label);
   }
+  $('backQuick').hidden=quick;$('quickStatus').hidden=!quick;
   $('quick').hidden=!quick;$('menu').hidden=quick;
   $('panel').scrollTop=0;
   (quick?$('skyMode'):$('backQuick')).focus({preventScroll:true});
@@ -555,7 +559,7 @@ for(const entry of pages) entry.onclick=()=>expand(activePage===entry?null:entry
 $('layers').onclick=$('close').onclick=()=>{
   $('panel').hidden=!$('panel').hidden;
   $('layers').setAttribute('aria-expanded',!$('panel').hidden);
-  if(!$('panel').hidden) {summary();settingsPage(true);} else $('layers').focus({preventScroll:true});
+  if(!$('panel').hidden) {pointer=null;tooltip();summary();settingsPage(true);} else $('layers').focus({preventScroll:true});
   wake();
 };
 $('setPlace').onclick=()=>{$('close').click();map();};
@@ -579,12 +583,14 @@ $('fullscreen').onclick=async()=>{
 };
 const canvas=$('sky');
 canvas.onpointerdown=e=>{
+  if(!$('panel').hidden) {$('close').click();return;}
   if(document.body.classList.contains('idle') && e.pointerType==='touch') {wake();return;}
   stopMotion();
   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,az:view.az,alt:current.alt};
-  pointer=[drag.x,drag.y];tooltip();wake();
+  pointer=e.pointerType==='touch'?null:[drag.x,drag.y];tooltip();wake();
 };
 canvas.onpointermove=e=>{
+  if(!drag && (!$('panel').hidden || e.pointerType==='touch')) return;
   if(!drag) {pointer=[e.clientX,e.clientY];tooltip();return;}
   const d=current.fov/innerWidth;
   view.az=wrap(drag.az+(drag.x-e.clientX)*d);
@@ -598,7 +604,7 @@ canvas.onpointerup=e=>{
   if(!drag || Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>4) return;
   const row=draw.buildingAt(e.clientX,e.clientY);
   if(!row && view.info && view.mode!=='ambient') {
-    const item=draw.nearest(e.clientX,e.clientY);
+    const item=draw.nearest(e.clientX,e.clientY,view.mode==='explore' && e.pointerType!=='touch');
     if(item && (item.trail?view.satInfo:view.skyInfo)) inspectObject(item);
   }
   if(row && view.mode!=='ambient' && view.info && view.cityInfo) select(row);

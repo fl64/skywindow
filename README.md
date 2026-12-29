@@ -29,11 +29,11 @@ The interface uses English. Settings group the controls by observer, zoom, sky, 
 Move Zoom toward Wider to see more of the sky or toward Closer to enlarge objects. The map shows the same zoom control. Science shows the direction, tilt and horizontal angle.
 Home restores the original direction, tilt and zoom. It does not change the time or the layers.
 
-Settings opens the sky style and the switches for buildings, roads, stars and satellites. Select All settings for the full menu. Unavailable options stay in place and keep their values. Select a heading to expand its section. Select another heading to collapse the first section.
+Settings opens the sky style and the switches for buildings, roads, stars and satellites. Select All settings for the full menu. Quick settings stays in the header. Click or tap the sky to close settings without selecting an object. Unavailable options stay in place and keep their values. Select a heading to expand its section. Select another heading to collapse the first section.
 Use the information button to hide labels and hover cards. Each layer has its own information switch. These switches retain your field selections.
 
 - Ambient hides technical overlays. Move the pointer or tap the screen to show the controls.
-- Explore shows a short description when you point to an object. Select the object to open a card.
+- Explore shows a short description when you point directly at an object. The description disappears with the idle controls. Select the object to open a card.
 - Science adds labels. Select the fields in Sky, Satellites or City.
 
 Press `/` or select Search. Enter a name or a Hipparcos identifier. Results describe the sky at the time above the list. Objects outside the view can be above the horizon. Center turns the camera once. Track follows the object. Drag, zoom or select Home to stop tracking.
