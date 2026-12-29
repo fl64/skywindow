@@ -6,7 +6,7 @@ const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,sk
   ground:true,roads:true,paths:true,parking:true,water:true,green:true,yards:true,streetLights:false,
   windows:false,buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
   windowMode:true, ceiling:35, floor:1, city:false, grid:false,
-  lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, mode:'explore',
+  lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, mode:'explore', cleanSky:false,
   lines:'hover', planets:true, satellites:true, trails:false, allDetails:false, tails:true, litOnly:false, limit:6};
 const key = 'skywindow.v1';
 export function viewpoint({az,alt,autoAlt,windowMode,ceiling,fov}) {
@@ -27,7 +27,8 @@ export function load() {
     if([0,1e6,1e7,1e8,1e9,1e10].includes(saved.holeMinimum)) view.holeMinimum=saved.holeMinimum;
     if(['off','hover','always'].includes(saved.lines)) view.lines=saved.lines;
     else if(typeof saved.lines==='boolean') view.lines=saved.lines?'always':'off';
-    if(['ambient','explore','science'].includes(saved.mode)) view.mode=saved.mode;
+    if(saved.mode==='ambient') view.cleanSky=true;
+    else if(['explore','science'].includes(saved.mode)) view.mode=saved.mode;
     else if(saved.science) view.mode='science';
     if(['celestial','night'].includes(saved.skyMode) || (saved.skyVersion===2 && saved.skyMode==='natural')) view.skyMode=saved.skyMode;
     if(Number.isFinite(saved.limit)) {
@@ -52,6 +53,6 @@ export function save(view) {
 }
 
 export function presentation(view) {
-  if(view.mode==='ambient') return {...view,science:false,galaxies:false,blackHoles:false,tails:false,info:false,grid:false,own:false,lines:'off',trails:false};
+  if(view.cleanSky) return {...view,science:false,allDetails:false,galaxies:false,blackHoles:false,tails:false,info:false,grid:false,own:false,lines:'off',trails:false};
   return {...view,science:view.mode==='science'};
 }

@@ -108,8 +108,9 @@ export function renderer(canvas) {
       for(let az=0;az<360;az+=15) path(b,Array.from({length:46},(_,i)=>[az,i*2]),'#a4d6ff1a');
     }
     if(view.lines!=='off') for(const [name,paths] of sky.lines) {
-      const focus=name===view.focus;
+      const focus=view.highlights?view.highlights.get(name)?.alpha || 0:Number(name===view.focus);
       if(!focus && view.lines==='hover') continue;
+      b.globalAlpha=focus || 1;
       const pts=[];
       for(const line of paths) {
         path(b,line,focus?'#aaf5efcf':view.science?'#8ebbe269':'#8ebbe232');
@@ -118,11 +119,12 @@ export function renderer(canvas) {
           if(p && p[0]>0 && p[0]<w && p[1]>0 && p[1]<Math.min(h,horizon)) pts.push(p);
         }
       }
-      if((focus || view.science) && view.info && view.skyInfo && view.constellationNames && pts.length>=3) {
+      if((view.science || focus && view.lines==='hover') && view.info && view.skyInfo && view.constellationNames && pts.length>=3) {
         const mean=i=>pts.reduce((a,p)=>a+p[i],0)/pts.length;
         label(name.toUpperCase(),mean(0)-name.length*3,mean(1)+22,'#95b8dbb0');
       }
     }
+    b.globalAlpha=1;
     sky.faint(view,w,h,(star,x,y)=>{
       if(covered(x,y)) return;
       const at=sky.horizontal(star.v);
@@ -136,13 +138,15 @@ export function renderer(canvas) {
       objects.push(p);
     });
     b.globalAlpha=1;
+    const strength=view.focusStrength ?? Number(!!view.focus);
     for(const p of sky.points) {
       if(p.at[1]<0 || (p.body?!view.planets:!view.showStars || !view.fullCatalog && p.mag>view.limit)) continue;
       const pos=project(...p.at);
       if(!pos) continue;
       const [x,y]=pos;
       if(x<0||y<0||x>w||y>h) continue;
-      const opacity=visibility(light,p)*(view.focus && p.seed && p.figure!==view.focus ? .6 : 1);
+      const own=strength && (view.highlights?view.highlights.get(p.figure)?.alpha || 0:Number(p.figure===view.focus));
+      const opacity=visibility(light,p)*(p.seed?1-.18*Math.max(0,strength-own):1);
       if(opacity<.01) continue;
       b.globalAlpha=opacity;
       const seed=Number.isFinite(p.seed)?p.seed:0;
@@ -316,7 +320,7 @@ export function renderer(canvas) {
         c.fillRect(0,0,w,h);c.restore();profile.tint=key;
       }
       ctx.drawImage(city,0,0,w,h);
-      if(view.info && view.cityInfo) drawAddresses(view);
+      if(view.science && view.info && view.cityInfo) drawAddresses(view);
     }
     if(view.own && home.length) {
       ctx.save();ctx.strokeStyle='#a1f4dd55';ctx.lineWidth=1;

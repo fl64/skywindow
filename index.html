@@ -14,77 +14,98 @@
   <header class="chrome">
     <b>✧　SKYWINDOW</b><span id="heading"></span>
   </header>
+  <div id="arrival" role="status" hidden><span></span></div>
   <div id="halo" hidden></div>
   <div id="tip" hidden></div>
   <aside id="panel" aria-label="Settings" hidden>
     <div class="row title">
-      <button id="allSettings" aria-controls="menu">All settings <span aria-hidden="true">›</span></button>
-      <button id="backQuick" aria-controls="quick" hidden>‹ Quick settings</button>
-      <small id="quickStatus" role="status"></small>
+      <button id="back" hidden>‹ Settings</button>
+      <b id="panelTitle" tabindex="-1">Settings</b>
+      <button id="cleanSky" aria-pressed="false" title="Temporarily hide overlays">Clean sky</button>
       <button id="close" aria-label="Close">×</button>
     </div>
-    <div id="quick">
-      <div data-layer="skyMode"></div>
-      <div role="group" aria-labelledby="skyHeading">
-        <b id="skyHeading">Sky</b>
-        <div data-layer="showStars">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg>
-          <button aria-label="Star settings" aria-controls="starOptions">›</button>
-        </div>
-        <div data-layer="planets">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)"/></svg>
-        </div>
-        <div data-layer="galaxies">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="1.5"/></svg>
-        </div>
-        <div data-layer="blackHoles">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>
-          <button aria-label="Black hole settings" aria-controls="holeOptions">›</button>
-        </div>
-        <small id="markerHint"></small>
-        <div data-layer="satellites">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 12 5-5 5 5-5 5zM10 9 5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg>
-          <button aria-label="Satellite settings" aria-controls="orbits">›</button>
-        </div>
-      </div>
-      <div role="group" aria-labelledby="cityHeading">
-        <b id="cityHeading">Surroundings</b>
-        <small>Missing maps use Overpass with coordinates rounded to 0.001°.</small>
-        <div data-layer="city">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21V4h10v17m0-12h6v12M2 21h20M8 8h2m-2 4h2m-2 4h2"/></svg>
-          <button aria-label="Building settings" aria-controls="buildingOptions">›</button>
-        </div>
-        <div data-layer="roads">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3 3 21M16 3l5 18M12 4v3m0 4v3m0 4v3"/></svg>
-          <button aria-label="Road settings" aria-controls="roads">›</button>
-        </div>
-      </div>
+    <section id="layerList" aria-labelledby="panelTitle" hidden>
+      <small id="restoreHint" hidden>Showing lines, markers or the grid restores overlays.</small>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-6-2 6-2zM19 2v5m-2.5-2.5h5"/></svg><span>Stars</span><input type="checkbox" data-layer="showStars"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)"/></svg><span>Sun, Moon and planets</span><input type="checkbox" data-layer="planets"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 15 4-9 7 6 4-7M5 15l11 4v-7"/><circle cx="5" cy="15" r="1.7" fill="#132336"/><circle cx="9" cy="6" r="1.7" fill="#132336"/><circle cx="16" cy="12" r="1.7" fill="#132336"/><circle cx="20" cy="5" r="1.7" fill="#132336"/><circle cx="16" cy="19" r="1.7" fill="#132336"/></svg><span>Constellations<small id="lineState">On hover</small></span><input type="checkbox" data-layer="lines"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 19C9 6 15 14 21 3M5 22C12 10 17 18 22 7M4 8h.1M7 5h.1M17 20h.1M13 3h.1"/></svg><span>Milky Way</span><input type="checkbox" data-layer="milkyWay"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="5.5" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="5" ry="2" transform="rotate(-35 12 12)"/></svg><span>Galaxies</span><input type="checkbox" data-layer="galaxies"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M3 14a9.2 9.2 0 0 1 17-6M21 10a9.2 9.2 0 0 1-17 6"/></svg><span>Black holes</span><input type="checkbox" data-layer="blackHoles"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 11 5-5 5 5-5 5zM10 9 5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites</span><input type="checkbox" data-layer="satellites"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5h14M5 17.5h14"/></svg><span>Coordinate grid</span><input type="checkbox" data-layer="grid"></label>
+    </section>
+    <div id="menu">
+      <button id="toggle-stars" aria-controls="stars" data-topic="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky objects<small>Stars, planets, galaxies, black holes</small></span></button>
+      <button id="toggle-visual" aria-controls="visual" data-topic="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Appearance<small>Daylight, Milky Way, haze and glow</small></span></button>
+      <button id="toggle-information" aria-controls="information" data-topic="information"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v1"/></svg><span>Information<small>Hints and labels</small></span></button>
+      <button id="toggle-orbits" aria-controls="orbits" data-topic="orbits"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 11l5-5 5 5-5 5zM10 9L5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites<small>Visibility, paths and next pass</small></span></button>
+      <button id="toggle-town" aria-controls="town" data-topic="town"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 3v1"/></svg><span>Surroundings<small>Buildings, roads and ground map</small></span></button>
+      <button id="toggle-site" aria-controls="site" data-topic="site"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg><span>Location &amp; view<small>Direction, floor and zoom</small></span></button>
     </div>
-    <div id="menu" hidden>
-      <button id="toggle-site" aria-controls="site" aria-expanded="false" data-page="site"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg><span>Observer<small id="siteSummary"></small></span></button>
+    <section id="information" aria-labelledby="toggle-information" hidden>
+      <label>Hints and labels<input type="checkbox" id="info"></label>
+      <small>Click or tap an object to open its card even with hints off.</small>
+    <div id="infoGroups">
+    <label>Sky hints and labels<input type="checkbox" id="skyInfo"></label>
+    <details id="skyFields"><summary>Sky labels</summary>
+    <div><small>Labels in Science mode</small>
+      <label>Star names<input type="checkbox" id="starNames"></label>
+      <label>Magnitude<input id="showMagnitude" type="checkbox"></label>
+      <label>Solar system names<input type="checkbox" id="bodyNames"></label>
+      <label>Constellation names<input type="checkbox" id="constellationNames"></label></div>
+    </details>
+    <details><summary>Satellites</summary>
+    <label>Satellite hints and labels<input type="checkbox" id="satInfo"></label>
+    <div id="satFields"><small>Labels in Science mode</small>
+      <label>Name<input type="checkbox" id="satNames"></label>
+      <label>Distance<input type="checkbox" id="satRange"></label>
+      <label>Illumination<input type="checkbox" id="satLight"></label></div>
+    </details>
+    <details><summary>Buildings</summary>
+    <label>Building hints and labels<input type="checkbox" id="cityInfo"></label><div id="cityFields">
+    <label>Street and house number<input type="checkbox" id="addresses"></label>
+    <label>Distances<input type="checkbox" id="distances"></label>
+    <label>Floor count<input type="checkbox" id="levels"></label>
+    <label>Height<input type="checkbox" id="buildingHeight"></label>
+    <label>Height sources<input type="checkbox" id="diagnostic"></label></div>
+    </details>
+    </div>
+    </section>
       <section id="site" aria-labelledby="toggle-site" hidden>
+      <div id="viewPreview">
+        <div id="bearing" role="slider" tabindex="0" aria-label="Bearing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="bearingHelp">
+        <svg viewBox="-54 -54 108 108" aria-hidden="true">
+          <circle r="42"/>
+          <path d="M-42 0H42M0 -42V42"/>
+          <text y="-45" text-anchor="middle">N</text>
+          <g id="viewBearing"><path id="viewSector"/><path d="M0 0V-42"/><circle r="2"/></g>
+        </svg>
+        <small id="viewDirection"></small>
+        </div>
+        <div id="viewSliders">
+          <label>Tilt <output id="tiltValue" for="tilt"></output><input type="range" id="tilt" min="-85" max="89.99" step="0.01" aria-label="Tilt"></label>
+          <label>Zoom <output id="viewAngle" for="zoom"></output><input type="range" id="zoom" min="0" max="100" step="0.1" aria-label="Zoom"></label>
+        </div>
+      </div>
+      <small id="bearingHelp">Drag the compass to turn. Zoom changes the viewing angle.</small>
+      <div class="row" id="homeActions">
+        <button id="saveView">Save this view as Home</button>
+        <button id="restoreView">Return home</button>
+      </div>
+      <small id="homeStatus" role="status"></small>
       <button id="setPlace">Choose location and direction</button>
     <label>Floor <output id="eye"></output><input type="number" id="floor" required min="1" max="150" step="1"></label>
     <details><summary>Exact eye height</summary>
     <label>Eye height, m<input type="number" id="eyeHeight" min="0.5" max="500" step="0.1" placeholder="Auto"></label>
     <small>Clear the height or change the floor to use the estimate.</small>
     </details>
-    </section>
-      <button id="toggle-lens" aria-controls="lens" aria-expanded="false" data-page="lens"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12h8m-4-4v8"/></svg><span>Zoom<small id="lensSummary"></small></span></button>
-      <section id="lens" aria-labelledby="toggle-lens" hidden>
-      <label class="zoom">Wider<input type="range" id="zoom" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
-      <small>Scroll to zoom at the pointer. Scroll sideways or use Shift + scroll to turn. Drag up or down to change the view.</small>
-      <button id="restoreView">Return home</button>
       </section>
-      <button id="toggle-stars" aria-controls="stars" aria-expanded="false" data-page="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky<small id="starsSummary"></small></span></button>
       <section id="stars" aria-labelledby="toggle-stars" hidden>
       <label>Stars<input id="showStars" type="checkbox"></label>
-      <details id="starOptions"><summary>Star catalog &amp; brightness</summary><label>Full catalog<input type="checkbox" id="fullCatalog"></label>
-    <label id="cutoff">Magnitude limit <output id="magnitude"></output><input type="range" id="limit" min="1" step="0.5"></label>
-      <small>Turn off Full catalog to set a magnitude limit.</small>
-      <label>Adaptive selection<input id="adaptiveSelection" type="checkbox" aria-describedby="selectionHint"></label>
-      <small id="selectionHint">Point directly at any visible star. Zoom in to make faint stars easier to select, or turn this off to give all stars the same target size. This does not change the star field or touch targets.</small>
-      <small id="catalogSize"></small></details>
+    <label>Sun, Moon and planets<input type="checkbox" id="planets"></label>
+    <label>Constellation lines<select id="lines"><option value="off">Off</option><option value="hover">On hover</option><option value="always">Always</option></select></label>
+    <small class="cleanHint" id="cleanHint" hidden>Clean sky hides markers, lines and the grid. Return to Settings and select Restore overlays.</small>
     <label>Galaxies<input id="galaxies" type="checkbox"></label>
     <label>Black holes<input id="blackHoles" type="checkbox"></label>
     <details id="holeOptions"><summary>Black hole markers</summary>
@@ -98,57 +119,52 @@
       </select></label>
       <small>Ring size represents mass, not apparent size. Dashed rings mark candidates. A minimum excludes unknown masses. M☉ means solar masses.</small>
     </details>
-    <small id="ambientHint" hidden>Ambient hides galaxy and black hole markers. Select Explore or Science to see them.</small>
     <small>Blue ellipses show galaxies. Copper rings mark black hole systems. Zoom in for more objects.</small>
+    <label>Coordinate grid<input type="checkbox" id="grid"></label>
+      <details id="starOptions"><summary>Star catalog &amp; brightness</summary><label>Full catalog<input type="checkbox" id="fullCatalog"></label>
+    <label id="cutoff">Magnitude limit <output id="magnitude"></output><input type="range" id="limit" min="1" step="0.5"></label>
+      <small>Turn off Full catalog to set a magnitude limit.</small>
+      <label>Adaptive selection<input id="adaptiveSelection" type="checkbox" aria-describedby="selectionHint"></label>
+      <small id="selectionHint">Point directly at any visible star. Zoom in to make faint stars easier to select, or turn this off to give all stars the same target size. This does not change the star field or touch targets.</small>
+      <small id="catalogSize"></small></details>
     <details><summary>Local catalogs</summary>
       <small id="starStatus"></small>
       <small id="galaxyStatus"></small>
       <small id="blackHoleStatus"></small>
     </details>
-    <label>Coordinate grid<input type="checkbox" id="grid"></label>
-    <label>Constellation lines<select id="lines"><option value="off">Off</option><option value="hover">On hover</option><option value="always">Always</option></select></label>
-    <label>Sun, Moon and planets<input type="checkbox" id="planets"></label>
-    <label>Sky information<input type="checkbox" id="skyInfo"></label>
-    <details id="skyFields"><summary>Sky labels</summary>
-    <div><small>Labels in Science mode</small>
-      <label>Star names<input type="checkbox" id="starNames"></label>
-      <label>Magnitude<input id="showMagnitude" type="checkbox"></label>
-      <label>Solar system names<input type="checkbox" id="bodyNames"></label>
-      <label>Constellation names<input type="checkbox" id="constellationNames"></label></div>
-    </details>
     </section>
-      <button id="toggle-orbits" aria-controls="orbits" aria-expanded="false" data-page="orbits"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 11l5-5 5 5-5 5zM10 9L5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites<small id="orbitsSummary"></small></span></button>
       <section id="orbits" aria-labelledby="toggle-orbits" hidden>
     <label>Satellites<input type="checkbox" id="satellites"></label>
+    <small class="cleanHint" hidden>Clean sky hides paths and tails. Return to Settings and select Restore overlays.</small>
       <div id="satOptions">
     <button id="pass">Show next pass</button>
     <small id="passResult" role="status">Find a clear direction, change the clock and follow the satellite. LIVE returns to now.</small>
     <label>Sunlit objects only<input type="checkbox" id="litOnly"></label>
     <label>Short motion tails<input type="checkbox" id="tails"></label>
-    <details><summary>Paths &amp; labels</summary>
+    <details><summary>Paths and motion</summary>
     <label>Details for all satellites<input type="checkbox" id="allDetails"></label>
     <small>Otherwise, point to a satellite or track it to see its details and selected path.</small>
     <label>Next two minutes<input type="checkbox" id="trails"></label>
-    <label>Satellite information<input type="checkbox" id="satInfo"></label>
-    <div id="satFields"><small>Labels in Science mode</small>
-      <label>Name<input type="checkbox" id="satNames"></label>
-      <label>Distance<input type="checkbox" id="satRange"></label>
-      <label>Illumination<input type="checkbox" id="satLight"></label></div>
     </details>
     </div>
     <small id="status"></small>
     <small>Satellite brightness is an estimate. Select an object for details.</small>
       </section>
-      <button id="toggle-town" aria-controls="town" aria-expanded="false" data-page="town"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 3v1"/></svg><span>City<small id="townSummary"></small></span></button>
       <section id="town" aria-labelledby="toggle-town" hidden>
+    <small class="cleanHint" hidden>Clean sky hides your building outline. Return to Settings and select Restore overlays.</small>
+    <small>Map requests send coordinates rounded to 0.001° to Overpass.</small>
     <label>Buildings<input type="checkbox" id="city"></label>
+    <label>Streets and land cover<input type="checkbox" id="ground"></label>
+    <small id="mapStatus" role="status"></small>
+    <small id="area" role="status"></small>
+    <small id="groundStatus" role="status"></small>
+    <details><summary>Roads and map data</summary>
+    <label>Roads<input type="checkbox" id="roads"></label>
     <button id="showRoad">Load and show roads</button>
     <div class="row"><button id="fetchGround">Load ground map</button><button id="lookDown">Look down</button></div>
     <small id="roadStatus" role="status"></small>
-    <small id="groundStatus" role="status"></small>
-    <small>Map requests send coordinates rounded to 0.001° to Overpass.</small>
-    <label>Ground details<input type="checkbox" id="ground"></label>
-    <label>Roads<input type="checkbox" id="roads"></label>
+    <button id="fetchCity">Load buildings</button>
+    </details>
     <details id="groundOptions"><summary>Other ground layers</summary>
       <label>Footpaths and sidewalks<input type="checkbox" id="paths"></label>
       <label>Residential areas and yards<input type="checkbox" id="yards"></label>
@@ -158,29 +174,21 @@
       <label>Decorative street lights<input type="checkbox" id="streetLights"></label>
       <small>Light positions are simulated. Road widths can be estimates.</small>
     </details>
-    <details id="buildingOptions"><summary>Building labels &amp; lights</summary>
+    <details id="buildingOptions"><summary>Building outline and lights</summary>
     <label>My building outline<input type="checkbox" id="own"></label>
-    <small id="ownStatus" hidden></small>
+    <small id="ownStatus"></small>
       <div id="annotations"><label>Decorative window lights<input id="windows" type="checkbox"></label>
-    <small>Simulated lights, not actual windows or occupancy.</small><hr><label>Building information<input type="checkbox" id="cityInfo"></label><div id="cityFields">
-    <label>Street and house number<input type="checkbox" id="addresses"></label>
-    <label>Distances<input type="checkbox" id="distances"></label>
-    <label>Floor count<input type="checkbox" id="levels"></label>
-    <label>Height<input type="checkbox" id="buildingHeight"></label>
-    <label>Height sources<input type="checkbox" id="diagnostic"></label></div>
+    <small>Simulated lights, not actual windows or occupancy.</small>
       </div>
     </details>
 
-    <button id="fetchCity">Load buildings</button>
-    <small id="area" role="status"></small>
     <small>Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>. Some heights are estimates.</small>
     <details><summary>Inspect &amp; correct heights</summary>
     <button id="inspect">Inspect buildings on the map</button>
     <small>Select a building on the map or in the sky view to correct its height.</small>
     </details>
     </section>
-      <button id="toggle-hours" aria-controls="hours" aria-expanded="false" data-page="hours"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg><span>Time<small id="hoursSummary"></small></span></button>
-      <section id="hours" aria-labelledby="toggle-hours" hidden>
+      <section id="hours" aria-labelledby="panelTitle" hidden>
         <div class="timeGroup">
           <div class="row"><b id="when"></b><button id="liveTime" title="Return to the current date and time">Go live</button></div>
           <div class="dateFields"><input type="date" id="day" min="1000-01-01" max="2999-12-31" aria-label="Observation date" required><input type="time" id="hour" aria-label="Observation time" required></div>
@@ -209,7 +217,6 @@
           <div class="row" id="rangeLabels"><span>−12 h</span><span id="origin"></span><span>+12 h</span></div>
         </div>
       </section>
-      <button id="toggle-visual" aria-controls="visual" aria-expanded="false" data-page="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Visual effects<small id="visualSummary"></small></span></button>
       <section id="visual" aria-labelledby="toggle-visual" hidden>
     <label>Sky style<select id="skyMode"><option value="natural">Natural</option><option value="celestial">Celestial</option><option value="night">Deep Night</option></select></label>
     <small>Celestial keeps stars visible by day. Deep Night removes sunlight.</small>
@@ -231,7 +238,6 @@
       <label>Decorative hills<input type="checkbox" id="landscape"></label>
       <small>Hills appear only when no buildings are in view.</small>
       </section>
-    </div>
   </aside>
   <footer>
     <div id="nightPlayer" class="bar" hidden>
@@ -241,16 +247,18 @@
     <button id="stopTrack" hidden><span id="trackingName"></span><strong>Stop</strong></button>
     <nav class="bar chrome" aria-label="Observation controls">
       <div>
-        <button id="home" title="Restore the original direction, tilt and zoom">⌂ Home</button>
-        <button id="find" aria-label="Search the sky" title="Search (/)" disabled>Search</button>
-        <button id="now" title="Current time">LIVE</button>
-        <button id="clock" aria-controls="hours" title="Choose a date and time"><span id="clockTime"></span><span id="clockDate" hidden></span></button>
+        <button id="home" aria-label="Home" title="Return home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/></svg></button>
+        <button id="find" aria-label="Search the sky" title="Search (/)" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+      </div>
+      <div id="dockTime">
+        <button id="now" title="Return to the current time">LIVE</button>
+        <button id="clock" aria-controls="panel" aria-expanded="false" title="Choose a date and time"><span id="clockTime"></span><span id="clockDate" hidden></span></button>
       </div>
       <div>
-        <select id="mode" aria-label="Observation mode"><option value="ambient">Ambient</option><option value="explore">Explore</option><option value="science">Science</option></select>
-        <button id="info" aria-label="Show information" title="Show information">ⓘ</button>
-        <button id="layers" aria-controls="panel" aria-expanded="false">Settings</button>
-        <button id="fullscreen" aria-label="Full screen" title="Full screen">⛶</button>
+        <button id="skyLayers" aria-label="Layers" title="Show or hide sky layers" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
+        <button id="mode" aria-label="Science" title="Science labels and measurements" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.6 0h3.2M12 7v.5"/></svg></button>
+        <button id="layers" aria-label="Settings" title="Settings" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 2-.7 2.4-1.9.9L5 4.2 2.5 8.4l2 1.8v3.6l-2 1.8L5 19.8l2.4-1.1 1.9.9L10 22h4l.7-2.4 1.9-.9 2.4 1.1 2.5-4.2-2-1.8v-3.6l2-1.8L19 4.2l-2.4 1.1-1.9-.9L14 2z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
+        <button id="fullscreen" aria-label="Full screen" title="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
       </div>
     </nav>
   </footer>
@@ -267,9 +275,10 @@
       <button id="exitMap">Return to sky</button>
     </div>
     <div id="choose">
+    <p id="motto"><strong>The stars are still there.</strong>See the sky above your home, beyond the city lights.</p>
     <form id="placeSearch" role="search" data-endpoint="https://nominatim.openstreetmap.org/search">
       <div class="row"><input type="search" id="place" aria-label="Place, address or latitude, longitude" aria-describedby="placePrivacy" placeholder="Place, address or lat, lon" autocomplete="off" required maxlength="200"><button>Search</button></div>
-      <small id="placePrivacy">Text goes to <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noreferrer">Nominatim</a> on submit. Avoid private details. Coordinates stay local. © OpenStreetMap contributors</small>
+      <small id="placePrivacy">Text goes to <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noreferrer">Nominatim</a> on Search. Coordinates stay local.</small>
       <small id="placeStatus" role="status"></small>
       <div id="places"></div>
     </form>
@@ -277,26 +286,33 @@
     <label class="zoom">Wider<input type="range" id="width" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
     <button id="start" disabled>View sky　↗</button>
     <div class="row"><button id="reset">Start over</button><button id="cancel">Back</button></div>
-    <small>This browser stores your settings. OpenStreetMap receives map requests for this area.</small>
+    <details id="privacy">
+      <summary>Map data and privacy</summary>
+      <small>Avoid private details in searches. This browser saves your settings. OpenStreetMap receives map requests for this area. © OpenStreetMap contributors</small>
+    </details>
     </div>
     <p id="tileError" hidden>Some map tiles did not load. Check your connection.</p>
   </article>
 </section>
 <dialog id="search" aria-label="Search the sky">
-  <div class="row"><input type="search" id="query" aria-label="Search" placeholder="Name or catalog number" autofocus><button id="cancelSearch" aria-label="Close">×</button></div>
+  <div class="row"><input type="text" inputmode="search" id="query" autocomplete="off" aria-label="Search" placeholder="Name or catalog number" autofocus><button id="cancelSearch" aria-label="Close">×</button></div>
   <small id="searchTime"></small>
   <div id="results"></div>
 </dialog>
 <dialog id="detail" aria-labelledby="objectName">
+  <button id="backResults" hidden>‹ Search results</button>
   <div class="row"><b id="objectName"></b><button aria-label="Close" id="dismiss">×</button></div>
-  <p id="facts"></p><button id="jumpClear" hidden></button><div class="row"><button id="center">Center</button><button id="track">Track</button></div><button id="figure" hidden></button><div id="links"></div>
+  <p id="facts"></p>
+  <button id="reveal" hidden></button>
+  <button id="jumpClear" hidden></button><div class="row"><button id="center">Center</button><button id="track">Track</button></div><button id="figure" hidden></button><div id="links"></div>
   <small id="surveyNote">A survey shows the surrounding sky, not the stellar surface. Stellar data: HYG 4.1, David Nash, CC BY-SA 4.0.</small>
 </dialog>
-<dialog id="house">
+<dialog id="house" aria-labelledby="houseName">
   <form method="dialog">
     <div class="row"><b id="houseName"></b><button value="cancel" formnovalidate aria-label="Close">×</button></div>
     <p id="houseInfo"></p>
     <label>Building height, m<input id="meters" type="number" min="0.1" max="1200" step="0.1" required></label>
+    <small id="editHint" role="status" hidden>Save your changes or use × to discard them.</small>
     <button value="save" id="saveHeight">Save locally</button>
     <button value="reset" id="undoHeight" formnovalidate>Reset</button>
     <button value="map" id="onMap" formnovalidate>Show on map</button>

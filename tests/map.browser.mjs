@@ -27,7 +27,7 @@ test('place search navigates without saving the observer',async t=>{
     await page.addInitScript(()=>localStorage.setItem('skywindow.v1',JSON.stringify({lat:52,lng:13,az:180,satellites:false})));
     await page.goto(viewer);
     await page.waitForSelector('#find:enabled');
-    for(const id of ['layers','allSettings','toggle-site','setPlace']) await page.click('#'+id);
+    for(const id of ['layers','toggle-site','setPlace']) await page.click('#'+id);
     const search=async query=>{await page.fill('#place',query);await page.press('#place','Enter');};
     await search('91, 13');
     assert.match(await page.innerText('#placeStatus'),/latitude/);

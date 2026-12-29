@@ -37,7 +37,7 @@ function inPanel(page,selector) {
   });
 }
 
-test('quick layer menu',async t=>{
+test('observation settings',async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   for(const [width,height] of [[320,568],[360,640],[390,844],[844,390],[1366,768],[1440,900]]) {
@@ -47,63 +47,227 @@ test('quick layer menu',async t=>{
       const activate=selector=>width<900?page.tap(selector):page.click(selector);
       const scroll=()=>page.locator('#panel').evaluate(panel=>panel.scrollTop);
       await activate('#layers');
-      assert.deepEqual(await page.locator('#quick input').evaluateAll(nodes=>nodes.map(n=>n.id)),
-        ['showStars','planets','galaxies','blackHoles','satellites','city','roads']);
-      assert.match(await page.innerText('#markerHint'),/Ambient/);
-      assert.ok(await page.isChecked('#galaxies'));
-      for(const [id,target] of [['showStars','#fullCatalog'],['blackHoles','#holeScale'],['satellites','#satellites'],['city','#buildingOptions summary'],['roads','#roads']]) {
-        const selector=`[data-layer="${id}"] button`;
-        await page.locator(selector).evaluate(node=>node.scrollIntoView({block:'center'}));
+      const topics=['stars','visual','information','orbits','town','site'];
+      assert.deepEqual(await page.locator('#menu button').evaluateAll(nodes=>nodes.map(n=>n.dataset.topic)),topics);
+      const focused=()=>page.evaluate(()=>document.activeElement.id);
+      for(const id of topics) {
+        const selector='#toggle-'+id;
+        assert.ok(await inPanel(page,selector),selector);
         const before=await scroll();
-        assert.ok(await inPanel(page,'#allSettings'));
-        assert.ok(await inPanel(page,'#close'));
-        const checked=await page.isChecked('#'+id);
-        if(id==='roads') {
-          await page.focus(selector);
-          await page.keyboard.press('Enter');
-        } else await activate(selector);
-        assert.ok(await inPanel(page,target),target);
-        assert.ok(await page.locator(target).evaluate(n=>n===document.activeElement),target);
-        assert.equal(await page.isChecked('#'+id),checked);
-        assert.equal(await page.locator('#menu>section:visible').count(),1);
-        await activate('#backQuick');
-        assert.ok(await page.locator(selector).evaluate(n=>n===document.activeElement));
-        assert.ok(Math.abs(await scroll()-before)<=1,`return to ${id}`);
+        await page.focus(selector);
+        await page.keyboard.press('Enter');
+        assert.equal(await page.locator('#panel section:visible').count(),1);
+        assert.ok(await page.isVisible('#'+id));
+        assert.ok(await inPanel(page,'#back') && await inPanel(page,'#close'));
+        assert.equal(await focused(),'back');
+        if(id==='stars') {
+          assert.match(await page.innerText('#cleanHint'),/Clean sky/);
+          assert.ok(await page.isChecked('#galaxies'));
+          await activate('#showStars');
+          assert.ok(await page.isDisabled('#fullCatalog'));
+          await activate('#planets');
+        }
+        if(id==='town') {
+          assert.ok(await page.isHidden('#roads'));
+          await activate('#town summary');
+          assert.ok(!await page.isChecked('#roads'));
+        }
+        await activate('#back');
+        assert.equal(await focused(),'toggle-'+id);
+        assert.ok(Math.abs(await scroll()-before)<=1);
       }
       assert.deepEqual(external,[]);
-      await activate('#showStars');
-      await activate('[data-layer="showStars"] button');
-      assert.ok(await page.isDisabled('#fullCatalog'));
-      assert.ok(await page.locator('#showStars').evaluate(n=>n===document.activeElement));
-      await activate('#backQuick');
-      await activate('#planets');
       await activate('#close');
       await page.reload();
       await page.waitForSelector('#find:enabled');
-      await page.selectOption('#mode','explore');
       await activate('#layers');
+      assert.equal(await page.innerText('#cleanSky'),'Restore overlays');
+      await activate('#cleanSky');
+      assert.equal(await page.innerText('#cleanSky'),'Clean sky');
+      await activate('#toggle-stars');
       assert.ok(!await page.isChecked('#showStars') && !await page.isChecked('#planets'));
       assert.ok(await page.isChecked('#blackHoles'));
-      assert.doesNotMatch(await page.innerText('#markerHint'),/Ambient/);
-      await activate('#allSettings');
-      assert.equal(await page.locator('#menu>[data-page]').count(),7);
+      assert.ok(await page.isHidden('#cleanHint'));
+      await activate('#back');
       await activate('#toggle-orbits');
       assert.equal(await page.innerText('#status'),'Satellites hidden');
       await activate('#satellites');
       await page.waitForFunction(()=>document.querySelector('#status').textContent==='Orbit update failed.');
-      await activate('#backQuick');
-      await page.locator('#city').evaluate(node=>node.scrollIntoView({block:'center'}));
+      await activate('#back');
+      await activate('#toggle-town');
       const position=await page.locator('#city').boundingBox();
       await activate('#city');
-      await page.waitForFunction(()=>document.querySelector('#quickStatus').textContent==='No building data. Showing the default horizon.');
+      await page.waitForFunction(()=>document.querySelector('#mapStatus').textContent==='No building data. Showing the default horizon.');
       assert.deepEqual(external,['overpass-api.de']);
       assert.deepEqual(await page.locator('#city').boundingBox(),position);
-      assert.ok(await inPanel(page,'#allSettings'));
       await page.keyboard.press('Escape');
+      assert.equal(await focused(),'layers');
       await activate('#clock');
       assert.ok(await page.isVisible('#hours'));
-      await activate('#close');
+      await page.keyboard.press('Escape');
+      assert.equal(await focused(),'clock');
       assert.deepEqual(errors,[]);
     });
+  }
+});
+
+test('search dismissal, return and layer recovery',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const width of [1280,360]) {
+    const {page,errors,external}=await open(browser,width,720);
+    const activate=id=>width===360?page.tap(id):page.click(id);
+    const outside=()=>width===360?page.touchscreen.tap(6,80):page.mouse.click(6,80);
+    await page.clock.setFixedTime(new Date('2026-03-20T23:00Z'));
+    await activate('#layers');
+    await activate('#toggle-stars');
+    await activate('#showStars');
+    await activate('#close');
+    await activate('#find');
+    await page.fill('#query','Regulus');
+    if(width===1280) {
+      await page.mouse.move(6,80);await page.mouse.down();
+      await page.mouse.move(80,80);await page.mouse.up();
+      assert.ok(await page.isVisible('#search'));
+    }
+    await outside();
+    assert.ok(await page.isHidden('#search') && await page.isHidden('#detail'));
+    await activate('#find');
+    assert.equal(await page.inputValue('#query'),'Regulus');
+    await activate('#results button');
+    assert.equal(await page.innerText('#reveal'),'Show stars');
+    await activate('#reveal');
+    assert.ok(await page.isEnabled('#center'));
+    await activate('#backResults');
+    assert.equal(await page.inputValue('#query'),'Regulus');
+    assert.ok(await page.isVisible('#results button:focus'));
+    await activate('#results button');
+    await outside();
+    assert.ok(await page.isHidden('#detail') && await page.isHidden('#stopTrack'));
+    await activate('#find');
+    await page.keyboard.press('Escape');
+    assert.ok(await page.isHidden('#search'));
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(external,[]);
+    await page.close();
+  }
+});
+
+test('Home stores the chosen camera independently of subsequent zoom',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const [width,height] of [[320,568],[1280,720]]) {
+    const {page,errors,external}=await open(browser,width,height);
+    const saved=()=>page.evaluate(()=>JSON.parse(localStorage['skywindow.v1']));
+    await page.mouse.move(110,220);
+    await page.mouse.down();
+    await page.mouse.move(70,260);
+    await page.mouse.up();
+    await page.click('#layers');
+    await page.click('#toggle-site');
+    assert.ok(await inPanel(page,'#saveView'));
+    const original=(await saved()).home;
+    const compass=await page.locator('#bearing svg').boundingBox();
+    const cx=compass.x+compass.width/2,cy=compass.y+compass.height/2;
+    if(width===320) await page.touchscreen.tap(cx+30,cy);
+    else {
+      await page.mouse.move(cx,cy-30);
+      await page.mouse.down();
+      await page.mouse.move(cx+30,cy);
+      await page.mouse.up();
+    }
+    assert.ok(Math.abs((await saved()).az-90)<3);
+    await page.press('#bearing','End');
+    await page.press('#bearing','ArrowRight');
+    assert.equal((await saved()).az,0);
+    await page.press('#bearing','Shift+ArrowLeft');
+    await page.press('#tilt','Home');
+    assert.equal((await saved()).alt,-85);
+    assert.deepEqual((await saved()).home,original);
+    assert.ok(await page.isVisible('#site'));
+    const sector=()=>page.getAttribute('#viewSector','d');
+    const before=await sector();
+    await page.press('#zoom','Home');
+    assert.notEqual(await sector(),before);
+    assert.equal(await page.innerText('#viewAngle'),'125.0°');
+    await page.click('#saveView');
+    const {home}=await saved();
+    assert.equal(home.fov,125);
+    assert.notEqual(home.az,0);
+    assert.equal(home.autoAlt,false);
+    await page.press('#zoom','End');
+    assert.equal(await page.innerText('#viewAngle'),'5.0°');
+    const zoomed=(await saved()).fov;
+    assert.equal(zoomed.toFixed(1),'5.0');
+    await page.reload();
+    await page.waitForSelector('#find:enabled');
+    assert.equal((await saved()).fov,zoomed);
+    await page.click('#home');
+    const restored=await saved();
+    for(const key of ['az','alt','fov']) assert.equal(restored[key],home[key]);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(external,[]);
+    await page.close();
+  }
+});
+
+test('dock switches layers and modes without moving the observer',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const [width,height] of [[320,568],[844,390],[1280,720]]) {
+    const {page,errors,external}=await open(browser,width,height);
+    const activate=id=>width<900?page.tap(id):page.click(id);
+    const saved=()=>page.evaluate(()=>JSON.parse(localStorage['skywindow.v1']));
+    await activate('#clock');
+    await activate('[data-rate="0"]');
+    await activate('#close');
+    const time=await page.innerText('#clock');
+    const science=()=>page.getAttribute('#mode','aria-pressed');
+    assert.ok(await page.locator('nav').evaluate(nav=>nav.scrollWidth<=nav.clientWidth &&
+      [...nav.querySelectorAll('button:not([hidden])')].every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)));
+    await activate('#skyLayers');
+    const lines='[data-layer="lines"]';
+    assert.equal(await page.locator('#layerList input').count(),8);
+    await activate(lines);
+    assert.equal(await page.innerText('#lineState'),'Always');
+    const before=await saved();
+    assert.equal(before.lines,'always');
+    assert.equal(before.cleanSky,false);
+    await activate('#close');
+    await activate('#mode');
+    assert.equal(await science(),'true');
+    await activate('#layers');
+    await activate('#cleanSky');
+    assert.equal(await page.innerText('#cleanSky'),'Restore overlays');
+    await activate('#cleanSky');
+    assert.equal(await science(),'true');
+    await activate('#close');
+    const after=await saved();
+    for(const key of ['az','alt','fov','lines','galaxies','blackHoles','home']) assert.deepEqual(after[key],before[key]);
+    assert.equal(await page.innerText('#clock'),time);
+    await activate('#mode');
+    assert.equal(await science(),'false');
+    await page.press('#skyLayers','Enter');
+    await activate(lines);
+    assert.equal(await page.innerText('#lineState'),'On hover');
+    await activate('[data-layer="showStars"]');
+    await activate('[data-layer="grid"]');
+    assert.ok(await page.isVisible('#layerList'));
+    await page.keyboard.press('Escape');
+    assert.ok(await page.isHidden('#layerList'));
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'skyLayers');
+    await page.reload();
+    await page.waitForSelector('#find:enabled');
+    await activate('#layers');
+    await activate('#toggle-stars');
+    assert.equal(await page.inputValue('#lines'),'hover');
+    assert.ok(!await page.isChecked('#showStars') && await page.isChecked('#grid'));
+    await page.selectOption('#lines','off');
+    await activate('#close');
+    await activate('#skyLayers');
+    assert.equal(await page.innerText('#lineState'),'Off');
+    assert.deepEqual(external,[]);
+    assert.deepEqual(errors,[]);
+    await page.close();
   }
 });

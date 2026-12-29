@@ -18,7 +18,7 @@ test('a normal reload replaces cached menu assets without clearing preferences',
       } else {
         const style=path==='/css/style.css';
         res.writeHead(200,{'Content-Type':style?'text/css':'text/javascript','Cache-Control':'public, max-age=86400, immutable'});
-        res.end(style?'#quick svg{width:348px}':'window.oldMenu=true');
+        res.end(style?'#menu svg{width:348px}':'window.oldMenu=true');
       }
       return;
     }
@@ -45,8 +45,8 @@ test('a normal reload replaces cached menu assets without clearing preferences',
   assert.equal(await page.evaluate(()=>window.oldMenu),undefined);
   await page.waitForSelector('#find:enabled');
   await page.click('#layers');
-  assert.equal(await page.locator('#quick input').count(),7);
-  assert.equal(await page.locator('#quick svg').first().evaluate(svg=>svg.getBoundingClientRect().width),19);
+  assert.equal(await page.locator('#menu button').count(),6);
+  assert.equal(await page.locator('#menu svg').first().evaluate(svg=>svg.getBoundingClientRect().width),21);
   assert.ok(await page.isChecked('#galaxies'));
   await page.waitForFunction(()=>document.querySelector('#status').textContent!=='Calculating orbits…');
   assert.ok(requests.includes('/data/satellites.json'));

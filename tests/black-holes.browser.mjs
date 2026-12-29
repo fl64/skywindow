@@ -83,7 +83,8 @@ test('inspect masses, change visibility and restore the local preferences',async
     page.on('pageerror',e=>errors.push(e.message));
     const activate=id=>width===360?page.tap(id):page.click(id);
     const settings=async()=>{
-      await activate('#layers');await activate('[data-layer="blackHoles"] button');
+      await activate('#layers');await activate('#toggle-stars');
+      await activate('#holeOptions summary');
       assert.ok(await page.locator('#panel').evaluate(p=>p.scrollWidth<=p.clientWidth));
     };
     assert.match(await page.textContent('#blackHoleStatus'),/67 with mass estimates/);

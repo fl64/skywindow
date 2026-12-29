@@ -39,7 +39,7 @@ function playback(next,time,live=false,night=null) {
   $('liveTime').textContent='Go live';
   $('liveTime').disabled=live;
   $('liveTime').title='Return to the current date and time';
-  summary();wake();paint();
+  wake();paint();
 }
 for(const button of rates) button.onclick=()=>playback(+button.dataset.rate,skyTime(),false,preview);
 $('pauseNight').onclick=()=>playback(rate?0:preview.speed,skyTime(),false,preview);
@@ -139,7 +139,7 @@ async function loadGround(online=false) {
     if(!surfaces.length) groundError='No mapped ground features here.';
     return true;
   } catch {
-    if(job===groundRequest) groundError=$('groundStatus').textContent=surfaces.length?'Update failed. Using the saved ground map.':'Ground map unavailable. Switch Roads on to retry.';
+    if(job===groundRequest) groundError=$('groundStatus').textContent=surfaces.length?'Update failed. Using the saved ground map.':'Ground map unavailable. Turn on Streets and land cover to retry.';
   } finally {
     clearTimeout(timeout);
     if(job===groundRequest) {groundLoading=false;$('showRoad').disabled=$('fetchGround').disabled=false;sync();}
@@ -197,13 +197,64 @@ function follow(target) {
   $('trackingName').textContent=target?`Tracking · ${target.name}`:'';
   $('stopTrack').title=target?`Stop tracking ${target.name}`:'';
 }
+const arrival=$('arrival');
+let marked,arrivalTimer;
+function clearArrival() {
+  clearTimeout(arrivalTimer);
+  marked=null;
+  arrival.hidden=true;
+}
+const belowHorizon='Below the horizon',behindBuilding='Hidden behind a building';
+function obstructed(status) {
+  return status===belowHorizon || status===behindBuilding;
+}
+function arrivalLabel(item,status,date) {
+  const label=arrival.firstElementChild;
+  label.textContent=item.name;
+  if(!status) return;
+  const note=document.createElement('small');
+  const below=status===belowHorizon;
+  note.textContent=below?status:'Behind a building';
+  // A geometric rise can precede the first clear line of sight over the roofs.
+  if(item.body || item.seed) {
+    const time=nextClear(window.Astronomy,item,date,below?[]:blocks,current);
+    if(time) {
+      const day=dayKey(time)===dayKey(date)?'':dateLabel.format(time)+' ';
+      note.textContent+=' · '+(below?'Rises':'Clear')+' ≈ '+day+hour(time);
+    }
+  }
+  label.append(note);
+}
+function positionArrival(chart,date,trackedItem) {
+  const item=trackedItem || locate(marked,chart,date);
+  const status=trackedItem?'':reason(item,chart);
+  if(status && !obstructed(status)) return clearArrival();
+  const below=status===belowHorizon;
+  const point=camera(current,innerWidth,innerHeight)(item.at[0],below?0:item.at[1]);
+  if(!point || point[0]<0 || point[0]>innerWidth || point[1]<0 || point[1]>innerHeight) return clearArrival();
+  if(arrival.hidden || arrival.dataset.status!==status) {
+    arrival.dataset.status=status;
+    arrival.classList.toggle('below',below);
+    arrival.classList.toggle('blocked',!!status);
+    arrivalLabel(item,status,date);
+  }
+  arrival.style.left=point[0]+'px';
+  arrival.style.top=point[1]+'px';
+  arrival.hidden=false;
+}
 function finishFlight() {
-  const {destination,target}=flight;
+  const {destination,target,subject}=flight;
+  if(subject) {
+    marked=subject;
+    // The hint must expire even when the simulation is paused.
+    arrivalTimer=setTimeout(clearArrival,4000);
+  }
   flight=null;
   Object.assign(view,destination);
   follow(target);persist();sync();
 }
 function stopMotion() {
+  clearArrival();
   if(!flight && !tracking) return;
   flight=null;follow(null);
   Object.assign(view,{az:current.az,alt:current.alt,autoAlt:false});
@@ -213,7 +264,9 @@ function stopMotion() {
   }
   persist();
 }
-function fly(destination,target=null) {
+function fly(destination,subject=null,track=false) {
+  const target=track?subject:null;
+  clearArrival();
   pointer=null;pending=false;follow(null);
   if(target) {
     $('trackingName').textContent=`Finding · ${target.name}`;
@@ -221,8 +274,8 @@ function fly(destination,target=null) {
   }
   const to=framing({...view,...destination},innerWidth,innerHeight);
   const travel=Math.abs(wrap(to.az-current.az+180)-180);
-  flight={from:current,to,destination,target,start:performance.now(),duration:850+Math.min(850,travel*7)};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) finishFlight();
+  flight={from:current,to,destination,target,subject,start:performance.now(),duration:850+Math.min(850,travel*7)};
+  if(reducedMotion.matches) finishFlight();
 }
 $('home').onclick=()=>fly(view.home);
 $('lookDown').onclick=()=>{
@@ -230,26 +283,17 @@ $('lookDown').onclick=()=>{
   fly({az:current.az,alt:-25,autoAlt:false,fov:Math.max(current.fov,55),windowMode:false});
 };
 $('stopTrack').onclick=()=>{stopMotion();sync();};
-function summary() {
-  if(!current) return;
-  $('siteSummary').textContent=`Floor ${view.floor} · ${current.eye} m · ${Math.round(view.az)%360}°`;
-  $('lensSummary').textContent='Wider view or closer look';
-  $('starsSummary').textContent=[!view.showStars?'Stars hidden':view.fullCatalog?'Full catalog':`Up to ${view.limit}ᵐ`,view.lines!=='off' && 'constellations',view.grid && 'grid'].filter(Boolean).join(' · ');
-  if(!view.satellites) $('orbitsSummary').textContent='Hidden';
-  $('townSummary').textContent=[blocks.length && view.city?`${blocks.length} buildings`:'Buildings off',
-    !surfaces.length?'Load roads':!view.ground || !view.roads?'Roads off':`${surfaces.filter(r=>r.layer==='roads').length} road sections`].join(' · ');
-  $('hoursSummary').textContent=isLive?'Now · LIVE':rate?`Simulation · ×${rate}`:'Paused';
-  $('visualSummary').textContent=[$('skyMode').selectedOptions[0].textContent,view.milkyWay && 'Milky Way',view.effects && 'twinkling'].filter(Boolean).join(' · ');
-}
 function notice(text) {
   $('notice').textContent=text;$('notice').hidden=!text;
 }
 function persist() {
-  if (!save(view)) notice('Storage unavailable. Settings last until you reload.');
+  const saved=save(view);
+  if(!saved) notice('Storage unavailable. Settings last until you reload.');
+  return saved;
 }
 function wake() {
   clearTimeout(idle);document.body.classList.remove('idle');
-  if(view.mode!=='science' && $('panel').hidden) idle=setTimeout(()=>{
+  if((view.cleanSky || view.mode!=='science') && $('panel').hidden) idle=setTimeout(()=>{
     document.body.classList.add('idle');
     pointer=null;tooltip();
   },3500);
@@ -263,7 +307,9 @@ function select(row) {
   const dialog=$('house');
   $('houseName').textContent=houseName(row);
   $('houseInfo').textContent=info(row)+(row.id?'':'\nReload buildings to edit the height.');
-  $('meters').value=view.heights[row.id] || row.height;
+  $('meters').defaultValue=String(view.heights[row.id] || row.height);
+  $('meters').value=$('meters').defaultValue;
+  $('editHint').hidden=true;
   $('meters').disabled=$('saveHeight').disabled=!row.id;
   $('undoHeight').disabled=!view.heights[row.id];
   $('onMap').hidden=!$('setup').hidden;
@@ -292,7 +338,41 @@ function map(inspect=false,focus=null) {
   if(inspect) showMap(blocks,draw.visibleBuildings(),focus);
   else showMap();
 }
-let focusFigure;
+let focusFigure,releaseFigure;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const highlights=new Map();
+function selectFigure(next,gap) {
+  // A short gap between stars must not restore the entire sky to full brightness.
+  if(gap && focusFigure && view.lines==='hover' && !reducedMotion.matches) {
+    releaseFigure ??= setTimeout(()=>selectFigure(null,false),180);
+    return;
+  }
+  clearTimeout(releaseFigure);releaseFigure=null;
+  if(next!==focusFigure) {focusFigure=next;pending=true;}
+}
+function blendFigures(scene) {
+  if(scene.lines!=='hover' || reducedMotion.matches || $('detail').open) {
+    highlights.clear();
+    return;
+  }
+  const now=performance.now();
+  if(scene.focus && !highlights.has(scene.focus)) highlights.set(scene.focus,{alpha:0});
+  let total=0;
+  for(const [name,state] of highlights) {
+    const target=Number(name===scene.focus);
+    if(state.target!==target) {
+      state.from=state.alpha;state.start=now;state.target=target;
+    }
+    const t=Math.min(1,(now-state.start)/(target?150:300));
+    state.alpha=state.from+(target-state.from)*t*t*(3-2*t);
+    if(t<1) pending=true;
+    else if(!target) highlights.delete(name);
+    total+=state.alpha;
+  }
+  scene.highlights=highlights;
+  scene.focusStrength=Math.min(1,total);
+}
+reducedMotion.onchange=()=>{selectFigure(null,false);pending=true;};
 const figureMembers=new Map();
 function figure(name) {
   const members=figureMembers.get(name) || [];
@@ -314,6 +394,7 @@ function reason(item,chart) {
   if(item.trail) return !view.satellites || (view.litOnly && item.shadow)?'Hidden by satellite settings':'';
   if(item.members) return '';
   if(item.layer) {
+    if(view.cleanSky) return 'Clean sky hides markers';
     if(!view[item.layer]) return 'Hidden by sky settings';
     if(markerVisible(item,current.fov,view)) return '';
     return (item.layer==='blackHoles' && holeFilter(item,view)) || 'Zoom in to see this marker';
@@ -321,7 +402,7 @@ function reason(item,chart) {
   if(item.body?!view.planets:!view.showStars || !view.fullCatalog && item.mag>view.limit) return 'Hidden by sky settings';
   return visibility(atmosphere(view,chart),item)<.01?'Hidden by sky style':'';
 }
-let index=[];
+let index=[],resultIndex=-1,resultScroll=0;
 function search() {
   const date=new Date(skyTime()),chart=sky(data,current,date);
   const project=camera(current,innerWidth,innerHeight);
@@ -334,32 +415,62 @@ function search() {
     const inside=p && p[0]>=0 && p[0]<innerWidth && p[1]>=0 && p[1]<innerHeight;
     return {rank:inside?0:1,status:inside?'In view':'Outside view'};
   });
-  $('results').replaceChildren(...list.map(({item,rank,status})=>{
+  $('results').replaceChildren(...list.map(({item,rank,status},position)=>{
     const button=document.createElement('button'),kind=document.createElement('small');
     const name=document.createElement('span'),state=document.createElement('span');
     name.textContent=item.name;
     kind.textContent=item.layer?item.info:item.body?'Solar system':item.members?'Constellation':item.id?'Satellite':`HIP ${item.seed}`;
     name.append(kind);state.textContent=status;
     button.dataset.rank=rank;button.append(name,state);
-    button.onclick=()=>{$('search').close();inspectObject(item);};
+    button.onclick=()=>{
+      resultIndex=position;
+      resultScroll=$('search').scrollTop;
+      $('search').close();inspectObject(item);
+    };
     return button;
   }));
   if(!list.length) $('results').textContent='No matches';
   $('search').scrollTop=0;
 }
-$('find').onclick=()=>{
+function openSearch(back=false) {
+  clearArrival();
+  if(!panel.hidden) closePanel();
+  pointer=null;tooltip();
   const chart=sky(data,current,new Date(skyTime()));
   index=[...chart.points.filter(p=>p.body),...records.map(({name,id})=>({id,name:id===25544?'ISS':name})),
     ...new Set(data[1].map(([name])=>name))].map(item=>typeof item==='string'?figure(item):item).concat(data.galaxies,data.blackHoles,data[0]);
-  $('query').value='';search();$('search').showModal();$('query').focus();
-};
+  search();$('search').showModal();
+  if(back) {
+    $('search').scrollTop=resultScroll;
+    const row=$('results').children[resultIndex];
+    row?.focus({preventScroll:true});
+    row?.scrollIntoView({block:'nearest'});
+  } else $('query').select();
+  resultIndex=-1;
+}
+$('find').onclick=()=>openSearch();
+$('backResults').onclick=()=>{$('detail').close();openSearch(true);};
 $('query').oninput=search;
 $('query').onkeydown=e=>{
   if(e.key!=='Enter' || e.isComposing) return;
   e.preventDefault();$('results').querySelector('button')?.click();
 };
 $('cancelSearch').onclick=()=>$('search').close();
+function revealAction(item,hidden) {
+  if(hidden==='Clean sky hides markers') return ['Restore overlays',{cleanSky:false}];
+  if(hidden==='Candidates hidden') return ['Show candidates',{holeCandidates:true}];
+  if(hidden==='Below minimum mass' || hidden==='Mass unknown · minimum mass active') return ['Clear minimum mass',{holeMinimum:0}];
+  if(hidden==='Hidden by sky style' && view.skyMode!=='celestial') return ['Use Celestial sky',{skyMode:'celestial'}];
+  if(hidden==='Hidden by satellite settings') return !view.satellites?
+    ['Show satellites',{satellites:true}]:['Include satellites in shadow',{litOnly:false}];
+  if(hidden!=='Hidden by sky settings') return;
+  if(item.layer) return [item.layer==='galaxies'?'Show galaxies':'Show black holes',{[item.layer]:true}];
+  if(item.body) return ['Show Sun, Moon and planets',{planets:true}];
+  if(!view.showStars) return ['Show stars',{showStars:true}];
+  return ['Use full star catalog',{fullCatalog:true}];
+}
 function inspectObject(target) {
+  clearArrival();
   const date=new Date(skyTime()),chart=sky(data,current,date),item=locate(target,chart,date);
   if(!item) {notice(reason(item,chart));setTimeout(()=>notice(''),3500);return;}
   $('figure').hidden=!item.figure;
@@ -369,8 +480,18 @@ function inspectObject(target) {
   }
   const {fields,links}=details(item,date,view);
   const hidden=reason(item,chart);
+  $('backResults').hidden=resultIndex<0;
+  const recovery=revealAction(item,hidden);
+  $('reveal').hidden=!recovery;
+  if(recovery) {
+    const [label,changes]=recovery;
+    $('reveal').textContent=label;
+    $('reveal').onclick=()=>{
+      Object.assign(view,changes);persist();sync();inspectObject(target);
+    };
+  }
   $('jumpClear').hidden=true;
-  if((item.seed || item.body) && (hidden==='Below the horizon' || hidden==='Hidden behind a building')) {
+  if((item.seed || item.body) && obstructed(hidden)) {
     const time=nextClear(window.Astronomy,item,date,view.city?blocks:[],current);
     fields.unshift(time?'Next clear direction · checked every 5 min':'No clear sample in the next 24 h');
     if(time) {
@@ -382,19 +503,21 @@ function inspectObject(target) {
         if(reason(object,frame)) {inspectObject(item);return;}
         $('detail').close();
         if(!$('panel').hidden) $('close').click();
-        fly({az:object.at[0],alt:Math.min(89.99,object.at[1]),autoAlt:false});
+        fly({az:object.at[0],alt:Math.min(89.99,object.at[1]),autoAlt:false},object);
       };
     }
   }
   fields.unshift(hidden);
+  $('center').textContent=obstructed(hidden)?'Show direction':'Center';
   for(const key of ['center','track']) {
-    $(key).disabled=!!hidden;
+    $(key).disabled=!!hidden && (key==='track' || !obstructed(hidden));
     $(key).onclick=()=>{
       const now=new Date(skyTime()),frame=sky(data,current,now),object=locate(item,frame,now);
-      if(reason(object,frame)) {inspectObject(item);return;}
+      const status=reason(object,frame);
+      if(status!==hidden) {inspectObject(item);return;}
       $('detail').close();
       if(!$('panel').hidden) $('close').click();
-      fly({az:object.at[0],alt:Math.min(89.99,object.at[1]),autoAlt:false},key==='track'?item:null);
+      fly({az:object.at[0],alt:clamp(object.at[1],0,89.99),autoAlt:false},item,key==='track');
     };
   }
   $('objectName').textContent=item.name;
@@ -404,34 +527,65 @@ function inspectObject(target) {
     const link=document.createElement('a');
     link.textContent=text;link.href=href;link.target='_blank';link.rel='noreferrer';return link;
   }));
-  pointer=null;focusFigure=item.figure || (item.members?item.name:null);
+  pointer=null;selectFigure(item.figure || (item.members?item.name:null),false);
   if(!$('detail').open) $('detail').showModal();
   paint();
 }
-$('detail').onclose=()=>{focusFigure=null;paint();};
+$('detail').onclose=()=>{
+  if($('detail').open) return;
+  resultIndex=-1;selectFigure(null,false);paint();
+};
 $('dismiss').onclick=()=>$('detail').close();
-let hoverOrbit;
+// The native backdrop targets the dialog, just like its empty padding.
+for(const dialog of document.querySelectorAll('dialog')) {
+  let start;
+  function outside(e) {
+    const r=dialog.getBoundingClientRect();
+    return e.target===dialog && (e.clientX<r.left || e.clientX>=r.right || e.clientY<r.top || e.clientY>=r.bottom);
+  }
+  dialog.onpointerdown=e=>{start=e.isPrimary && e.button===0 && outside(e)?e:null;};
+  dialog.onpointermove=e=>{
+    if(start && Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>6) start=null;
+  };
+  dialog.onpointercancel=()=>{start=null;};
+  dialog.onclick=e=>{
+    const down=start;start=null;
+    if(!down || !outside(e) || Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>6) return;
+    if(dialog===$('house') && ($('meters').value!==$('meters').defaultValue || $('meters').validity.badInput)) {
+      $('editHint').hidden=false;return;
+    }
+    dialog.close();
+  };
+}
+let hoverOrbit,hintStar;
 function tooltip() {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
   const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
-  tip.hidden=view.mode==='ambient' || !item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
+  tip.hidden=!item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
   if(!$('detail').open) {
-    const next=tip.hidden?null:item.figure;
-    if(next!==focusFigure) {focusFigure=next;pending=true;}
+    selectFigure(view.cleanSky?null:item?.figure,!!pointer && !item && !view.cleanSky);
   }
   const orbit=!tip.hidden && item.trail?item.id:null;
   if(hoverOrbit!==orbit) {hoverOrbit=orbit;pending=true;}
   const halo=$('halo');halo.hidden=tip.hidden || !!building;
   halo.classList.toggle('hole',item?.layer==='blackHoles');
+  const star=tip.hidden?null:item.seed;
+  if(star!==hintStar) {
+    hintStar=star;
+    tip.classList.toggle('star',!!star);
+    if(star) for(const animation of tip.getAnimations()) animation.currentTime=0;
+  }
   if(tip.hidden) return;
   halo.style.left=item.x+'px';halo.style.top=item.y+'px';
   const [az,el]=item.at || [];
-  const scienceStar=view.mode==='science' && item.seed;
-  tip.textContent=[item.name,scienceStar && item.name!==`HIP ${item.seed}` && `HIP ${item.seed}`,item.figure,
+  const science=view.mode==='science';
+  const scienceStar=science && item.seed;
+  tip.textContent=view.cleanSky?[item.name,item.figure].filter(Boolean).join(' · '):
+    [item.name,scienceStar && item.name!==`HIP ${item.seed}` && `HIP ${item.seed}`,item.figure,
     scienceStar && item.spectrum && `Spectral class ${item.spectrum}`,
     scienceStar && Number.isFinite(item.bv) && `B−V ${item.bv.toFixed(3)}`,
     item.layer==='blackHoles' && (item.massText || 'Mass unavailable'),
-    item.ly && `${item.ly} light-years`,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
+    item.ly && `${item.ly} light-years`,science && !building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
     item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ${item.band?' · '+item.band:''}`:'',item.info].filter(Boolean).join('\n');
   tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
   tip.style.top=Math.max(6,item.y-tip.offsetHeight-16)+'px';
@@ -447,17 +601,20 @@ function paint() {
     if(blocked) {
       stopMotion();notice(blocked);setTimeout(()=>notice(''),3500);
     } else {
-      if(item.id) tracked=item;
+      tracked=item;
       current.az=item.at[0];current.alt=Math.min(89.99,item.at[1]);heading();
     }
   }
+  if(marked) positionArrival(chart,date,tracked);
   const scene=presentation(current);scene.surfaces=surfaces;
-  if(scene.info && scene.skyInfo && scene.lines!=='off') scene.focus=focusFigure || (tracking?.members?tracking.name:null);
+  if(scene.lines!=='off') scene.focus=focusFigure || (tracking?.members?tracking.name:null);
+  if(!panel.hidden && !$('site').hidden && (flight || tracking)) updateViewPreview();
+  blendFigures(scene);
   draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
   scene.hoverOrbit=pointer && scene.info && scene.satInfo?hoverOrbit:null;
   const snapshot=satelliteFrame(scene,date);
   let sats=snapshot?.sats || [];
-  if(tracked) {
+  if(tracked?.id) {
     scene.tracked=tracked.id;
     const previous=sats.find(p=>p.id===tracked.id);
     tracked.trail=previous?.trail || [];
@@ -467,22 +624,33 @@ function paint() {
   $('status').textContent=!view.satellites?'Satellites hidden':orbitError && !snapshot?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
     `${orbitError?'Refresh failed. Using previous data. ':''}CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
-  if(view.satellites) $('orbitsSummary').textContent=snapshot && !snapshot.valid?'No orbits for this time':`${count} in view`;
   showTime(date);
+}
+const cleanHints=document.querySelectorAll('.cleanHint,#restoreHint');
+const layerInputs=document.querySelectorAll('#layerList [data-layer]');
+function syncLayers() {
+  const visible=view.cleanSky?presentation(view):view;
+  for(const input of layerInputs) {
+    const key=input.dataset.layer;
+    input.checked=key==='lines'?visible.lines==='always':visible[key];
+    input.disabled=$(key).disabled;
+  }
+  $('lineState').textContent={always:'Always',hover:'On hover',off:'Off'}[visible.lines];
 }
 function sync() {
   if(!flight) current=framing(view,innerWidth,innerHeight);
-  $('groundOptions').inert=!view.ground;
+  $('groundOptions').inert=!view.ground || !surfaces.length;
   $('streetLights').disabled=!view.roads;
   $('showRoad').textContent=surfaces.length?'Show nearest road':'Load and show roads';
   $('fetchGround').textContent=surfaces.length?'Update ground map':'Load ground map';
   $('credit').hidden=!(view.ground && surfaces.length || view.city && blocks.length || view.own && ownBlocks.length);
-  $('ownStatus').inert=!view.own;
+  $('ownStatus').hidden=!view.own;
   $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. The plan is at the lower left.':
     blocks.length?'Your point lies outside all known outlines. Check the map.':'Load buildings for this location.';
-  $('info').setAttribute('aria-pressed',view.info);
+  $('info').checked=view.info;
+  $('infoGroups').inert=!view.info;
   for(const key of ['city','sky','sat']) $(key+'Fields').inert=!view[key+'Info'];
-  $('annotations').inert=!view.city;
+  $('annotations').inert=!view.city || !blocks.length;
   $('satOptions').inert=!view.satellites;
   $('mistOptions').inert=!view.haze;
   $('dynamic').disabled=view.skyMode==='night';
@@ -498,7 +666,7 @@ function sync() {
   $('bodyNames').disabled=!view.planets;
   $('constellationNames').disabled=view.lines==='off';
   $('cutoff').inert=view.fullCatalog;
-  $('zoom').value=zoomLevel(current.fov);
+  updateViewPreview();
   $('eye').textContent=current.eye+' m';
   $('inspect').disabled=!blocks.length;
   if(document.activeElement!==$('eyeHeight')) $('eyeHeight').value=view.eyeHeight || '';
@@ -506,122 +674,169 @@ function sync() {
   for(const key of controls) {
     if(typeof view[key]==='boolean') $(key).checked=view[key];else if(key!=='floor' || document.activeElement!==$('floor')) $(key).value=view[key];
   }
+  $('ground').checked=view.ground && (groundLoading || surfaces.length>0);
   $('city').checked=view.city && (cityLoading || blocks.length>0);
   $('roads').checked=view.ground && view.roads && (groundLoading || surfaces.some(s=>s.layer==='roads'));
-  $('quickStatus').textContent=[cityLoading?'Loading buildings…':cityError,
-    groundLoading?'Loading roads…':groundError || (view.ground && view.roads && surfaces.length && !$('roads').checked?'No roads in this area.':'')].filter(Boolean).join(' ');
+  $('area').hidden=!!cityError;
+  $('groundStatus').hidden=!!groundError;
+  $('mapStatus').textContent=[cityError,groundError,
+    view.ground && view.roads && surfaces.length && !$('roads').checked?'No roads in this area.':''].filter(Boolean).join(' ');
   for(const key of ['litOnly','trails']) $(key).disabled=!view.satellites;
-  $('mode').value=view.mode;
-  $('ambientHint').hidden=view.mode!=='ambient';
-  $('markerHint').textContent=view.mode==='ambient'?$('ambientHint').textContent:
-    'Zoom in for faint galaxies and lower-mass systems.';
-  $('info').disabled=view.mode==='ambient';
+  const science=view.mode==='science' && !view.cleanSky;
+  $('night').classList.toggle('science',science);
+  $('mode').setAttribute('aria-pressed',science);
+  $('mode').title=science?'Return to Explore':'Show Science labels and measurements';
+  $('cleanSky').textContent=view.cleanSky?'Restore overlays':'Clean sky';
+  $('cleanSky').title=view.cleanSky?'Restore saved layers':'Hide overlays without changing saved layers';
+  $('cleanSky').setAttribute('aria-pressed',view.cleanSky);
+  for(const hint of cleanHints) hint.hidden=!view.cleanSky;
+  if(!panel.hidden && !$('layerList').hidden) syncLayers();
   $('magnitude').textContent=view.limit+'ᵐ';
-  heading();summary();paint();wake();
+  heading();paint();wake();
+}
+function updateViewPreview() {
+  const {az,alt,fov}=current;
+  $('zoom').value=zoomLevel(fov);
+  $('zoom').setAttribute('aria-valuetext',fov.toFixed(1)+' degrees wide');
+  if($('site').hidden || panel.hidden) return;
+  const half=fov*Math.PI/360,x=42*Math.sin(half),y=-42*Math.cos(half);
+  $('viewSector').setAttribute('d',`M0 0L${-x} ${y}A42 42 0 0 1 ${x} ${y}Z`);
+  $('viewBearing').setAttribute('transform',`rotate(${az})`);
+  $('viewAngle').textContent=fov.toFixed(1)+'°';
+  const angle=Math.round(az)%360;
+  $('viewDirection').textContent=`${angle}°`;
+  $('bearing').setAttribute('aria-valuenow',angle);
+  $('bearing').setAttribute('aria-valuetext',angle+' degrees');
+  $('tilt').value=alt;
+  $('tiltValue').textContent=alt.toFixed(1)+'°';
+  $('tilt').setAttribute('aria-valuetext',alt.toFixed(1)+' degrees');
 }
 function heading() {
   const dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(current.az/45)%8];
-  $('heading').textContent=view.mode==='science'?`${dir} ${Math.round(current.az)%360}° · Tilt ${Math.round(current.alt)}° · Width ${Math.round(current.fov)}°`:dir;
+  $('heading').textContent=view.mode==='science' && !view.cleanSky?`${dir} ${Math.round(current.az)%360}° · Tilt ${Math.round(current.alt)}° · Width ${Math.round(current.fov)}°`:dir;
 }
 for(const key of controls) $(key).oninput=e=>{
   if(key==='floor' && !e.target.validity.valid) return;
   if(key==='floor') view.eyeHeight=0;
   view[key]=e.target.tagName==='SELECT' && key!=='holeMinimum'?e.target.value:e.target.type==='checkbox'?e.target.checked:+e.target.value;
+  applyControl(key);
+};
+for(const input of layerInputs) input.oninput=()=>{
+  const key=input.dataset.layer;
+  view[key]=key==='lines'?(input.checked?'always':'hover'):input.checked;
+  applyControl(key);
+};
+function applyControl(key) {
+  if(view.cleanSky && (key==='lines'?view.lines!=='off':['grid','own','galaxies','blackHoles','tails','trails'].includes(key) && view[key])) view.cleanSky=false;
   if(key==='roads' && view.roads) view.ground=true;
   persist();
   if(key==='city' && view.city && !blocks.length && !cityLoading) {city(true);return;}
   if((key==='roads' || key==='ground') && view[key] && !surfaces.length && !groundLoading) {loadGround(true);return;}
   sync();
-};
+}
 $('eyeHeight').onchange=()=>{
   const field=$('eyeHeight');
   if(field.validity.valid) {view.eyeHeight=Number(field.value);persist();sync();}
   else field.value=view.eyeHeight || '';
 };
 $('info').onclick=()=>{view.info=!view.info;persist();sync();};
-$('mode').onchange=()=>{view.mode=$('mode').value;$('mode').blur();persist();sync();};
+let fade;
+function changePresentation(changes) {
+  pointer=null;tooltip();
+  fade?.remove();
+  // Capture once per switch. The live sky keeps its own clock and camera.
+  if(!reducedMotion.matches) {
+    const snapshot=canvas.cloneNode();
+    snapshot.removeAttribute('id');
+    snapshot.setAttribute('aria-hidden','true');
+    snapshot.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    snapshot.getContext('2d').drawImage(canvas,0,0);
+    canvas.after(snapshot);fade=snapshot;
+    snapshot.animate([{opacity:1},{opacity:0}],{duration:180,easing:'ease-out'}).onfinish=()=>{
+      snapshot.remove();
+      if(fade===snapshot) fade=null;
+    };
+  }
+  Object.assign(view,changes);
+  const saved=persist();
+  sync();
+  return saved;
+}
+let modeNotice;
+$('mode').onclick=()=>{
+  const science=view.mode!=='science' || view.cleanSky;
+  clearTimeout(modeNotice);
+  if(!changePresentation({mode:science?'science':'explore',cleanSky:false})) return;
+  const message=science && !view.info?'Science · Labels are off in Settings › Information':science?'Science':'Explore';
+  notice(message);
+  modeNotice=setTimeout(()=>{if($('notice').textContent===message) notice('');},1800);
+};
+$('cleanSky').onclick=()=>changePresentation({cleanSky:!view.cleanSky});
 $('inspect').onclick=()=>map(true);
 $('floor').onchange=()=>{$('floor').value=view.floor;};
-// Move the same controls so the quick and full panels cannot disagree.
-const shortcuts=Array.from(document.querySelectorAll('#quick [data-layer]'),row=>{
-  const id=row.dataset.layer,control=$(id),label=control.closest('label');
-  const slot=document.createComment(id),button=row.querySelector('button');
-  label.before(slot);
-  if(button) button.onclick=()=>{
-    settingsPage(false,button);
-    const section=control.closest('section');
-    expand($('toggle-'+section.id));
-    let target=control;
-    if(id==='showStars' && view.showStars) {
-      $('starOptions').open=true;
-      target=$('fullCatalog');
-    } else if(id==='blackHoles' && view.blackHoles) {
-      $('holeOptions').open=true;target=$('holeScale');
-    } else if(id==='city') {
-      $('buildingOptions').open=true;
-      target=$('buildingOptions').querySelector('summary');
-    } else if(id==='satellites' && view.satellites) {
-      target=$('litOnly');
-    }
-    target.focus({preventScroll:true});
-    target.scrollIntoView({block:'center'});
-  };
-  return {label,slot,row,button};
-});
-let quickOrigin,quickScroll=0;
-function settingsPage(quick,origin) {
-  const panel=$('panel');
-  if(!quick) {
-    quickOrigin=origin;
-    quickScroll=panel.scrollTop;
+const panel=$('panel'),panelButtons=[$('clock'),$('layers'),$('skyLayers')];
+let opener,topic,menuScroll=0;
+function showPanel(entry) {
+  let id=entry?.dataset.topic,title='Settings',focus=topic || $('toggle-stars');
+  if(entry===$('clock')) {
+    id='hours';title='Time';focus=$('close');
+  } else if(entry===$('skyLayers')) {
+    id='layerList';title='Layers';focus=layerInputs[0];
+    syncLayers();
+  } else if(entry) {
+    title=entry.querySelector('span').firstChild.textContent;
+    focus=$('back');
   }
-  for(const {label,slot,row,button} of shortcuts) {
-    if(quick) row.insertBefore(label,button);else slot.after(label);
+  for(const section of panel.querySelectorAll('section')) section.hidden=section.id!==id;
+  $('menu').hidden=!!id;
+  $('cleanSky').hidden=!!id;
+  $('back').hidden=!entry?.dataset.topic;
+  $('panelTitle').textContent=title;
+  if(id==='site') {
+    $('homeStatus').textContent='';
+    updateViewPreview();
   }
-  $('backQuick').hidden=quick;$('quickStatus').hidden=!quick;
-  $('allSettings').hidden=!quick;
-  $('quick').hidden=!quick;$('menu').hidden=quick;
-  panel.scrollTop=quick && origin?quickScroll:0;
-  const focus=quick?origin || $('skyMode'):$('backQuick');
+  if(id==='hours') {clockKey=null;eventKey=null;showTime(new Date(skyTime()));}
+  panel.scrollTop=id?0:menuScroll;
   focus.focus({preventScroll:true});
-  if(quick && origin) focus.scrollIntoView({block:'nearest'});
+  if(!id && topic) focus.scrollIntoView({block:'nearest'});
 }
-$('allSettings').onclick=()=>settingsPage(false,$('allSettings'));
-$('backQuick').onclick=()=>settingsPage(true,quickOrigin);
-const pages=[...document.querySelectorAll('#menu [data-page]')];
-let activePage;
-function expand(button) {
-  const focus=button || activePage || pages[0];
-  for(const entry of pages) {
-    entry.setAttribute('aria-expanded',entry===button);
-    $(entry.dataset.page).hidden=entry!==button;
-  }
-  activePage=button;
-  if(button?.dataset.page==='hours') {clockKey=null;eventKey=null;showTime(new Date(skyTime()));}
-  focus.focus({preventScroll:true});
-  const panel=$('panel');
-  panel.scrollTop+=focus.getBoundingClientRect().top-panel.querySelector('.title').getBoundingClientRect().bottom-6;
-}
-for(const entry of pages) entry.onclick=()=>expand(activePage===entry?null:entry);
-$('layers').onclick=$('close').onclick=()=>{
-  $('panel').hidden=!$('panel').hidden;
-  $('layers').setAttribute('aria-expanded',!$('panel').hidden);
-  if(!$('panel').hidden) {pointer=null;tooltip();summary();settingsPage(true);} else $('layers').focus({preventScroll:true});
+function openPanel(button) {
+  if(!panel.hidden && opener===button) {closePanel();return;}
+  opener=button;topic=null;menuScroll=0;
+  pointer=null;tooltip();panel.hidden=false;
+  for(const trigger of panelButtons) trigger.setAttribute('aria-expanded',trigger===button);
+  showPanel(button===$('layers')?null:button);
   wake();
+}
+function closePanel() {
+  panel.hidden=true;
+  opener.setAttribute('aria-expanded',false);
+  opener.focus({preventScroll:true});
+  wake();
+}
+for(const button of document.querySelectorAll('[data-topic]')) button.onclick=()=>{
+  topic=button;menuScroll=panel.scrollTop;showPanel(button);
 };
-$('setPlace').onclick=()=>{$('close').click();map();};
-$('restoreView').onclick=()=>{$('close').click();$('home').click();};
-$('clock').onclick=()=>{
-  if($('panel').hidden) $('layers').click();
-  settingsPage(false);expand(pages.find(b=>b.dataset.page==='hours'));
+$('back').onclick=()=>showPanel(null);
+$('close').onclick=closePanel;
+for(const button of panelButtons) button.onclick=()=>openPanel(button);
+$('setPlace').onclick=()=>{closePanel();map();};
+$('saveView').onclick=()=>{
+  // Save the effective angles even when the initial window or a flight limits the view.
+  view.home=viewpoint({...current,windowMode:false,autoAlt:false});
+  $('homeStatus').textContent=persist()?'Home view saved.':'Home is available until you reload.';
 };
+$('restoreView').onclick=()=>{closePanel();$('home').click();};
 $('liveTime').onclick=()=>$('now').click();
 window.onkeydown=e=>{
-  if(!$('setup').hidden || document.querySelector('dialog[open]')) return;
-  if(e.key==='/' && !e.target.matches('input,select')) {e.preventDefault();$('find').click();return;}
-  if(e.key==='Escape' && !$('house').open && !$('detail').open && $('setup').hidden && !$('panel').hidden) {
-    if(!$('menu').hidden && activePage) expand();else $('close').click();
+  if(document.querySelector('dialog[open]')) return;
+  if(!$('setup').hidden) {
+    if(e.key==='Escape' && view.lat!==null) ($('legend').hidden?$('cancel'):$('exitMap')).click();
+    return;
   }
+  if(e.key==='/' && !e.target.matches('input,select')) {e.preventDefault();$('find').click();return;}
+  if(e.key==='Escape' && !panel.hidden) closePanel();
 };
 $('fullscreen').hidden=!document.fullscreenEnabled;
 $('fullscreen').onclick=async()=>{
@@ -629,8 +844,16 @@ $('fullscreen').onclick=async()=>{
   catch {notice('Full screen is unavailable.');}
 };
 const canvas=$('sky');
+let tapAction;
+canvas.onclick=()=>{
+  const action=tapAction;
+  tapAction=null;
+  action?.();
+};
+canvas.onpointercancel=()=>{tapAction=null;};
 canvas.onpointerdown=e=>{
-  if(!$('panel').hidden) {$('close').click();return;}
+  tapAction=null;
+  if(!panel.hidden) {e.preventDefault();closePanel();return;}
   if(document.body.classList.contains('idle') && e.pointerType==='touch') {wake();return;}
   stopMotion();
   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,az:view.az,alt:current.alt};
@@ -649,16 +872,52 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
   if(!drag || Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>4) return;
+  const touch=e.pointerType==='touch';
   const row=draw.buildingAt(e.clientX,e.clientY);
-  if(!row && view.info && view.mode!=='ambient') {
-    const item=draw.nearest(e.clientX,e.clientY,e.pointerType!=='touch');
-    if(item && (item.trail?view.satInfo:view.skyInfo)) inspectObject(item);
+  let action;
+  if(row) {
+    action=()=>select(row);
+  } else {
+    const item=draw.nearest(e.clientX,e.clientY,!touch);
+    if(!item) return;
+    action=()=>inspectObject(item);
   }
-  if(row && view.mode!=='ambient' && view.info && view.cityInfo) select(row);
+  // Opening a dialog on touch release can send the same tap's click to a new button.
+  if(touch) tapAction=action;
+  else action();
 };
 canvas.onlostpointercapture=()=>{drag=null;persist();};
 canvas.onpointerleave=e=>{if(e.pointerType==='mouse'){pointer=null;tooltip();}};
+const bearing=$('bearing');
+function adjustCamera(values) {
+  stopMotion();
+  Object.assign(view,values);
+  $('homeStatus').textContent='';
+  persist();sync();
+}
+function turnCompass(e) {
+  const box=bearing.querySelector('svg').getBoundingClientRect();
+  const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
+  if(Math.hypot(x,y)<6) return;
+  adjustCamera({az:wrap(Math.atan2(x,-y)*180/Math.PI)});
+}
+bearing.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0) return;
+  bearing.setPointerCapture(e.pointerId);
+  turnCompass(e);
+};
+bearing.onpointermove=e=>{
+  if(bearing.hasPointerCapture(e.pointerId)) turnCompass(e);
+};
+bearing.onkeydown=e=>{
+  const delta={ArrowLeft:-1,ArrowRight:1,ArrowDown:-1,ArrowUp:1}[e.key];
+  if(!delta && e.key!=='Home' && e.key!=='End') return;
+  e.preventDefault();
+  adjustCamera({az:delta?wrap(current.az+delta*(e.shiftKey?10:1)):e.key==='Home'?0:359});
+};
+$('tilt').oninput=()=>adjustCamera({alt:Number($('tilt').value),autoAlt:false});
 function setZoom(level) {
+  $('homeStatus').textContent='';
   view.fov=zoomAngle(level);view.windowMode=false;
 }
 $('zoom').oninput=()=>{stopMotion();setZoom(+$('zoom').value);persist();sync();};
@@ -685,7 +944,7 @@ function siteFor(scene) {
   return {lat,lng,eye,az,alt,fov,litOnly,trails,tails:scene.tails,floor:(eye-1.5)/3+1,width:innerWidth,height:innerHeight};
 }
 function siteKey() {
-  return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.trails,view.tails,view.mode].join('/');
+  return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.trails,view.tails,view.mode,view.cleanSky].join('/');
 }
 function satelliteFrame(scene,date) {
   if(!worker || !records.length || !scene.satellites) return;
@@ -709,7 +968,7 @@ function receive({data:{type,key,result,error,camera}}) {
     const {sat,time}=result;
     $('passResult').textContent=`${sat.name} · ${new Date(time).toLocaleString('en-GB')}`;
     $('close').click();playback(1,time);
-    fly({az:sat.at[0],alt:Math.min(89.99,sat.at[1]),autoAlt:false},sat);
+    fly({az:sat.at[0],alt:Math.min(89.99,sat.at[1]),autoAlt:false},sat,true);
     notice(`Tracking ${sat.name} · Select LIVE to return to now`);setTimeout(()=>notice(''),4500);
     return;
   }
@@ -736,7 +995,7 @@ async function refresh() {
     worker.postMessage({type:'catalog',records:next});
     records=next;orbitRevision++;orbitError=false;
   } catch {orbitError=true;}
-  summary();paint();setTimeout(refresh,3600000);
+  paint();setTimeout(refresh,3600000);
 }
 playback(1,Date.now(),true);
 if(view.lat===null) map();else {$('night').hidden=false;sync();city();}
@@ -795,7 +1054,6 @@ function animate(now) {
     last=now;
   } else if(pending) {
     pending=false;if(!tracking) current=framing(view,innerWidth,innerHeight);heading();
-    if(!$('panel').hidden) summary();
     last=now;paint();
   } else if(rate && now-last>=interval) {last=now;paint();}
   requestAnimationFrame(animate);

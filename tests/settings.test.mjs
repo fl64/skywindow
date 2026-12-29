@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 test('legacy settings survive display overrides',()=>{
   globalThis.localStorage={getItem:()=>JSON.stringify({science:true,grid:true,trails:true,addresses:true,heights:{137:18}})};
   const view=load();assert.equal(view.mode,'science');
-  const ambient=presentation({...view,mode:'ambient'});
+  const ambient=presentation({...view,cleanSky:true});
   assert.ok(!ambient.info && !ambient.grid && !ambient.trails && ambient.lines==='off');
   assert.ok(view.tails && !ambient.tails && !view.allDetails);
   assert.ok(view.info && view.grid && view.trails && view.addresses);
@@ -33,7 +33,7 @@ test('deep sky preferences are independent and Ambient only hides the markers',(
   globalThis.localStorage={getItem:()=>JSON.stringify({showStars:false,galaxies:true,blackHoles:true,satellites:false})};
   const view=load();
   delete globalThis.localStorage;
-  const ambient=presentation({...view,mode:'ambient'});
+  const ambient=presentation({...view,cleanSky:true});
   assert.ok(!ambient.galaxies && !ambient.blackHoles);
   assert.ok(view.galaxies && view.blackHoles && !view.satellites && !view.showStars);
 });
@@ -60,8 +60,26 @@ test('mass filters persist independently of Ambient and ignore unsupported limit
     assert.equal(initial.holeMinimum,0);
     save({...initial,holeMinimum:1e8,holeLabels:true,holeCandidates:true,holeAdaptive:false,holeScale:false});
     const view=load();
-    assert.ok(!presentation({...view,mode:'ambient'}).blackHoles);
+    assert.ok(!presentation({...view,cleanSky:true}).blackHoles);
     assert.ok(view.blackHoles && view.holeLabels && view.holeCandidates && !view.holeScale && !view.holeAdaptive);
     assert.equal(view.holeMinimum,1e8);
+  } finally {delete globalThis.localStorage;}
+});
+
+test('legacy Ambient opens a clean Explore view without dropping saved layers',()=>{
+  let value=JSON.stringify({mode:'ambient',science:true,grid:true,lines:'always',galaxies:true,info:true});
+  globalThis.localStorage={getItem:()=>value,setItem:(_,s)=>{value=s;}};
+  try {
+    const view=load();
+    assert.equal(view.mode,'explore');
+    assert.ok(view.cleanSky && view.info && view.grid && view.galaxies);
+    view.mode='science';
+    save(view);
+    const stored=load();
+    assert.ok(stored.cleanSky && !presentation(stored).science);
+    stored.cleanSky=false;
+    const scene=presentation(stored);
+    assert.ok(scene.science && scene.grid && scene.galaxies && scene.info);
+    assert.equal(scene.lines,'always');
   } finally {delete globalThis.localStorage;}
 });
