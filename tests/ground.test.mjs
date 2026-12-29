@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {groundRay,groundTones} from '../js/ground.js';
+import {groundRay,groundTones,streetCamera} from '../js/ground.js';
 import {camera,rad} from '../js/projection.js';
 import {skyline} from '../js/horizon.js';
 test('ground coordinates match building bases across north at both eye heights',()=>{
@@ -41,4 +41,15 @@ test('ground light follows sky tint and haze without a warm daylight base',()=>{
   const noon=groundTones({...night,day:1,mist:[205,230,239]});
   assert.ok(noon.near[2]>noon.near[0] && noon.near[0]>dark.near[0]);
   assert.ok(groundTones({...night,twilight:1,mist:[216,160,155]}).near[0]>dark.near[0]);
+});
+test('near road geometry clips behind the viewer and stays on the ground plane',()=>{
+  const view={eye:9,az:0,alt:-25,fov:66};
+  const {polygon}=streetCamera(view,1000,880),ray=groundRay(view,1000/880);
+  const ring=polygon([[-3,-50],[3,-50],[3,40],[-3,40]]);
+  assert.equal(ring.length,4);
+  for(const [x,y] of ring) {
+    const [east,north]=ray(x/1000,y/880);
+    assert.ok(Math.abs(Math.abs(east)-3)<1e-6 && north<=40.00001);
+  }
+  assert.deepEqual(polygon([[0,-50],[1,-50],[1,-60]]),[]);
 });

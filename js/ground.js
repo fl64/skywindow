@@ -1,6 +1,6 @@
 import {raster,layers,size,scale} from './surfaces.js';
-import {rad,clamp} from './projection.js';
-import {mix} from './atmosphere.js';
+import {rad,clamp,frustum} from './projection.js';
+import {mix,css} from './atmosphere.js';
 
 // Intersect a camera ray with the same zero-height plane as the wall vertices.
 export function groundRay(view,aspect) {
@@ -29,35 +29,81 @@ export function groundTones(light) {
   const far=mix(near,light.mist,.04+.15*light.haze);
   return {near,far};
 }
-function drawCurbs(b,edges,view,w,h,horizon,day) {
+// Clip in camera space before projecting. A road may run beneath the observer.
+export function streetCamera(view,w,h) {
   const a=view.az*rad,p=view.alt*rad,f=w/(2*Math.tan(view.fov*rad/2));
   const sa=Math.sin(a),ca=Math.cos(a),sp=Math.sin(p),cp=Math.cos(p);
-  function point(x,y) {
+  function point([x,y]) {
     const ahead=x*sa+y*ca;
     return [x*ca-y*sa,ahead*sp+view.eye*cp,ahead*cp-view.eye*sp];
   }
-  b.save();b.beginPath();b.rect(0,horizon,w,h-horizon);b.clip();b.beginPath();
-  for(const [x,y,u,v] of edges) {
-    let left=point(x,y),right=point(u,v);
-    if(left[2]>right[2]) [left,right]=[right,left];
-    if(right[2]<=.1) continue;
-    if(left[2]<.1) {
-      const t=(.1-left[2])/(right[2]-left[2]);
-      left=left.map((n,i)=>n+t*(right[i]-n));
+  function polygon(ring) {
+    const out=[];
+    let last=point(ring.at(-1));
+    for(const vertex of ring) {
+      const next=point(vertex);
+      if((last[2]>.1)!==(next[2]>.1)) {
+        const t=(.1-last[2])/(next[2]-last[2]);
+        out.push(last.map((n,i)=>n+t*(next[i]-n)));
+      }
+      if(next[2]>.1) out.push(next);
+      last=next;
     }
-    b.moveTo(w/2+f*left[0]/left[2],h/2+f*left[1]/left[2]);
-    b.lineTo(w/2+f*right[0]/right[2],h/2+f*right[1]/right[2]);
+    return out.map(([x,y,z])=>[w/2+f*x/z,h/2+f*y/z]);
   }
-  b.lineWidth=1.4;b.strokeStyle=`rgba(153,177,200,${.09+.05*day})`;b.stroke();b.restore();
+  return {point,polygon,f};
+}
+function streetPaths(mesh,view,w,h) {
+  const {point,polygon,f}=streetCamera(view,w,h);
+  const paths={lamps:[]},inFrame=frustum(view,w,h);
+  for(const key of ['edges','roads','paths']) {
+    const path=paths[key]=new Path2D();
+    for(const ring of mesh[key]) {
+      if(!inFrame(ring.box,0)) continue;
+      const poly=polygon(ring);
+      if(poly.length<3 || poly.every(([x])=>x<0) || poly.every(([x])=>x>w) ||
+        poly.every(([,y])=>y<0) || poly.every(([,y])=>y>h)) continue;
+      path.moveTo(...poly[0]);
+      for(let i=1;i<poly.length;i++) path.lineTo(...poly[i]);
+      path.closePath();
+    }
+  }
+  for(const lamp of mesh.lamps) {
+    const [x,y,z]=point(lamp);
+    if(z<=.1) continue;
+    const u=w/2+f*x/z,v=h/2+f*y/z,r=Math.min(w,9*f/z);
+    if(u>=-r && u<w+r && v>=-r && v<h+r) paths.lamps.push([u,v,r,clamp(view.eye/z,.08,1)]);
+  }
+  return paths;
+}
+function drawStreets(b,paths,view,w,h,horizon,light,near,far) {
+  b.save();b.beginPath();b.rect(0,horizon,w,h-horizon);b.clip();
+  const ray=groundRay(view,w/h);
+  for(const [key,offset] of [['edges',36],['roads',21],['paths',30]]) {
+    const tone=near.map((n,i)=>n+offset*(1+.65*light.day)-i*(key==='paths'?3:1));
+    const gradient=b.createLinearGradient(0,horizon,0,h);
+    for(const t of [0,.01,.025,.05,.1,.2,.4,.7,1]) {
+      const z=ray(.5,(horizon+t*(h-horizon))/h)?.[2] ?? Infinity;
+      gradient.addColorStop(t,css(mix(far,tone,Math.exp(-z/390))));
+    }
+    b.fillStyle=gradient;b.fill(paths[key]);
+  }
+  if(light.day<1) for(const [x,y,r,squash] of paths.lamps) {
+    b.save();b.translate(x,y);b.scale(1,squash);
+    const glow=b.createRadialGradient(0,0,0,0,0,r);
+    glow.addColorStop(0,'#ffcb83');glow.addColorStop(.24,'#ffcb8366');glow.addColorStop(1,'#ffcb8300');
+    b.globalAlpha=.48*(1-light.day);b.fillStyle=glow;b.fillRect(-r,-r,r*2,r*2);b.restore();
+  }
+  b.restore();
 }
 export function groundLayer() {
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-  let previous,source,options,map,refined;
+  let previous,source,options,map,refined,paths,cameraKey;
   return (b,view,light,w,h,horizon,contacts)=>{
     const rows=view.ground && view.surfaces?.length?view.surfaces:null;
     const selected=layers.map(key=>+view[key]).join('')+view.streetLights;
     if(rows!==source || selected!==options) {
-      source=rows;options=selected;map=rows?raster(rows,view):null;previous=null;
+      source=rows;options=selected;map=rows?raster(rows,view):null;previous=null;cameraKey=null;
     }
     const {near,far}=groundTones(light);
     const key=[w,h,Math.round(light.day*100),view.eye,view.az,view.alt,view.fov,...near.map(Math.round),...far.map(Math.round)].join('/');
@@ -77,12 +123,11 @@ export function groundLayer() {
           const col=Math.floor(size/2+x*scale),row=Math.floor(size/2-n*scale);
           const inside=map && col>=0 && col<size && row>=0 && row<size;
           const pos=4*(row*size+col),alpha=inside?map.pixels[pos+3]/255:0;
-          const lamp=inside && map.lights?map.lights[pos+3]/255*(1-light.day):0;
           for(let c=0;c<3;c++) {
             // Materials are offsets from a neutral courtyard, not fixed daylight colors.
             const offset=alpha?map.pixels[pos+c]-(80+c*5):0;
             const base=near[c]+offset*(.37+.31*light.day)*alpha;
-            image.data[k++]=base+(far[c]-base)*fade+texture*(1-.65*alpha)+lamp*(c===0?102:c===1?74:42)*(1-fade);
+            image.data[k++]=base+(far[c]-base)*fade+texture*(1-.65*alpha);
           }
           image.data[k++]=255;
         }
@@ -90,7 +135,11 @@ export function groundLayer() {
       ctx.putImageData(image,0,0);previous=key;
     }
     b.drawImage(canvas,0,horizon,w,h-horizon);
-    if(map?.edges.length) drawCurbs(b,map.edges,view,w,h,horizon,light.day);
+    if(map) {
+      const camera=[w,h,view.eye,view.az,view.alt,view.fov].join('/');
+      if(camera!==cameraKey) {paths=streetPaths(map.mesh,view,w,h);cameraKey=camera;}
+      drawStreets(b,paths,view,w,h,horizon,light,near,far);
+    }
     if(!contacts?.length) return;
     b.save();b.beginPath();b.rect(0,horizon,w,h-horizon);b.clip();b.lineCap='round';
     for(const [x,y,u,v,size] of contacts) {

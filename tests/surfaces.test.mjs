@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {surface,localSurfaces,curbs} from '../js/surfaces.js';
+import {surface,localSurfaces,curbs,pavement} from '../js/surfaces.js';
 import {nearestRoad} from '../js/search.js';
 import {groundData} from '../js/geodata.js';
 const a={lat:0,lon:179.999},b={lat:0,lon:-179.999},c={lat:.001,lon:179.999};
@@ -43,4 +43,15 @@ test('road navigation checks walls before the road, not beyond it',()=>{
   view.heights[1]=4;
   assert.equal(nearestRoad([street(20)],[wall],view).distance,20);
   assert.equal(nearestRoad([{layer:'roads',points:[[-1000,60],[1000,60]]}],[wall],{eye:1.5,heights:{}}).distance>60,true);
+});
+test('pavement uses meter widths, sidewalks and separate switches',()=>{
+  const rows=[{layer:'roads',width:6,sidewalk:'both',lit:true,points:[[-30,20],[30,20]]},
+    {layer:'paths',width:2,points:[[0,-10],[0,30]]}];
+  const mesh=pavement(rows,{roads:true,paths:true,streetLights:true});
+  assert.equal(mesh.edges.length,1);assert.equal(mesh.paths.length,3);
+  assert.equal(mesh.lamps.length,2);
+  const ys=mesh.roads[0].map(p=>p[1]);
+  assert.equal(Math.max(...ys)-Math.min(...ys),6);
+  assert.equal(pavement(rows,{paths:true}).paths.length,1);
+  assert.equal(pavement(rows,{roads:true}).paths.length,0);
 });
