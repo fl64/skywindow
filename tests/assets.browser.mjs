@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createServer,get} from 'node:http';
 import {createRequire} from 'node:module';
 import test from 'node:test';
@@ -61,7 +62,7 @@ test('a normal reload replaces cached menu assets without clearing preferences',
     });
     assert.equal(worker,200);
   } else assert.equal(orbitStatus,200);
-  const files=requests.filter(path=>/\.(css|js)$/.test(path));
+  const files=requests.map(path=>path.split('?')[0]).filter(path=>/\.(css|js)$/.test(path));
   const prefix=files.find(path=>path.endsWith('/js/app.js')).slice(0,-'js/app.js'.length);
   assert.match(prefix,/^\/assets\/[a-f0-9]+\/$/);
   assert.ok(files.every(path=>path.startsWith(prefix)),files.join(', '));
@@ -69,4 +70,42 @@ test('a normal reload replaces cached menu assets without clearing preferences',
     assert.ok(files.includes(prefix+file),file);
   }
   assert.deepEqual(errors,[]);
+});
+
+test('Pages reload opens Shared Sky with the previous modules cached',async t=>{
+  const modules=['app','settings','renderer','geodata','trajectory'];
+  const prefix='/skywindow/';
+  let legacy=true;
+  const server=createServer(async(req,res)=>{
+    const path=new URL(req.url,'http://localhost').pathname.slice(prefix.length) || 'index.html';
+    if(!/^(index\.html|(js|css|vendor|data)\/[\w.-]+)$/.test(path)) return res.writeHead(404).end();
+    const type={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json'};
+    try {
+      let body;
+      if(legacy && path==='index.html') {
+        body=modules.map(name=>'<script type="module" src="js/'+name+'.js"></script>').join('');
+      } else if(legacy) body='window.oldModules=(window.oldModules || 0)+1';
+      else body=await readFile(new URL('../'+path,import.meta.url));
+      res.writeHead(200,{'Content-Type':type[path.split('.').pop()] || 'application/octet-stream',
+        'Cache-Control':'max-age=600'});
+      res.end(body);
+    } catch {res.writeHead(404).end();}
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage();
+  page.setDefaultTimeout(8000);
+  await page.goto('http://127.0.0.1:'+server.address().port+prefix);
+  assert.equal(await page.evaluate(()=>window.oldModules),modules.length);
+  await page.evaluate(()=>localStorage.setItem('skywindow.v1',JSON.stringify({lat:52,lng:13,city:false,roads:false,satellites:false})));
+  legacy=false;
+  await page.reload();
+  assert.equal(await page.evaluate(()=>window.oldModules),undefined);
+  await page.waitForSelector('#find:enabled');
+  assert.ok(await page.isEnabled('#sharedSky'));
+  await page.click('#sharedSky');
+  assert.ok(await page.isVisible('#sharedDialog'));
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage['skywindow.v1']).city),false);
 });

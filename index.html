@@ -416,5 +416,16 @@
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/astronomy.js"></script>
 <script src="vendor/satellite.js"></script>
-<script type="module" src="js/app.js"></script>
+<!-- Pages caches modules independently. Update changed imports with the entry URL. -->
+<script type="importmap">
+{
+  "imports": {
+    "./js/settings.js": "./js/settings.js?v=932379b",
+    "./js/geodata.js": "./js/geodata.js?v=932379b",
+    "./js/renderer.js": "./js/renderer.js?v=932379b",
+    "./js/trajectory.js": "./js/trajectory.js?v=932379b"
+  }
+}
+</script>
+<script type="module" src="js/app.js?v=932379b"></script>
 </body></html>

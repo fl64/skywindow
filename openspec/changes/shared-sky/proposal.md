@@ -9,3 +9,5 @@ Add Shared Sky to the dock. Exchange approximate locations by hand. Show a brigh
 ## Impact
 
 Only the browser compares directions. No account, remote skyline request, live presence or weather forecast is included.
+
+Keep the heart usable after an ordinary GitHub Pages reload with cached scripts.

@@ -31,3 +31,8 @@ The viewer SHALL compare two sites locally at simulation time. It SHALL expose o
 
 - **WHEN** the observer leaves Shared Sky
 - **THEN** the original view returns and the received location is discarded
+
+#### Scenario: Update on GitHub Pages
+
+- **WHEN** a returning observer reloads with previous scripts in the browser cache
+- **THEN** the heart opens Shared Sky when search becomes ready and saved settings remain available

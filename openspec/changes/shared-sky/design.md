@@ -9,3 +9,5 @@ Keep the camera snapshot separate from saved settings. Reuse the camera flight. 
 Load missing surroundings only when the observer confirms the checked setup options. Reuse cached data on reload. Discard results from previous locations. Preserve opt-outs and height corrections. No map request follows a Shared Sky code.
 
 Use warm accents on shared stars so the comparison remains visible in a field that both observers share. Keep planets unchanged.
+
+Pages can reuse an older script for ten minutes. Version the entry URL and map changed imports to release URLs relative to the project root. Docker already isolates the module graph under a content hash.

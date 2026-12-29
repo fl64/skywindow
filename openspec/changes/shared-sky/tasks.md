@@ -8,3 +8,6 @@
 ## 2. Surroundings
 - [x] 2.1 Verify setup defaults, opt-out, offline fallback and reuse.
 - [x] 2.2 Validate specifications and run regression tests.
+
+## 3. Pages updates
+- [x] 3.1 Test the heart with cached scripts and saved preferences on a project subpath.
