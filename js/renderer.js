@@ -164,6 +164,22 @@ export function renderer(canvas) {
         if(text) label(text,x+r+6,y-5,darkInk?'#142942':p.body?'#ffe5b6':'#d2e6ff');
       }
     }
+    for(const p of sky.markers(view)) {
+      const pos=project(...p.at);
+      if(!pos) continue;
+      const [x,y]=pos;
+      if(x<0 || x>w || y<0 || y>h || covered(x,y)) continue;
+      const galaxy=p.layer==='galaxies',color=galaxy?'#9ee3ff':'#ffb986';
+      const r=clamp(3+30/view.fov,3,7);
+      b.beginPath();
+      if(galaxy) b.ellipse(x,y,r,r*.52,-.55,0,tau);
+      else b.arc(x,y,r,0,tau);
+      b.strokeStyle='#132239';b.lineWidth=2.6;b.stroke();
+      b.strokeStyle=color;b.lineWidth=1.2;b.stroke();
+      if(!galaxy) dot(b,x,y,r*.54,'#131227');
+      objects.push({...p,x,y,radius:r});
+      if(view.science && view.info && view.skyInfo) label(p.name,x+r+4,y-4,darkInk?'#142942':color);
+    }
     b.restore();
     if(horizon<h) {
       ground(b,view,light,w,h,horizon,profile?.contacts);
@@ -326,7 +342,7 @@ export function pickObject(objects,x,y,precise) {
   for(const p of objects || []) {
     const distance=(x-p.x)**2+(y-p.y)**2;
     if(distance>best) continue;
-    const radius=p.body==='Sun'?10:p.body==='Moon'?9:3;
+    const radius=p.body==='Sun'?10:p.body==='Moon'?9:p.radius || 3;
     if(precise && distance>radius*radius) continue;
     target=p;best=distance;
   }

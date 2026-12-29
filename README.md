@@ -18,7 +18,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 3. Select a landmark in the direction you face.
 4. Open the sky view. Drag to change direction. Scroll to zoom. Scroll sideways or use Shift + scroll to turn.
 
-Use `docker compose stop` and `docker compose start` to stop and start both services. The web service starts without waiting for the orbit update.
+Use `docker compose stop` and `docker compose start` to stop and start the services. The web service starts without waiting for the orbit update.
 
 <details>
 <summary>View, privacy, data sources and checks</summary>
@@ -29,7 +29,11 @@ The interface uses English. Settings group the controls by observer, zoom, sky, 
 Move Zoom toward Wider to see more of the sky or toward Closer to enlarge objects. The map shows the same zoom control. Science shows the direction, tilt and horizontal angle.
 Home restores the original direction, tilt and zoom. It does not change the time or the layers.
 
-Settings opens the sky style and the switches for buildings, roads, stars and satellites. Select All settings for the full menu. Quick settings stays in the header. Click or tap the sky to close settings without selecting an object. Unavailable options stay in place and keep their values. Select a heading to expand its section. Select another heading to collapse the first section.
+Settings opens Quick settings. Choose the sky style, then select Stars, Sun, Moon and planets, Galaxies, Black holes or Satellites. Buildings and Roads are under Surroundings. Ambient hides galaxy and black hole markers without changing the switches.
+
+Use the arrow beside Stars, Satellites, Buildings or Roads to open details without switching the layer on or off. For a magnitude limit, open Star settings and turn off Full catalog. Select Quick settings to return to the same row. Opening details does not request map data.
+
+Select All settings in the header to browse all seven sections. Select a heading to expand it or select it again to collapse it. Click or tap the sky to close settings without selecting an object. Unavailable options stay in place and keep their values.
 Use the information button to hide labels and hover cards. Each layer has its own information switch. These switches retain your field selections.
 
 - Ambient hides technical overlays. Move the pointer or tap the screen to show the controls.
@@ -49,6 +53,18 @@ Watch sunset to sunrise starts at 600 times normal speed. Pause and resume the p
 The full catalog option removes the magnitude filter. The local catalog contains 5,044 stars through magnitude 6 and 112,910 additional HYG stars with HIP identifiers. The faintest entry is 14.08. Coverage is not complete to that magnitude. Star colors approximate the catalog B−V indices. A neutral white point indicates a missing index. The display does not reproduce the measured spectrum.
 The sky model ignores clouds, light pollution and atmospheric refraction. Celestial keeps stars visible by day. Natural hides them in daylight. Deep Night removes sunlight.
 The app enlarges the Sun and Moon. Twinkling simulates changes in brightness near the horizon.
+
+## Sky catalogs
+
+Galaxies and Black holes are off by default. In Explore or Science, enable either layer independently of Stars. Blue ellipses mark galaxies and groups. Orange rings mark black hole systems. These symbols show catalog directions, not observed shapes, sizes or light. Ambient hides the symbols. The sky style does not simulate their optical visibility.
+
+Zoom in for fainter galaxies. The filter uses V magnitude when available, otherwise B. At 30° or closer, the viewer includes BlackCAT candidates. At 5° it includes entries without a magnitude. The horizon and buildings still block markers. Use Search for names or identifiers such as M31, NGC 224 and M87*. A galaxy and its central black hole can share a direction. Select them separately in Search.
+
+Open All settings → Sky → Local catalogs for counts and local snapshot dates (UTC). These are not observation dates. The browser reads local data on startup and checks local file dates every minute. Static hosting uses the bundled files unless you supply updated snapshots. The bundled star files are the fallback when `data/star-catalog.json` is absent.
+
+Compose starts the `catalogs` updater independently of the web server. It checks sources at startup and once a day. It uses conditional requests when supported. Otherwise it compares SHA-256 digests after download. It rejects incomplete catalogs, invalid positions and shrinking snapshots. An update replaces one complete JSON file at a time in a separate volume. A failed update keeps the previous file. Check `docker compose logs --tail 10 catalogs`. The web server mounts the volume read-only. The updater does not receive your location.
+
+To refresh a static installation, run `python3 -B scripts/update-catalogs.py --output /path/to/served/data` with Python 3.11 or later. Do not use the repository as a runtime cache. Select a single catalog with `--catalog galaxies`, `--catalog black-holes` or `--catalog star-catalog`.
 
 ## City and privacy
 
@@ -79,11 +95,11 @@ Select Satellites → Show next pass to follow a predicted satellite. The search
 
 Run `python3 scripts/update-satellites.py` with Python 3.11 or later. The script checks the digest and count from [Orbit Data](https://orbit-data.mikepreston.org/v1/status/gp/active.json) for the [CelesTrak active catalog](https://orbit-data.mikepreston.org/v1/gp/active.json). It keeps the old file if validation fails. Use `--file` to import a complete active CSV or OMM JSON file. Use `--watch` for six-hour checks. The browser reads the local file at startup and once per hour.
 
-Compose starts the orbit updater with the viewer. It checks at startup and every six hours. The web server reads only `satellites.json` from the `skywindow-orbits` volume. An empty volume falls back to the bundled file. A failed download leaves the last validated file in place. The other catalogs always come from the web image. Use `docker compose logs --tail 5 orbits` to check the updater.
+Compose starts the orbit updater with the viewer. It checks at startup and every six hours. The web server reads only `satellites.json` from the `skywindow-orbits` volume. An empty volume falls back to the bundled file. A failed download leaves the last validated file in place. Other catalog updates use the separate `catalogs` volume. Use `docker compose logs --tail 5 orbits` to check the updater.
 
-The updater uses a bridge network by default. On Linux, set `SKYWINDOW_NETWORK=host` only if the bridge cannot reach Orbit Data and you accept host network access for the updater. Keep the web service on localhost. To reuse an existing writable cache, set `SKYWINDOW_CACHE` to its volume name before running Compose.
+The updater uses a bridge network by default. On Linux, set `SKYWINDOW_NETWORK=host` only if the bridge cannot reach the data sources and you accept host network access for both updaters. Keep the web service on localhost. To reuse an existing writable cache, set `SKYWINDOW_CACHE` to its volume name before running Compose.
 
-Planet positions use the bundled Astronomy Engine for the observer and simulation time. Star positions use the bundled catalog coordinates. Neither model receives live measurements. Rebuild the image to install a new model or star catalog.
+Planet positions use the bundled Astronomy Engine for the observer and simulation time. Star positions use local catalog coordinates. Neither model receives live measurements. Rebuild the image to install a new model or change the source versions.
 
 The browser calculates satellite positions from orbital elements, not live telemetry. It hides orbits at least 72 hours from their epoch.
 The optional path shows the next two minutes. Brightness depends on distance and the shadow of Earth. A marker does not guarantee visibility.
@@ -94,6 +110,8 @@ Use an HTTPS proxy for public access. For static hosting, serve only `index.html
 Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and the terms of each data source before public use.
 
 - Map and buildings: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+- `data/galaxies.json`: [OpenNGC, Mattia Verga](https://github.com/mattiaverga/OpenNGC), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The adapted data retains that license. The main NGC/IC table supplies 10,482 individual galaxies and 268 pair, triplet and group entries. These are catalog records, not a count of unique galaxies in the universe.
+- `data/black-holes.json`: [BlackCAT](https://www.astro.puc.cl/BlackCAT/transients.php), [Corral-Santana et al. 2016, A&A 587, A61](https://www.astro.puc.cl/BlackCAT/citation.php). The bundled transient table has 75 systems. The viewer separates the 20 bold entries from the 55 candidate entries. The two supermassive targets Sagittarius A* and M87* use published coordinates from [eht-imaging](https://github.com/achael/eht-imaging/blob/main/ehtim/const_def.py). This is not a census of supermassive black holes or persistent binaries. Check data redistribution rights before publication.
 - `data/hyg.json`: [HYG 4.1, David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This adapted subset retains the same license. It excludes HIP identifiers already in `stars.json`. Each row contains right ascension in degrees, declination, magnitude, B−V, HIP number, name or designation, distance in light-years, spectrum and constellation. Unknown color indices and distances are null. Source CSV SHA-256: `d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd`.
 - `data/stellar.json`: [HYG 4.1, David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This subset retains the same license. It maps Hipparcos IDs to a name or designation, distance in light-years and spectral class. It excludes unknown distances.
 - `data/milky-way.png`: five [d3-celestial Milky Way contours](https://github.com/ofrohn/d3-celestial/blob/master/data/milkyway.json). [Olaf Frohn credits Jose R. Vieira](https://github.com/ofrohn/d3-celestial/blob/master/readme.md) for the Milky Way Outline Catalog. The library uses the BSD license. Check the separate terms for the original contours before redistribution. The local texture combines the levels with soft edges in J2000 coordinates. It is not a photograph.
@@ -106,8 +124,11 @@ Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) an
 ```sh
 for f in js/*.js; do node --check "$f" || exit 1; done
 node --test tests/*.test.mjs
+python3 -B -m unittest discover -s tests -p test_catalogs.py
 OPENSPEC_TELEMETRY=0 openspec validate --all --strict
 ```
+
+With Playwright and its Chromium browser available to Node, run `node --test tests/menu.browser.mjs`. The menu tests serve local files in an isolated browser and block requests to map providers.
 
 1. Select a landmark due north. Check that the heading is N and Science shows 0°.
 2. Disable satellites. Reload the page. Check the heading and the satellite switch.

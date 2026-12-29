@@ -26,14 +26,44 @@ async function galaxy() {
   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
   return ctx.getImageData(0,0,720,360).data;
 }
+const files=['star-catalog','galaxies','black-holes'];
+async function read(name,modified) {
+  const response=await fetch(`data/${name}.json`,{cache:'no-cache'});
+  if(!response.ok || response.status===204) throw Error(name);
+  const file=await response.json();
+  if(modified) modified[name]=response.headers?.get('Last-Modified');
+  return file;
+}
+
+export async function catalogsChanged(data) {
+  const changes=await Promise.allSettled(files.map(async name=>{
+    const response=await fetch(`data/${name}.json`,{method:'HEAD',cache:'no-store'});
+    if(!response.ok || response.status===204) return false;
+    return response.headers.get('Last-Modified')!==data.modified[name];
+  }));
+  return changes.some(change=>change.status==='fulfilled' && change.value);
+}
+
+async function snapshot(name,modified) {
+  const file=await read(name,modified);
+  if(!Array.isArray(file.rows) || !file.rows.length || !file.updated) throw Error(name);
+  if(name==='star-catalog') {
+    if(!Array.isArray(file.extra) || !file.properties || file.rows.length<5044 || file.extra.length<112910) throw Error(name);
+  } else if(!file.rows.every(item=>item?.name && item.eq?.length===2 && item.eq.every(Number.isFinite))) throw Error(name);
+  return file;
+}
+
 export async function catalog() {
-  async function read(name) {
-    const response=await fetch(`data/${name}.json`);
-    if (!response.ok) throw Error(name);
-    return response.json();
+  const modified={};
+  async function stellar() {
+    const runtime=await snapshot('star-catalog',modified).catch(()=>null);
+    if(runtime) return [runtime.rows,runtime.properties,runtime.extra,runtime.updated];
+    const bundled=await Promise.all([read('stars'),read('stellar').catch(()=>({})),read('hyg').catch(()=>[])]);
+    return [...bundled,'2026-12-27'];
   }
-  const [stars,lines,properties,texture,extra]=await Promise.all([read('stars'),read('constellations'),
-    read('stellar').catch(()=>({})),galaxy().catch(()=>null),read('hyg').catch(()=>[])]);
+  const [[stars,properties,extra,starDate],lines,texture,galaxies,holes]=await Promise.all([
+    stellar(),read('constellations'),galaxy().catch(()=>null),
+    snapshot('galaxies',modified).catch(()=>null),snapshot('black-holes',modified).catch(()=>null)]);
   const figures=new Map(),tints=new Map();
   function star(row,alias,ly,spectrum,figure) {
     const seed=row[4],bv=row[3]==='' || row[3]==null?null:Number(row[3]);
@@ -52,7 +82,14 @@ export async function catalog() {
     const item=star(row,row[5],row[6],row[7],figures.get(row[8]));
     vectors.set(item.v,i*3);all.push(item);
   });
-  return [all,lines.map(([name,paths])=>[name,paths.map(path=>path.map(vector))]),texture,vectors];
+  const data=[all,lines.map(([name,paths])=>[name,paths.map(path=>path.map(vector))]),texture,vectors];
+  data.modified=modified;
+  data.starDate=starDate;
+  for(const [layer,file] of [['galaxies',galaxies],['blackHoles',holes]]) {
+    data[layer]=(file?.rows || []).map(item=>({...item,layer,v:vector(item.eq)}));
+    data[layer+'Date']=file?.updated;
+  }
+  return data;
 }
 // Horizontal coordinates// Horizontal coordinates depend on the site and time, not the camera or twinkle phase.
 let previous;
@@ -107,7 +144,23 @@ export function sky(data,view,date) {
       if(view.fullCatalog || star.mag<=view.limit) draw(star,width/2+f*right/depth,height/2-f*high/depth);
     }
   }
-  const chart={points,horizontal,faint,milkyWay:data[2]?milkyWay:null,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
+  function* markers(view) {
+    for(const layer of ['galaxies','blackHoles']) {
+      if(!view[layer]) continue;
+      for(const item of data[layer]) {
+        if(!markerVisible(item,view.fov)) continue;
+        const at=horizontal(item.v);
+        if(at[1]>=0) yield {...item,at};
+      }
+    }
+  }
+  const chart={points,horizontal,faint,markers,milkyWay:data[2]?milkyWay:null,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
   previous={data,second,lat:view.lat,lng:view.lng,chart};
   return chart;
+}
+
+export function markerVisible(item,fov) {
+  if(fov<=5.001) return true;
+  if(item.layer==='blackHoles') return !item.candidate || fov<=30;
+  return Number.isFinite(item.mag) && item.mag<=9+2.5*Math.log2(90/Math.min(90,fov));
 }

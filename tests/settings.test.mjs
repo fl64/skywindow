@@ -27,3 +27,13 @@ test('a steep road view survives a reload',()=>{
   assert.equal(load().alt,-76);
   delete globalThis.localStorage;
 });
+test('deep sky preferences are independent and Ambient only hides the markers',()=>{
+  assert.equal(load().galaxies,false);
+  assert.equal(load().blackHoles,false);
+  globalThis.localStorage={getItem:()=>JSON.stringify({showStars:false,galaxies:true,blackHoles:true,satellites:false})};
+  const view=load();
+  delete globalThis.localStorage;
+  const ambient=presentation({...view,mode:'ambient'});
+  assert.ok(!ambient.galaxies && !ambient.blackHoles);
+  assert.ok(view.galaxies && view.blackHoles && !view.satellites && !view.showStars);
+});

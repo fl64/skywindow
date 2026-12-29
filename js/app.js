@@ -4,7 +4,7 @@ import {solarDay,dayKey,shiftDay} from './solar.js';
 import {details} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
-import {catalog,sky} from './astronomy.js';
+import {catalog,catalogsChanged,markerVisible,sky} from './astronomy.js';
 import {orbits,positions} from './satellites.js';
 import {renderer} from './renderer.js';
 import {camera,wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,wheelMotion} from './projection.js';
@@ -17,7 +17,7 @@ let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
 let surfaces=[],groundRequest,groundLoading=false,cityLoading=false;
 let groundError='',cityError='';
-const controls=['tails','allDetails','ground',...layers,'streetLights','showStars','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
+const controls=['tails','allDetails','ground',...layers,'streetLights','showStars','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
@@ -312,6 +312,10 @@ function reason(item,chart) {
   if(blocked) return blocked;
   if(item.trail) return !view.satellites || (view.litOnly && item.shadow)?'Hidden by satellite settings':'';
   if(item.members) return '';
+  if(item.layer) {
+    if(!view[item.layer]) return 'Hidden by sky settings';
+    return markerVisible(item,current.fov)?'':'Zoom in to see this marker';
+  }
   if(item.body?!view.planets:!view.showStars || !view.fullCatalog && item.mag>view.limit) return 'Hidden by sky settings';
   return visibility(atmosphere(view,chart),item)<.01?'Hidden by sky style':'';
 }
@@ -320,7 +324,8 @@ function search() {
   const date=new Date(skyTime()),chart=sky(data,current,date);
   const project=camera(current,innerWidth,innerHeight);
   $('searchTime').textContent=`Sky at ${dateLabel.format(date)} · ${date.toTimeString().slice(0,8)} · device time`;
-  const list=searchRows(index,$('query').value,target=>{
+  const query=$('query').value.replace(/^(NGC|IC)\s*0*(?=\d)/i,'$1 ');
+  const list=searchRows(index,query,target=>{
     const item=locate(target,chart,date),blocked=reason(item,chart);
     if(blocked) return {rank:2,status:blocked};
     const p=project(...item.at);
@@ -331,7 +336,7 @@ function search() {
     const button=document.createElement('button'),kind=document.createElement('small');
     const name=document.createElement('span'),state=document.createElement('span');
     name.textContent=item.name;
-    kind.textContent=item.body?'Solar system':item.members?'Constellation':item.id?'Satellite':`HIP ${item.seed}`;
+    kind.textContent=item.layer?item.info:item.body?'Solar system':item.members?'Constellation':item.id?'Satellite':`HIP ${item.seed}`;
     name.append(kind);state.textContent=status;
     button.dataset.rank=rank;button.append(name,state);
     button.onclick=()=>{$('search').close();inspectObject(item);};
@@ -343,7 +348,7 @@ function search() {
 $('find').onclick=()=>{
   const chart=sky(data,current,new Date(skyTime()));
   index=[...chart.points.filter(p=>p.body),...records.map(({name,id})=>({id,name:id===25544?'ISS':name})),
-    ...new Set(data[1].map(([name])=>name))].map(item=>typeof item==='string'?figure(item):item).concat(data[0]);
+    ...new Set(data[1].map(([name])=>name))].map(item=>typeof item==='string'?figure(item):item).concat(data.galaxies,data.blackHoles,data[0]);
   $('query').value='';search();$('search').showModal();$('query').focus();
 };
 $('query').oninput=search;
@@ -419,7 +424,7 @@ function tooltip() {
   halo.style.left=item.x+'px';halo.style.top=item.y+'px';
   const [az,el]=item.at || [];
   tip.textContent=[item.name,item.figure,item.ly && `${item.ly} light-years`,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
-    item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ`:'',item.info].filter(Boolean).join('\n');
+    item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ${item.band?' · '+item.band:''}`:'',item.info].filter(Boolean).join('\n');
   tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
   tip.style.top=Math.max(6,item.y-tip.offsetHeight-16)+'px';
 }
@@ -498,6 +503,9 @@ function sync() {
     groundLoading?'Loading roads…':groundError || (view.ground && view.roads && surfaces.length && !$('roads').checked?'No roads in this area.':'')].filter(Boolean).join(' ');
   for(const key of ['litOnly','trails']) $(key).disabled=!view.satellites;
   $('mode').value=view.mode;
+  $('ambientHint').hidden=view.mode!=='ambient';
+  $('markerHint').textContent=view.mode==='ambient'?$('ambientHint').textContent:
+    'Zoom in for faint galaxies and black hole candidates.';
   $('info').disabled=view.mode==='ambient';
   $('magnitude').textContent=view.limit+'ᵐ';
   heading();summary();paint();wake();
@@ -526,21 +534,49 @@ $('mode').onchange=()=>{view.mode=$('mode').value;$('mode').blur();persist();syn
 $('inspect').onclick=()=>map(true);
 $('floor').onchange=()=>{$('floor').value=view.floor;};
 // Move the same controls so the quick and full panels cannot disagree.
-const shortcuts=['skyMode','city','roads','showStars','satellites'].map(id=>{
-  const label=$(id).closest('label'),slot=document.createComment(id);
-  label.before(slot);return {label,slot};
+const shortcuts=Array.from(document.querySelectorAll('#quick [data-layer]'),row=>{
+  const id=row.dataset.layer,control=$(id),label=control.closest('label');
+  const slot=document.createComment(id),button=row.querySelector('button');
+  label.before(slot);
+  if(button) button.onclick=()=>{
+    settingsPage(false,button);
+    const section=control.closest('section');
+    expand($('toggle-'+section.id));
+    let target=control;
+    if(id==='showStars' && view.showStars) {
+      $('starOptions').open=true;
+      target=$('fullCatalog');
+    } else if(id==='city') {
+      $('buildingOptions').open=true;
+      target=$('buildingOptions').querySelector('summary');
+    } else if(id==='satellites' && view.satellites) {
+      target=$('litOnly');
+    }
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  };
+  return {label,slot,row,button};
 });
-function settingsPage(quick) {
-  for(const {label,slot} of shortcuts) {
-    if(quick) $('quickLayers').append(label);else slot.after(label);
+let quickOrigin,quickScroll=0;
+function settingsPage(quick,origin) {
+  const panel=$('panel');
+  if(!quick) {
+    quickOrigin=origin;
+    quickScroll=panel.scrollTop;
+  }
+  for(const {label,slot,row,button} of shortcuts) {
+    if(quick) row.insertBefore(label,button);else slot.after(label);
   }
   $('backQuick').hidden=quick;$('quickStatus').hidden=!quick;
+  $('allSettings').hidden=!quick;
   $('quick').hidden=!quick;$('menu').hidden=quick;
-  $('panel').scrollTop=0;
-  (quick?$('skyMode'):$('backQuick')).focus({preventScroll:true});
+  panel.scrollTop=quick && origin?quickScroll:0;
+  const focus=quick?origin || $('skyMode'):$('backQuick');
+  focus.focus({preventScroll:true});
+  if(quick && origin) focus.scrollIntoView({block:'nearest'});
 }
-$('allSettings').onclick=()=>settingsPage(false);
-$('backQuick').onclick=()=>settingsPage(true);
+$('allSettings').onclick=()=>settingsPage(false,$('allSettings'));
+$('backQuick').onclick=()=>settingsPage(true,quickOrigin);
 const pages=[...document.querySelectorAll('#menu [data-page]')];
 let activePage;
 function expand(button) {
@@ -687,7 +723,8 @@ async function refresh() {
 }
 playback(1,Date.now(),true);
 if(view.lat===null) map();else {$('night').hidden=false;sync();city();}
-catalog().then(result=>{
+function applyCatalog(result) {
+  figureMembers.clear();
   data=result;$('find').disabled=false;$('milkyWay').disabled=!data[2];
   // Build once instead of scanning the entire catalog for each figure on every search.
   for(const star of [...data[0]].sort((a,b)=>a.mag-b.mag)) {
@@ -698,9 +735,34 @@ catalog().then(result=>{
   const faintest=data[0].reduce((max,s)=>Math.max(max,s.mag),0);
   $('limit').max=Math.ceil(faintest*2)/2;
   view.limit=clamp(view.limit,1,+$('limit').max);
+  $('starStatus').textContent=`Stars: ${data[0].length.toLocaleString('en-GB')} · ${data.starDate}`;
+  for(const [id,title,layer] of [['galaxyStatus','Galaxies','galaxies'],['blackHoleStatus','Black hole systems','blackHoles']]) {
+    const count=data[layer].length;
+    $(id).textContent=`${title}: `+(count?`${count.toLocaleString('en-GB')} · ${data[layer+'Date']}`:'Unavailable');
+  }
   $('catalogSize').textContent=`Catalog: ${data[0].length.toLocaleString('en-GB')} stars. Faintest: ${faintest}ᵐ. The horizon and buildings hide stars.`;
   if(view.lat!==null) sync();
-}).catch(()=>notice('The sky map did not load. Reload the page.'));
+}
+async function refreshCatalogs() {
+  try {
+    if(data && !await catalogsChanged(data)) return;
+    const next=await catalog();
+    if(data) {
+      if(next[0].length<data[0].length || next.starDate<data.starDate) return;
+      for(const layer of ['galaxies','blackHoles']) {
+        if(next[layer].length || !data[layer].length) continue;
+        next[layer]=data[layer];
+        next[layer+'Date']=data[layer+'Date'];
+      }
+    }
+    applyCatalog(next);
+  } catch {
+    if(!data) notice('The sky map did not load. Reload the page.');
+  } finally {
+    setTimeout(refreshCatalogs,60000);
+  }
+}
+refreshCatalogs();
 refresh();
 let last=0,pending=false;
 function animate(now) {

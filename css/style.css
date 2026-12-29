@@ -74,14 +74,22 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
 @media(max-width:800px){#legend h1{margin-top:0}#legend div{line-height:1.5}}
 #panel{overflow-anchor:none;width:min(382px,calc(100% - var(--gap)*2));padding:0 16px 16px;box-shadow:0 12px 50px #01061388}
 #panel .title{margin:0 -16px 4px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--line);background:#101f32fa}
-#panelName{font-size:15px;margin-right:auto}
-#quickLayers label{padding:0 6px;min-height:50px}
-#quickLayers label:first-child{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
-#quick small{margin:6px;color:var(--dim)}
-#quickStatus{color:var(--mint);margin:0;max-height:var(--control);line-height:1.35;overflow:auto}
-#backQuick{color:var(--mint);padding-inline:6px}
-#allSettings{color:var(--mint);background:var(--surface);width:100%;margin-top:12px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
-#allSettings span{font-size:22px}
+#panel{scroll-padding-top:68px}
+#panel .title button{min-height:44px;flex:none}
+#allSettings,#backQuick{color:var(--mint);padding-inline:6px;margin-right:auto}
+#allSettings span{font-size:20px;vertical-align:-1px;margin-left:4px}
+#quickStatus{color:var(--mint);margin:0;min-width:0;max-height:44px;line-height:1.35;overflow:auto}
+#quick [role=group]{border-top:1px solid var(--line);margin-top:5px;padding-top:6px}
+#quick b{margin-left:8px;font-size:12px;text-transform:uppercase;color:var(--dim)}
+#quick small{margin:2px 8px 4px;line-height:1.35}
+#quick [data-layer]{display:flex;align-items:center;gap:4px}
+#quick [data-layer] label{flex:1;cursor:pointer;min-width:0}
+#quick [data-layer=skyMode] label{cursor:default}
+#quick [role=group] label:only-of-type:last-child{margin-right:48px}
+#quick [data-layer] button{width:44px;min-height:44px;font-size:22px;color:var(--mint);flex:none}
+#quick svg{width:19px;height:19px;flex:none;margin-left:8px;fill:none;stroke:var(--mint);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#quick [data-layer=galaxies] svg{stroke:#9ee3ff}
+#quick [data-layer=blackHoles] svg{stroke:#ffb986}
 #menu>button>span{min-width:0}#menu>button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #panel label:has(:disabled),#panel [inert]{opacity:.48;cursor:default}
 #panel [inert] label:has(:disabled),#panel [inert] [inert]{opacity:1}
