@@ -58,3 +58,65 @@ export function details(item,date,view) {
   fields.push(local(date)+' · device time');
   return {fields,links};
 }
+
+// The same path length at constant speed, without acceleration or orbital motion.
+const year=365.25*86400,lightSpeed=299792.458;
+const rounded=new Intl.NumberFormat('en-US',{maximumSignificantDigits:3});
+const large=new Intl.NumberFormat('en-US',{notation:'compact',compactDisplay:'long',maximumSignificantDigits:3});
+const number=n=>(Math.abs(n)>=1e6?large:rounded).format(n);
+function duration(seconds) {
+  const [scale,unit]=[[year,'yr'],[86400,'d'],[3600,'h'],[60,'min'],[1,'s']].find(([n])=>seconds>=n) || [.001,'ms'];
+  return number(seconds/scale)+' '+unit;
+}
+function journey(seconds) {
+  return [['Light to Earth',duration(seconds)],['Radio round trip',duration(seconds*2)],
+    ['Voyager 1 pace',duration(seconds*lightSpeed/17.3)]];
+}
+
+export function profile(item,date) {
+  const {body,layer,ly,distance,mag,at}=item;
+  const alt=at?.[1];
+  const direction=Number.isFinite(alt)?Math.abs(alt).toFixed(1)+'° '+(alt<0?'below':'above')+' the horizon':'';
+  const base={kind:'star',category:'Star',title:direction || 'Distance unknown',caption:'The angle is measured from the horizon. Straight overhead is 90°.'};
+  if(item.facade) {
+    const delta=item.roof-item.eye;
+    return {kind:'building',category:item.source,title:Math.abs(delta)<.05?'Roof at eye level':
+      number(Math.abs(delta))+' m '+(delta>0?'above':'below')+' eye level',
+      caption:'The roof height is relative to your current floor and eye height.'};
+  }
+  if(item.members) return {kind:'figure',category:'Constellation',title:'A pattern in perspective',
+    caption:'These stars line up from Earth. They can be light-years apart in depth.'};
+  if(layer==='galaxies') {
+    const ratio=item.major/30;
+    return {kind:'galaxy',category:item.info,title:ratio>0?(ratio>=1?number(ratio)+' × the Moon’s width':number(ratio*100)+'% of the Moon’s width'):direction,
+      caption:ratio>0?'Compare its longest apparent axis with a full Moon about half a degree wide. The faint outskirts can be hard to see.':'This symbol marks a catalog position. The catalog gives no angular size.'};
+  }
+  if(layer==='blackHoles') {
+    const mass=item.mass;
+    return {kind:'hole',category:item.info,title:mass?number(mass)+' Suns in mass':item.candidate?'A possible black hole':'An X-ray binary',
+      caption:mass?'A non-rotating black hole of this mass would have an event horizon about '+number(5.9*mass)+' km across.':
+        'X-rays can come from gas heated as it falls toward a compact object. No mass estimate is available here.',
+      trip:item.mpc>0?journey(item.mpc*3.26e6*year):null};
+  }
+  if(item.trail) return {kind:'satellite',category:item.shadow?'In Earth’s shadow':'In sunlight',
+    title:item.id===25544?number(item.height)+' km above Earth':number(item.height/400)+' × typical ISS altitude',
+    caption:'Compare its height above Earth with the ISS at about 400 km. Range measures the distance from you.',
+    trip:distance>0?journey(distance/lightSpeed):null};
+  if(body) {
+    const seconds=distance/lightSpeed;
+    return {kind:body==='Sun'?'star':'planet',category:body==='Sun'?'Our star':body==='Moon'?'Moon · '+Math.round(item.phase*100)+'% lit':'Planet · '+Math.round(item.phase*100)+'% lit',
+      title:'Light time · '+duration(seconds),
+      caption:body==='Sun'?'Sunlight reaching Earth now left the surface about '+duration(seconds)+' ago.':
+        'Send a signal there now. Even an immediate reply would take about '+duration(2*seconds)+' to get back.',
+      trip:journey(seconds)};
+  }
+  if(ly>0 && Number.isFinite(ly)) {
+    const sent=new Date(+date-ly*year*1000).getUTCFullYear();
+    const epoch=Number.isFinite(sent)?(sent>0?String(sent):String(1-sent)+' BCE'):null;
+    return {...base,category:item.figure || 'Star',title:epoch?'Light from around '+epoch:number(ly)+' years of travel',
+      caption:'You see this star as it was about '+number(ly)+' years ago. Its light is just reaching Earth.',
+      trip:journey(ly*year)};
+  }
+  if(Number.isFinite(mag)) return {...base,title:'Starlight without a distance',caption:'Lower magnitudes mean brighter stars. A difference of five magnitudes means 100 times the apparent brightness.'};
+  return base;
+}

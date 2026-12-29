@@ -291,3 +291,33 @@ nav.bar #clock{min-width:78px;padding-inline:6px;align-content:center}
 #arrival.blocked small{display:block;color:#c0d0e1;font:normal 12px/1.5 system-ui,sans-serif}
 #arrival.below::before{content:"↓";inset:-25px -16px auto;text-align:center;font:26px/1 system-ui,sans-serif;border:none;box-shadow:none;text-shadow:0 1px 5px #081727;animation:none}
 #arrival.below span{top:9px}
+
+#detail,#house{max-height:92dvh;scrollbar-width:thin;width:min(398px,94vw);padding:16px 20px}
+.portrait{--tone:#9aefda;display:flex;align-items:center;gap:14px;color:var(--tone)}
+.portrait.star{--tone:#ffdb91}
+.portrait.planet,.portrait.hole{--tone:#ffb48a}
+.portrait.galaxy,.portrait.satellite{--tone:#96d8ff}
+.portrait svg{width:80px;height:80px;flex:none;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tone) 28%,transparent))}
+.portrait b{font:600 10px/1.3 system-ui;letter-spacing:.13em;text-transform:uppercase}
+.portrait strong{display:block;color:var(--ink);font:normal 21px/1.25 Georgia,serif;margin:3px 0}
+.portrait small{margin:0;font-size:12px}
+#dossier .portrait,#houseProfile .portrait{background:radial-gradient(circle at 12% 50%,color-mix(in srgb,var(--tone) 10%,transparent),transparent 40%),#091629;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0 12px}
+#dossier p,#houseProfile p{font-size:14px;line-height:1.55;margin:10px 0}
+.durations{padding:6px 0 12px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.durations div{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.9}
+.durations div:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint)}
+.durations div:nth-child(2):before{background:#96d8ff}
+.durations div:nth-child(3):before{background:#ffcf91}
+.durations b{margin-left:auto;font-variant-numeric:tabular-nums}
+.durations small{font-size:11px;margin:5px 0 0}
+#detail #facts{font-size:12px;color:var(--dim);line-height:1.65;padding:10px 0 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#detail #center,#detail #track{flex:1;background:#23384b}
+#detail #center:enabled{color:#082129;background:var(--mint);font-weight:600}
+#links a{padding:6px 0}
+#tip:has(.portrait){width:max-content;max-width:min(275px,94vw);white-space:normal;padding:11px 14px;background:#0b1829f5}
+#tip .portrait{gap:10px}
+#tip .portrait svg{width:46px;height:46px}
+#tip .portrait b{font:600 14px/1.25 system-ui;text-transform:none;letter-spacing:0}
+#tip .portrait strong{font:normal 13px/1.35 system-ui;margin:1px 0}
+#tip>small{font-size:11px;line-height:1.5;margin:6px 0 0}
+@media(max-width:420px){#detail,#house{padding:12px 15px}.portrait svg{width:64px;height:64px}.portrait strong{font-size:19px}}

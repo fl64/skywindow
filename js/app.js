@@ -1,7 +1,7 @@
 import {searchRows,obstruction,nextClear,nearestRoad} from './search.js';
 import {atmosphere,visibility} from './atmosphere.js';
 import {solarDay,dayKey,shiftDay} from './solar.js';
-import {details} from './details.js';
+import {details,profile} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
 import {catalog,catalogsChanged,holeFilter,markerVisible,sky} from './astronomy.js';
@@ -298,6 +298,49 @@ function wake() {
     pointer=null;tooltip();
   },3500);
 }
+function facade(row) {
+  return {facade:true,roof:view.heights[row.id] || row.height,eye:current?.eye ?? framing(view,innerWidth,innerHeight).eye,source:heightSource(row,view)};
+}
+function element(tag,text) {
+  const node=document.createElement(tag);
+  if(text!==undefined) node.textContent=text;
+  return node;
+}
+function illustrate(container,item,date,compact=false) {
+  const {kind,category,title,caption,trip}=profile(item,date);
+  const head=element('div'),copy=element('div');
+  head.className='portrait '+kind;
+  // Only local symbol IDs and numeric positions enter the SVG. Catalog text goes into text nodes.
+  const alt=item.at?.[1];
+  const angle=Number.isFinite(alt)?-alt:0;
+  const gauge=Number.isFinite(alt)?`<path d="M32 2a30 30 0 0 1 0 60" fill="none" stroke="currentColor" opacity=".45"/>
+    <path d="M56 32h8" stroke="currentColor"/><circle cx="62" cy="32" r="2.6" fill="currentColor" transform="rotate(${angle} 32 32)"/>`:'';
+  let icon=`<use href="#art-${kind}" x="3" y="3" width="54" height="54"/>`;
+  if(kind==='planet' && Number.isFinite(item.phase)) {
+    // The illuminated fraction sets the terminator ellipse. Orientation is schematic.
+    const curve=1-2*clamp(item.phase,0,1);
+    const fill=item.body==='Moon'?'#f3efda':'url(#planetDisc)';
+    icon=`<circle cx="30" cy="30" r="20" fill="#263951" stroke="#73899c"/>
+      <path d="M30 10A20 20 0 0 1 30 50A${Math.abs(curve)*20} 20 0 0 ${curve<0?1:0} 30 10" fill="${fill}"/>`;
+  }
+  head.innerHTML=`<svg viewBox="-4 -4 72 72" aria-hidden="true">${icon}${gauge}</svg>`.replaceAll('>\n','>');
+  copy.append(element('b',compact?item.name:category),element('strong',title));
+  if(!compact && Number.isFinite(alt) && title.indexOf('the horizon')<0) copy.append(element('small',Math.abs(alt).toFixed(1)+'° '+(alt<0?'below':'above')+' the horizon'));
+  head.append(copy);
+  container.replaceChildren(head);
+  if(compact) return;
+  container.append(element('p',caption));
+  if(!trip) return;
+  const times=element('div');
+  times.className='durations';
+  for(const [label,value] of trip) {
+    const row=element('div');
+    row.append(element('span',label),element('b',value));
+    times.append(row);
+  }
+  times.append(element('small','Straight-line estimates · Voyager 1 at 17.3 km/s'));
+  container.append(times);
+}
 function houseName(row) {return row.address || row.name || 'No address available';}
 function info(row) {
   const height=view.heights[row.id] || row.height;
@@ -306,6 +349,7 @@ function info(row) {
 function select(row) {
   const dialog=$('house');
   $('houseName').textContent=houseName(row);
+  illustrate($('houseProfile'),facade(row));
   $('houseInfo').textContent=info(row)+(row.id?'':'\nReload buildings to edit the height.');
   $('meters').defaultValue=String(view.heights[row.id] || row.height);
   $('meters').value=$('meters').defaultValue;
@@ -521,6 +565,8 @@ function inspectObject(target) {
     };
   }
   $('objectName').textContent=item.name;
+  illustrate($('dossier'),item,date);
+  $('detail').scrollTop=0;
   $('facts').textContent=fields.filter(Boolean).join('\n');
   $('surveyNote').hidden=!item.seed;
   $('links').replaceChildren(...links.map(([text,href])=>{
@@ -557,7 +603,7 @@ for(const dialog of document.querySelectorAll('dialog')) {
     dialog.close();
   };
 }
-let hoverOrbit,hintStar;
+let hoverOrbit,hintStar,hintKey;
 function tooltip() {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
   const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
@@ -575,20 +621,30 @@ function tooltip() {
     tip.classList.toggle('star',!!star);
     if(star) for(const animation of tip.getAnimations()) animation.currentTime=0;
   }
-  if(tip.hidden) return;
+  if(tip.hidden) {hintKey=null;return;}
   halo.style.left=item.x+'px';halo.style.top=item.y+'px';
   const [az,el]=item.at || [];
   const science=view.mode==='science';
   const scienceStar=science && item.seed;
-  tip.textContent=view.cleanSky?[item.name,item.figure].filter(Boolean).join(' · '):
-    [item.name,scienceStar && item.name!==`HIP ${item.seed}` && `HIP ${item.seed}`,item.figure,
-    scienceStar && item.spectrum && `Spectral class ${item.spectrum}`,
-    scienceStar && Number.isFinite(item.bv) && `B−V ${item.bv.toFixed(3)}`,
-    item.layer==='blackHoles' && (item.massText || 'Mass unavailable'),
-    item.ly && `${item.ly} light-years`,science && !building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
-    item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ${item.band?' · '+item.band:''}`:'',item.info].filter(Boolean).join('\n');
+  const date=new Date(skyTime());
+  const key=[item.name,item.seed,item.id,building?.id,item.info,view.cleanSky,science,az?.toFixed(1),el?.toFixed(1),
+    item.body && Math.round(item.distance),item.body && Math.round(item.phase*100),date.getUTCFullYear()].join('|');
+  if(key!==hintKey) {
+    hintKey=key;
+    if(view.cleanSky) tip.textContent=[item.name,item.figure].filter(Boolean).join(' · ');
+    else {
+      illustrate(tip,building?{...item,...facade(building)}:item,date,true);
+      const text=[scienceStar && item.name!==`HIP ${item.seed}` && `HIP ${item.seed}`,item.figure,
+        scienceStar && item.spectrum,scienceStar && Number.isFinite(item.bv) && `B−V ${item.bv.toFixed(3)}`,
+        item.layer==='blackHoles' && (item.massText || 'Mass unavailable'),
+        item.ly && `${item.ly} light-years`,item.mag!==undefined && `Magnitude ${item.mag.toFixed(2)}${item.band?' '+item.band:''}`,
+        science && !building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,item.info].filter(Boolean).join(' · ');
+      if(text) tip.append(element('small',text));
+    }
+  }
   tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
-  tip.style.top=Math.max(6,item.y-tip.offsetHeight-16)+'px';
+  const above=item.y-tip.offsetHeight-16;
+  tip.style.top=(above>=6?above:Math.max(6,Math.min(item.y+16,innerHeight-tip.offsetHeight-6)))+'px';
 }
 function paint() {
   if(!data || !current || $('night').hidden || document.hidden) return;

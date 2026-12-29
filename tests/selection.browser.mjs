@@ -73,6 +73,8 @@ test('Science and Explore inspect the same stars at the same zoom',async t=>{
       const hint=await page.locator('#tip').evaluate(tip=>tip.hidden?'':tip.textContent);
       console.log(`${fov}° ${mode}: ${hits.at(-1)}/465, ${hint.split('\n')[0] || 'no hint'}`);
       assert.match(hint,/75 Leo/);
+      assert.equal(await page.locator('#tip .portrait svg').count(),1);
+      assert.match(hint,/Light from around 1694/);
       assert.equal(hint.includes('HIP '),mode==='science');
       await page.mouse.click(...target);
       assert.equal(await page.isVisible('#detail'),true);
@@ -157,6 +159,8 @@ test('one sky tap opens a card and a separate tap starts tracking',async t=>{
     const {target:[x,y]}=await sample(page);
     await page.touchscreen.tap(x,y);
     assert.equal(await page.textContent('#objectName'),'75 Leo');
+    assert.match(await page.innerText('#dossier'),/5.75 million yr/);
+    assert.ok(await page.locator('#detail').evaluate(el=>el.clientWidth>=el.scrollWidth));
     assert.ok(await page.isVisible('#detail'),'the opening tap must leave the card open');
     assert.ok(await page.isHidden('#stopTrack'));
     if(width===1280) {

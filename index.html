@@ -9,6 +9,31 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <radialGradient id="sunDisc" cx=".35" cy=".32" r=".72"><stop stop-color="#fff"/><stop offset=".46" stop-color="#fff7d1"/><stop offset="1" stop-color="#ffac59"/></radialGradient>
+    <linearGradient id="planetDisc" x2=".95" y2=".5"><stop stop-color="#fff3c9"/><stop offset=".5" stop-color="#eba882"/><stop offset=".78" stop-color="#985d65"/><stop offset="1" stop-color="#2b273e"/></linearGradient>
+    <symbol id="art-star" viewBox="0 0 64 64">
+      <g fill="currentColor"><circle cx="32" cy="32" r="26" opacity=".06"/><circle cx="32" cy="32" r="19" opacity=".12"/><path d="M32 0l2 28 24 4-24 2-2 30-2-30-28-2 28-3Z"/></g>
+      <circle cx="32" cy="32" r="12" fill="url(#sunDisc)"/>
+    </symbol>
+    <symbol id="art-planet" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="21" fill="url(#planetDisc)"/><path d="M13 25Q29 36 51 24M11 31Q30 42 51 30M16 43Q32 49 48 41" fill="none" stroke="#432742" stroke-width="3" opacity=".35"/>
+    </symbol>
+    <symbol id="art-hole" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="17" fill="#030610" stroke="currentColor" stroke-width="3"/>
+      <g transform="rotate(-18 32 32)" fill="none" stroke="currentColor"><path d="M1 32Q32 48 63 32Q32 40 1 32" fill="#ffefbc"/><path d="M2 32Q32 54 62 32M4 31Q14 29 18 23M60 31Q50 29 46 23"/></g>
+    </symbol>
+    <symbol id="art-galaxy" viewBox="0 0 64 64">
+      <g transform="rotate(-32 32 32)" stroke="currentColor" fill="none"><ellipse cx="32" cy="32" rx="33" ry="15" opacity=".25"/><ellipse cx="32" cy="32" rx="26" ry="11" opacity=".5"/><path d="M4 33C10 12 67 31 33 32S52 53 60 31"/><ellipse cx="32" cy="32" rx="9" ry="4" fill="currentColor"/></g>
+    </symbol>
+    <symbol id="art-satellite" viewBox="0 0 64 64">
+      <g transform="rotate(-32 32 32)" stroke="currentColor" stroke-width="1.5" fill="#23506c"><path d="M4 24h18v16H4zm38 0h18v16H42zM5 32h54M13 24v16m38-16v16"/><rect x="25" y="21" width="14" height="22" rx="3" fill="currentColor"/><path d="M24 46q8 11 16 0z"/></g>
+    </symbol>
+    <symbol id="art-building" viewBox="0 0 64 64"><path d="M7 54h50M12 54V24h16v30m0-39V9h22v45M19 30v5m0 7v5m17-31v5m7-5v5m-7 7v5m7-5v5m-7 7v5m7-5v5" stroke="currentColor" stroke-width="3" fill="none"/></symbol>
+    <symbol id="art-figure" viewBox="0 0 64 64"><g stroke="currentColor" fill="none"><circle cx="32" cy="32" r="24"/><ellipse cx="32" cy="32" rx="12" ry="24"/><ellipse cx="32" cy="32" rx="24" ry="10"/><path d="M32 4v56M4 32h56"/></g></symbol>
+  </defs>
+</svg>
 <main id="night" hidden>
   <canvas id="sky" aria-label="Sky map. Drag to turn. Use the wheel to zoom."></canvas>
   <header class="chrome">
@@ -304,14 +329,17 @@
 <dialog id="detail" aria-labelledby="objectName">
   <button id="backResults" hidden>‹ Search results</button>
   <div class="row"><b id="objectName"></b><button aria-label="Close" id="dismiss">×</button></div>
-  <p id="facts"></p>
+  <div id="dossier"></div>
   <button id="reveal" hidden></button>
-  <button id="jumpClear" hidden></button><div class="row"><button id="center">Center</button><button id="track">Track</button></div><button id="figure" hidden></button><div id="links"></div>
+  <button id="jumpClear" hidden></button><div class="row"><button id="center">Center</button><button id="track">Track</button></div>
+  <p id="facts"></p>
+  <button id="figure" hidden></button><div id="links"></div>
   <small id="surveyNote">A survey shows the surrounding sky, not the stellar surface. Stellar data: HYG 4.1, David Nash, CC BY-SA 4.0.</small>
 </dialog>
 <dialog id="house" aria-labelledby="houseName">
   <form method="dialog">
     <div class="row"><b id="houseName"></b><button value="cancel" formnovalidate aria-label="Close">×</button></div>
+    <div id="houseProfile"></div>
     <p id="houseInfo"></p>
     <label>Building height, m<input id="meters" type="number" min="0.1" max="1200" step="0.1" required></label>
     <small id="editHint" role="status" hidden>Save your changes or use × to discard them.</small>
