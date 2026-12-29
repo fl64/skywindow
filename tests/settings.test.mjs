@@ -50,3 +50,18 @@ test('adaptive selection defaults on for existing Science profiles and saves an 
     assert.equal(restored.fullCatalog,false);
   } finally {delete globalThis.localStorage;}
 });
+
+test('mass filters persist independently of Ambient and ignore unsupported limits',()=>{
+  let saved={blackHoles:true,holeMinimum:-1};
+  globalThis.localStorage={getItem:()=>JSON.stringify(saved),setItem:(_,s)=>{saved=JSON.parse(s);}};
+  try {
+    const initial=load();
+    assert.ok(initial.holeAdaptive && initial.holeScale && !initial.holeLabels && !initial.holeCandidates);
+    assert.equal(initial.holeMinimum,0);
+    save({...initial,holeMinimum:1e8,holeLabels:true,holeCandidates:true,holeAdaptive:false,holeScale:false});
+    const view=load();
+    assert.ok(!presentation({...view,mode:'ambient'}).blackHoles);
+    assert.ok(view.blackHoles && view.holeLabels && view.holeCandidates && !view.holeScale && !view.holeAdaptive);
+    assert.equal(view.holeMinimum,1e8);
+  } finally {delete globalThis.localStorage;}
+});

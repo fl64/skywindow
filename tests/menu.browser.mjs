@@ -51,7 +51,7 @@ test('quick layer menu',async t=>{
         ['showStars','planets','galaxies','blackHoles','satellites','city','roads']);
       assert.match(await page.innerText('#markerHint'),/Ambient/);
       assert.ok(await page.isChecked('#galaxies'));
-      for(const [id,target] of [['showStars','#fullCatalog'],['satellites','#satellites'],['city','#buildingOptions summary'],['roads','#roads']]) {
+      for(const [id,target] of [['showStars','#fullCatalog'],['blackHoles','#holeScale'],['satellites','#satellites'],['city','#buildingOptions summary'],['roads','#roads']]) {
         const selector=`[data-layer="${id}"] button`;
         await page.locator(selector).evaluate(node=>node.scrollIntoView({block:'center'}));
         const before=await scroll();

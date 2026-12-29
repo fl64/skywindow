@@ -35,6 +35,32 @@ async function read(name,modified) {
   return file;
 }
 
+// Keep the curated measurements separate from the replaceable transient catalog.
+function withMasses(base,rows) {
+  const methods={stars:'Stellar dynamics',gas:'Gas dynamics',masers:'Maser dynamics',
+    orbits:'Stellar orbits',ring:'EHT ring modelling'};
+  if(!Array.isArray(rows) || rows.length!==67 || new Set(rows.map(r=>r?.name)).size!==67) return base;
+  const systems=new Map(base.map(item=>[item.name,item]));
+  if(systems.size!==base.length) return base;
+  const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumSignificantDigits:3});
+  for(const row of rows) {
+    if(!row || typeof row.name!=='string' || typeof row.host!=='string') return base;
+    const existing=systems.get(row.name);
+    const center=row.ref==='1211.2816';
+    const eq=row.eq ?? existing?.eq;
+    if(!row.name || !row.host || (!center && !existing) || !Object.hasOwn(methods,row.method) ||
+      !['1211.2816','2112.07478','1906.11243'].includes(row.ref) ||
+      ![row.mass,row.plus,row.minus,row.mpc].every(n=>Number.isFinite(n) && n>0) ||
+      !Array.isArray(eq) || eq.length!==2 || !eq.every(Number.isFinite) ||
+      eq[0]<0 || eq[0]>=360 || Math.abs(eq[1])>90) return base;
+    const source=center?'OpenNGC host center':row.ref==='2112.07478'?'Reid & Brunthaler (2004)':existing.source;
+    const massText=compact.format(row.mass)+' M☉';
+    systems.set(row.name,{...existing,...row,eq,source,massText,hostCenter:center,method:methods[row.method],
+      info:'Supermassive black hole',distanceText:row.mpc<1?`${row.mpc*1000} kpc`:`${row.mpc} Mpc`});
+  }
+  return [...systems.values()];
+}
+
 export async function catalogsChanged(data) {
   const changes=await Promise.allSettled(files.map(async name=>{
     const response=await fetch(`data/${name}.json`,{method:'HEAD',cache:'no-store'});
@@ -61,9 +87,11 @@ export async function catalog() {
     const bundled=await Promise.all([read('stars'),read('stellar').catch(()=>({})),read('hyg').catch(()=>[])]);
     return [...bundled,'2026-12-27'];
   }
-  const [[stars,properties,extra,starDate],lines,texture,galaxies,holes]=await Promise.all([
+  const [[stars,properties,extra,starDate],lines,texture,galaxies,holes,masses]=await Promise.all([
     stellar(),read('constellations'),galaxy().catch(()=>null),
-    snapshot('galaxies',modified).catch(()=>null),snapshot('black-holes',modified).catch(()=>null)]);
+    snapshot('galaxies',modified).catch(()=>null),snapshot('black-holes',modified).catch(()=>null),
+    read('black-hole-masses').catch(()=>null)]);
+
   const figures=new Map(),tints=new Map();
   function star(row,alias,ly,spectrum,figure) {
     const seed=row[4],bv=row[3]==='' || row[3]==null?null:Number(row[3]);
@@ -86,7 +114,8 @@ export async function catalog() {
   data.modified=modified;
   data.starDate=starDate;
   for(const [layer,file] of [['galaxies',galaxies],['blackHoles',holes]]) {
-    data[layer]=(file?.rows || []).map(item=>({...item,layer,v:vector(item.eq)}));
+    const rows=file && layer==='blackHoles'?withMasses(file.rows,masses):file?.rows || [];
+    data[layer]=rows.map(item=>({...item,layer,v:vector(item.eq)}));
     data[layer+'Date']=file?.updated;
   }
   return data;
@@ -148,7 +177,7 @@ export function sky(data,view,date) {
     for(const layer of ['galaxies','blackHoles']) {
       if(!view[layer]) continue;
       for(const item of data[layer]) {
-        if(!markerVisible(item,view.fov)) continue;
+        if(!markerVisible(item,view.fov,view)) continue;
         const at=horizontal(item.v);
         if(at[1]>=0) yield {...item,at};
       }
@@ -159,8 +188,21 @@ export function sky(data,view,date) {
   return chart;
 }
 
-export function markerVisible(item,fov) {
+export function holeFilter(item,view) {
+  if(item.candidate && !view.holeCandidates) return 'Candidates hidden';
+  if(view.holeMinimum>0 && !item.mass) return 'Mass unknown · minimum mass active';
+  if(item.mass<view.holeMinimum) return 'Below minimum mass';
+  return '';
+}
+
+export function markerVisible(item,fov,view={}) {
+  if(item.layer==='blackHoles') {
+    if(holeFilter(item,view)) return false;
+    if(view.holeAdaptive===false || fov<=5.001) return true;
+    if(!item.mass) return fov<=(item.candidate?15:30);
+    // Decrease the cutoff continuously from one billion at 90° to one million at 30°.
+    return item.mass>=10**Math.min(9,4.5+fov/20);
+  }
   if(fov<=5.001) return true;
-  if(item.layer==='blackHoles') return !item.candidate || fov<=30;
   return Number.isFinite(item.mag) && item.mag<=9+2.5*Math.log2(90/Math.min(90,fov));
 }

@@ -6,6 +6,17 @@ export function details(item,date,view) {
   const fields=[],links=[];
   if(item.layer) {
     fields.push(item.info,`Catalog · ${item.source}`,`J2000 · RA ${item.eq[0].toFixed(5)}° · Dec ${item.eq[1].toFixed(5)}°`);
+    if(item.layer==='blackHoles') {
+      if(item.mass) {
+        const number=n=>n.toLocaleString('en-US');
+        const error=item.plus===item.minus?`±${number(item.plus)}`:`+${number(item.plus)} / −${number(item.minus)}`;
+        const note=item.ref==='2112.07478'?' (statistical)':item.ref==='1211.2816'?' (68%)':'';
+        fields.push(`Mass · ${number(item.mass)} M☉`, `Uncertainty · ${error} M☉${note}`,
+          `Host · ${item.host}`,`Method · ${item.method}`);
+        if(item.hostCenter) fields.push('Position · Galaxy center, not a direct measurement of the black hole');
+        links.push(['Mass study ↗',`https://arxiv.org/abs/${item.ref}`]);
+      } else fields.push('Mass · Not available in this catalog');
+    }
     if(item.distanceText) fields.push(`Distance · ${item.distanceText}`);
     if(item.redshift!==undefined) fields.push(`Redshift · ${item.redshift}`);
     if(item.major) fields.push(`Apparent major axis · ${item.major}′`);

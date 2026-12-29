@@ -39,6 +39,7 @@
         </div>
         <div data-layer="blackHoles">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>
+          <button aria-label="Black hole settings" aria-controls="holeOptions">›</button>
         </div>
         <small id="markerHint"></small>
         <div data-layer="satellites">
@@ -86,8 +87,19 @@
       <small id="catalogSize"></small></details>
     <label>Galaxies<input id="galaxies" type="checkbox"></label>
     <label>Black holes<input id="blackHoles" type="checkbox"></label>
+    <details id="holeOptions"><summary>Black hole markers</summary>
+      <label>Scale markers by mass<input id="holeScale" type="checkbox"></label>
+      <label>Adaptive visibility<input id="holeAdaptive" type="checkbox"></label>
+      <label>Show candidates<input id="holeCandidates" type="checkbox"></label>
+      <label>Mass labels in Science<input id="holeLabels" type="checkbox"></label>
+      <label>Minimum mass<select id="holeMinimum">
+        <option value="0">Any</option><option value="1000000">1M M☉</option><option value="10000000">10M M☉</option>
+        <option value="100000000">100M M☉</option><option value="1000000000">1B M☉</option><option value="10000000000">10B M☉</option>
+      </select></label>
+      <small>Ring size represents mass, not apparent size. Dashed rings mark candidates. A minimum excludes unknown masses. M☉ means solar masses.</small>
+    </details>
     <small id="ambientHint" hidden>Ambient hides galaxy and black hole markers. Select Explore or Science to see them.</small>
-    <small>Blue ellipses show galaxies. Orange rings mark black hole systems. Zoom in for faint galaxies and candidates.</small>
+    <small>Blue ellipses show galaxies. Copper rings mark black hole systems. Zoom in for more objects.</small>
     <details><summary>Local catalogs</summary>
       <small id="starStatus"></small>
       <small id="galaxyStatus"></small>

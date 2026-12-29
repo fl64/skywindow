@@ -4,7 +4,7 @@ import {solarDay,dayKey,shiftDay} from './solar.js';
 import {details} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
-import {catalog,catalogsChanged,markerVisible,sky} from './astronomy.js';
+import {catalog,catalogsChanged,holeFilter,markerVisible,sky} from './astronomy.js';
 import {orbits,positions} from './satellites.js';
 import {renderer} from './renderer.js';
 import {camera,wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,zoomAt,wheelMotion} from './projection.js';
@@ -17,7 +17,8 @@ let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
 let surfaces=[],groundRequest,groundLoading=false,cityLoading=false;
 let groundError='',cityError='';
-const controls=['tails','allDetails','ground',...layers,'streetLights','showStars','adaptiveSelection','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
+const controls=['holeScale','holeAdaptive','holeCandidates','holeLabels','holeMinimum',
+  'tails','allDetails','ground',...layers,'streetLights','showStars','adaptiveSelection','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
@@ -314,7 +315,8 @@ function reason(item,chart) {
   if(item.members) return '';
   if(item.layer) {
     if(!view[item.layer]) return 'Hidden by sky settings';
-    return markerVisible(item,current.fov)?'':'Zoom in to see this marker';
+    if(markerVisible(item,current.fov,view)) return '';
+    return (item.layer==='blackHoles' && holeFilter(item,view)) || 'Zoom in to see this marker';
   }
   if(item.body?!view.planets:!view.showStars || !view.fullCatalog && item.mag>view.limit) return 'Hidden by sky settings';
   return visibility(atmosphere(view,chart),item)<.01?'Hidden by sky style':'';
@@ -420,6 +422,7 @@ function tooltip() {
   const orbit=!tip.hidden && item.trail?item.id:null;
   if(hoverOrbit!==orbit) {hoverOrbit=orbit;pending=true;}
   const halo=$('halo');halo.hidden=tip.hidden || !!building;
+  halo.classList.toggle('hole',item?.layer==='blackHoles');
   if(tip.hidden) return;
   halo.style.left=item.x+'px';halo.style.top=item.y+'px';
   const [az,el]=item.at || [];
@@ -427,6 +430,7 @@ function tooltip() {
   tip.textContent=[item.name,scienceStar && item.name!==`HIP ${item.seed}` && `HIP ${item.seed}`,item.figure,
     scienceStar && item.spectrum && `Spectral class ${item.spectrum}`,
     scienceStar && Number.isFinite(item.bv) && `B−V ${item.bv.toFixed(3)}`,
+    item.layer==='blackHoles' && (item.massText || 'Mass unavailable'),
     item.ly && `${item.ly} light-years`,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
     item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ${item.band?' · '+item.band:''}`:'',item.info].filter(Boolean).join('\n');
   tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
@@ -486,6 +490,7 @@ function sync() {
   $('extinction').disabled=!view.dynamic || view.skyMode!=='natural';
   $('effectOptions').inert=!view.effects;
   $('strength').textContent=view.twinkle+'%';
+  $('holeOptions').inert=!view.blackHoles;
   $('starOptions').inert=!view.showStars;
   $('starNames').disabled=!view.showStars;
   $('limit').disabled=!view.showStars || view.fullCatalog;
@@ -509,7 +514,7 @@ function sync() {
   $('mode').value=view.mode;
   $('ambientHint').hidden=view.mode!=='ambient';
   $('markerHint').textContent=view.mode==='ambient'?$('ambientHint').textContent:
-    'Zoom in for faint galaxies and black hole candidates.';
+    'Zoom in for faint galaxies and lower-mass systems.';
   $('info').disabled=view.mode==='ambient';
   $('magnitude').textContent=view.limit+'ᵐ';
   heading();summary();paint();wake();
@@ -521,7 +526,7 @@ function heading() {
 for(const key of controls) $(key).oninput=e=>{
   if(key==='floor' && !e.target.validity.valid) return;
   if(key==='floor') view.eyeHeight=0;
-  view[key]=e.target.tagName==='SELECT'?e.target.value:e.target.type==='checkbox'?e.target.checked:+e.target.value;
+  view[key]=e.target.tagName==='SELECT' && key!=='holeMinimum'?e.target.value:e.target.type==='checkbox'?e.target.checked:+e.target.value;
   if(key==='roads' && view.roads) view.ground=true;
   persist();
   if(key==='city' && view.city && !blocks.length && !cityLoading) {city(true);return;}
@@ -550,6 +555,8 @@ const shortcuts=Array.from(document.querySelectorAll('#quick [data-layer]'),row=
     if(id==='showStars' && view.showStars) {
       $('starOptions').open=true;
       target=$('fullCatalog');
+    } else if(id==='blackHoles' && view.blackHoles) {
+      $('holeOptions').open=true;target=$('holeScale');
     } else if(id==='city') {
       $('buildingOptions').open=true;
       target=$('buildingOptions').querySelector('summary');
@@ -750,6 +757,7 @@ function applyCatalog(result) {
     const count=data[layer].length;
     $(id).textContent=`${title}: `+(count?`${count.toLocaleString('en-GB')} · ${data[layer+'Date']}`:'Unavailable');
   }
+  if(data.blackHoles.length) $('blackHoleStatus').textContent+=` · ${data.blackHoles.filter(p=>p.mass).length} with mass estimates`;
   $('catalogSize').textContent=`Catalog: ${data[0].length.toLocaleString('en-GB')} stars. Faintest: ${faintest}ᵐ. The horizon and buildings hide stars.`;
   if(view.lat!==null) sync();
 }

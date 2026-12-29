@@ -193,21 +193,42 @@ export function renderer(canvas) {
       }
       b.restore();
     }
+    const holeCells=new Set();
     for(const p of sky.markers(view)) {
       const pos=project(...p.at);
       if(!pos) continue;
       const [x,y]=pos;
       if(x<0 || x>w || y<0 || y>h || covered(x,y)) continue;
-      const galaxy=p.layer==='galaxies',color=galaxy?'#9ee3ff':'#ffb986';
-      const r=clamp(3+30/view.fov,3,7);
+      const galaxy=p.layer==='galaxies';
+      const color=galaxy?'#9ee3ff':darkInk?'#713d24':'#dfaa83';
+      const r=galaxy?clamp(3+30/view.fov,3,7):holeRadius(p.mass,view.holeScale);
       b.beginPath();
-      if(galaxy) b.ellipse(x,y,r,r*.52,-.55,0,tau);
-      else b.arc(x,y,r,0,tau);
-      b.strokeStyle='#132239';b.lineWidth=2.6;b.stroke();
-      b.strokeStyle=color;b.lineWidth=1.2;b.stroke();
-      if(!galaxy) dot(b,x,y,r*.54,'#131227');
+      if(galaxy) {
+        b.ellipse(x,y,r,r*.52,-.55,0,tau);
+        b.strokeStyle='#132239';b.lineWidth=2.6;b.stroke();
+        b.strokeStyle=color;b.lineWidth=1.2;b.stroke();
+      } else {
+        b.arc(x,y,r,0,tau);
+        b.fillStyle='#13122742';b.fill();
+        if(p.candidate) b.setLineDash([2,2]);
+        b.strokeStyle=color;b.lineWidth=1;b.globalAlpha=.78;b.stroke();
+        if(p.candidate) b.setLineDash([]);
+        b.globalAlpha=1;
+      }
       objects.push({...p,x,y,radius:r});
-      if(view.science && view.info && view.skyInfo) label(p.name,x+r+4,y-4,darkInk?'#142942':color);
+      if(view.science && view.info && view.skyInfo) {
+        if(galaxy) label(p.name,x+r+4,y-4,darkInk?'#142942':color);
+        else {
+          const group=Math.floor(x/200)+Math.ceil(w/200)*Math.floor(y/96);
+          if(holeCells.has(group)) continue;
+          b.save();b.globalAlpha=.75;b.font='11px system-ui';
+          const suffix=view.holeLabels && p.massText?' · '+p.massText:'';
+          const title=p.hostCenter?p.host:p.name;
+          if(label(title,x+r+4,y-4,color,suffix) ||
+            (suffix && label(title,x-r-4-b.measureText(title+suffix).width,y+14,color,suffix))) holeCells.add(group);
+          b.restore();
+        }
+      }
     }
     b.restore();
     if(horizon<h) {
@@ -364,6 +385,13 @@ export function renderer(canvas) {
     return pickObject(visible,x,y,mouse,scene?.fov,scene);
   }
   return {background,frame,nearest,buildingAt:covered,visibleBuildings:()=>profile?.labels.map(l=>l.row) || []};
+}
+
+function holeRadius(mass,scale=true) {
+  if(!scale) return 3;
+  if(!mass) return 2;
+  const power=Math.log10(mass);
+  return clamp(power>=8?power-3.5:power>=6?(power+1)/2:1.5+power/3,2,6.5);
 }
 
 function selectionLimit(fov) {

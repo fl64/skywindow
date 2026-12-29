@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import Astronomy from '../vendor/astronomy.js';
 import {camera} from '../js/projection.js';
 globalThis.window={Astronomy};
-const {catalog,sky,starColor}=await import('../js/astronomy.js');
+const {catalog,sky,starColor,markerVisible,holeFilter}=await import('../js/astronomy.js');
 const read=name=>JSON.parse(readFileSync(new URL('../'+name,import.meta.url)));
 
 test('B−V changes color gradually and a missing index is not zero',()=>{
@@ -47,7 +47,7 @@ test('a missing supplemental file leaves the original sky available',async t=>{
 
 test('deep sky layers project real catalog positions independently of stars',async t=>{
   t.mock.method(globalThis,'fetch',async name=>({ok:true,json:()=>read(name)}));
-  const data=await catalog(),view={lat:52,lng:13,showStars:false,galaxies:true,blackHoles:true,fov:5};
+  const data=await catalog(),view={lat:52,lng:13,showStars:false,galaxies:true,blackHoles:true,holeCandidates:true,fov:5};
   assert.equal(data.galaxies.length,10750);
   assert.ok(data.blackHoles.length>=77);
   assert.ok(data.blackHoles.some(p=>p.candidate));
@@ -86,4 +86,59 @@ test('a changed local file triggers refresh even if another check fails',async t
   assert.equal(await catalogsChanged(data),false);
   stamp='changed';
   assert.equal(await catalogsChanged(data),true);
+});
+
+test('host positions, uncertainties and named nuclei survive a base refresh',async t=>{
+  const base=read('data/black-holes.json');
+  t.mock.method(globalThis,'fetch',async name=>({ok:true,json:()=>name==='data/black-holes.json'?base:read(name)}));
+  const {details}=await import('../js/details.js');
+  for(const count of [142,143]) {
+    const {blackHoles,galaxies}=await catalog();
+    assert.equal(blackHoles.length,count);
+    assert.equal(new Set(blackHoles.map(p=>p.name)).size,count);
+    assert.equal(blackHoles.filter(p=>p.mass).length,67);
+    for(const hole of blackHoles.filter(p=>p.ref==='1211.2816')) {
+      const hosts=galaxies.filter(g=>g.name.split(' · ').includes(hole.host));
+      assert.equal(hosts.length,1);
+      assert.deepEqual(hole.eq,hosts[0].eq);
+      assert.ok(hole.plus>0 && hole.minus>0 && hole.minus<hole.mass);
+    }
+    const m31=blackHoles.find(p=>p.host==='NGC 224');
+    assert.equal(m31.mass,140000000);
+    const card=details(m31,new Date(),{});
+    assert.match(card.fields.join(' '),/140,000,000 M☉.*\+80,000,000 \/ −30,000,000.*730 kpc/);
+    assert.ok(card.links.some(([,url])=>url.endsWith('1211.2816')));
+    assert.equal(blackHoles.find(p=>p.name==='M87*').mass,6.5e9);
+    const sgr=blackHoles.find(p=>p.host==='Milky Way');
+    assert.equal(sgr.mass,4297000);
+    assert.ok(Math.abs(sgr.eq[1]+29+28.118/3600)<1e-10);
+    base.rows.push({...base.rows[0],name:'Test transient'});
+  }
+});
+
+test('missing or malformed mass data leaves base objects available',async t=>{
+  let supplement;
+  t.mock.method(globalThis,'fetch',async name=>name==='data/black-hole-masses.json'?
+    {ok:!!supplement,json:()=>supplement}:{ok:true,json:()=>read(name)});
+  for(const source of [null,[],[null,...read('data/black-hole-masses.json').slice(1)]]) {
+    supplement=source;
+    const data=await catalog();
+    assert.equal(data.blackHoles.length,77);
+    assert.ok(data.blackHoles.every(item=>item.mass===undefined));
+  }
+});
+
+test('zoom never overrides explicit candidate and mass filters',()=>{
+  const unknown={layer:'blackHoles'},candidate={...unknown,candidate:true};
+  const light={...unknown,mass:1e6},heavy={...unknown,mass:1e9};
+  assert.ok(markerVisible(heavy,90) && !markerVisible(light,90));
+  assert.ok(markerVisible(light,30) && markerVisible(light,90,{holeAdaptive:false}));
+  assert.ok(!markerVisible(candidate,5) && markerVisible(candidate,5,{holeCandidates:true}));
+  assert.ok(!markerVisible(unknown,90) && markerVisible(unknown,30));
+  const view={holeMinimum:1e9,holeAdaptive:false,holeCandidates:true};
+  assert.ok(markerVisible(heavy,5,view));
+  for(const obj of [unknown,candidate,light]) {
+    assert.ok(!markerVisible(obj,5,view));
+    assert.match(holeFilter(obj,view),/minimum/);
+  }
 });

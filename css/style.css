@@ -89,7 +89,10 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
 #quick [data-layer] button{width:44px;min-height:44px;font-size:22px;color:var(--mint);flex:none}
 #quick svg{width:19px;height:19px;flex:none;margin-left:8px;fill:none;stroke:var(--mint);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #quick [data-layer=galaxies] svg{stroke:#9ee3ff}
-#quick [data-layer=blackHoles] svg{stroke:#ffb986}
+#quick [data-layer=blackHoles] svg{stroke:#dfaa83}
+#panel #holeMinimum{width:46%}
+#halo.hole{border-color:#ffbf8f;box-shadow:none;animation:appear .16s ease-out}
+@media(prefers-reduced-motion:reduce){#halo.hole{animation:none}}
 #menu>button>span{min-width:0}#menu>button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #panel label:has(:disabled),#panel [inert]{opacity:.48;cursor:default}
 #panel [inert] label:has(:disabled),#panel [inert] [inert]{opacity:1}
