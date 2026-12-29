@@ -6,9 +6,9 @@
 <title>Skywindow · The sky outside your window</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=deep3">
 <link rel="stylesheet" href="css/shared-sky.css">
-<link rel="stylesheet" href="css/discover.css?v=worlds1">
+<link rel="stylesheet" href="css/discover.css?v=deep1">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -49,6 +49,7 @@
   </defs>
 </svg>
 <main id="night" hidden>
+  <div id="skyLoading" role="status" style="position:fixed;top:45%;width:100%;text-align:center;pointer-events:none;color:var(--dim)">Loading the sky…</div>
   <canvas id="sky" aria-label="Sky map. Drag to turn. Use the wheel to zoom."></canvas>
   <header class="chrome">
     <b>✧　SKYWINDOW</b><span id="heading"></span>
@@ -63,6 +64,7 @@
     <div class="row title">
       <button id="back" hidden>‹ Settings</button>
       <b id="panelTitle" tabindex="-1">Settings</b>
+      <a id="about" href="sources.html" target="_blank" rel="noreferrer" aria-label="About Skywindow and sources" title="About Skywindow and sources"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></a>
       <button id="cleanSky" aria-pressed="false" title="Temporarily hide overlays">Clean sky</button>
       <button id="close" aria-label="Close">×</button>
     </div>
@@ -96,10 +98,23 @@
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)"/></svg><span>Sun, Moon and planets</span><input type="checkbox" data-layer="planets"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 15 4-9 7 6 4-7M5 15l11 4v-7"/><circle cx="5" cy="15" r="1.7" fill="#132336"/><circle cx="9" cy="6" r="1.7" fill="#132336"/><circle cx="16" cy="12" r="1.7" fill="#132336"/><circle cx="20" cy="5" r="1.7" fill="#132336"/><circle cx="16" cy="19" r="1.7" fill="#132336"/></svg><span>Constellations<small id="lineState">On hover</small></span><input type="checkbox" data-layer="lines"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 19C9 6 15 14 21 3M5 22C12 10 17 18 22 7M4 8h.1M7 5h.1M17 20h.1M13 3h.1"/></svg><span>Milky Way</span><input type="checkbox" data-layer="milkyWay"></label>
-      <label><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="5.5" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="5" ry="2" transform="rotate(-35 12 12)"/></svg><span>Galaxies</span><input type="checkbox" data-layer="galaxies"></label>
-      <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M3 14a9.2 9.2 0 0 1 17-6M21 10a9.2 9.2 0 0 1-17 6"/></svg><span>Black holes</span><input type="checkbox" data-layer="blackHoles"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 11 5-5 5 5-5 5zM10 9 5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites<small id="orbitState" role="status"></small></span><input type="checkbox" data-layer="satellites"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5h14M5 17.5h14"/></svg><span>Coordinate grid</span><input type="checkbox" data-layer="grid"></label>
+      <div id="deepGroup">
+        <div class="row">
+          <button id="deepToggle" aria-expanded="false" aria-controls="deepOptions">Deep Space <small id="deepCount"></small></button>
+          <input type="checkbox" aria-label="Deep Space" data-layer="deepSpace">
+        </div>
+        <div id="deepOptions" hidden>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="5.5" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="5" ry="2" transform="rotate(-35 12 12)"/></svg><span>Galaxies</span><input type="checkbox" data-layer="galaxies"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M3 14a9.2 9.2 0 0 1 17-6M21 10a9.2 9.2 0 0 1-17 6"/></svg><span>Black holes</span><input type="checkbox" data-layer="blackHoles"></label>
+          <label><svg aria-hidden="true" viewBox="-10 -10 20 20"><path/></svg><span>Pulsars<small role="status" id="pulsarsState"></small></span><input type="checkbox" data-layer="pulsars"></label>
+          <label><svg aria-hidden="true" viewBox="-10 -10 20 20"><path/></svg><span>Magnetars<small role="status" id="magnetarsState"></small></span><input type="checkbox" data-layer="magnetars"></label>
+          <label><svg aria-hidden="true" viewBox="-10 -10 20 20"><path/></svg><span>Quasars<small role="status" id="quasarsState"></small></span><input type="checkbox" data-layer="quasars"></label>
+          <label><svg aria-hidden="true" viewBox="-10 -10 20 20"><path/></svg><span>Supernova remnants<small role="status" id="remnantsState"></small></span><input type="checkbox" data-layer="remnants"></label>
+          <label><svg aria-hidden="true" viewBox="-10 -10 20 20"><path/></svg><span>Radio galaxies<small role="status" id="radioGalaxiesState"></small></span><input type="checkbox" data-layer="radioGalaxies"></label>
+        </div>
+      </div>
       <b>Surroundings</b>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 4v1"/></svg><span>Buildings<small id="cityState" role="status"></small></span><input type="checkbox" data-layer="city"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Streets and land cover<small id="groundState" role="status"></small></span><input type="checkbox" data-layer="ground"></label>
@@ -329,11 +344,11 @@
       <div id="dockTime">
         <button id="sharedSky" aria-label="Shared Sky" title="Shared Sky" aria-haspopup="dialog" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 13.6 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5.6-7 10-10 13Z"/></svg></button>
         <button id="discover" aria-label="Discover" title="Discover" aria-controls="panel" aria-expanded="false" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3Z M19 2V8M16 5H22"/></svg></button>
+        <button id="skyLayers" aria-label="Layers" title="Show or hide layers" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
         <button id="now" title="Return to the current time">LIVE</button>
         <button id="clock" aria-controls="panel" aria-expanded="false" title="Choose a date and time"><span id="clockTime"></span><span id="clockDate" hidden></span></button>
       </div>
       <div>
-        <button id="skyLayers" aria-label="Layers" title="Show or hide layers" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
         <button id="mode" aria-label="Science" title="Science labels and measurements" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.6 0h3.2M12 7v.5"/></svg></button>
         <button id="layers" aria-label="Settings" title="Settings" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 2-.7 2.4-1.9.9L5 4.2 2.5 8.4l2 1.8v3.6l-2 1.8L5 19.8l2.4-1.1 1.9.9L10 22h4l.7-2.4 1.9-.9 2.4 1.1 2.5-4.2-2-1.8v-3.6l2-1.8L19 4.2l-2.4 1.1-1.9-.9L14 2z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
         <button id="fullscreen" aria-label="Full screen" title="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
@@ -423,6 +438,12 @@
   <small id="searchTime"></small>
   <div id="results"></div>
 </dialog>
+<dialog id="deepCard" aria-labelledby="deepTitle">
+  <form method="dialog" class="row"><strong id="deepTitle"></strong><button aria-label="Close">×</button></form>
+  <p id="deepClass"></p>
+  <p id="deepFacts"></p>
+  <a id="deepSource" target="_blank" rel="noreferrer"></a>
+</dialog>
 <dialog id="worldCard" aria-labelledby="worldTitle">
   <div class="row"><strong id="worldTitle"></strong><button id="closeWorld" aria-label="Close">×</button></div>
   <div id="worldDistance"></div>
@@ -460,12 +481,13 @@
 <script type="importmap">
 {
   "imports": {
-    "./js/settings.js": "./js/settings.js?v=932379b",
+    "./js/astronomy.js": "./js/astronomy.js?v=deep2",
+    "./js/settings.js": "./js/settings.js?v=deep1",
     "./js/geodata.js": "./js/geodata.js?v=932379b",
-    "./js/renderer.js": "./js/renderer.js?v=worlds1",
+    "./js/renderer.js": "./js/renderer.js?v=deep2",
     "./js/trajectory.js": "./js/trajectory.js?v=932379b"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=worlds1"></script>
+<script type="module" src="js/app.js?v=deep2"></script>
 </body></html>

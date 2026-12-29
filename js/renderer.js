@@ -3,6 +3,7 @@ import {skyline,heightSource,outline} from './horizon.js';
 import {atmosphere,visibility,skyPixels,css} from './atmosphere.js';
 import {groundLayer} from './ground.js';
 import {drawArc,movingMarker} from './trajectory.js';
+import {categories} from './deep-space.js';
 import {sharedOpacity} from './shared-sky.js';
 const tau=2*Math.PI;
 // Smooth, independent noise bands represent visual scintillation, not measured seeing.
@@ -73,6 +74,7 @@ export function renderer(canvas) {
   function covered(x,y) {
     return profile?.at(x,y);
   }
+  const deepPaths=new Map();
   function background(view,sky,buildings,time) {
     w=innerWidth;h=innerHeight;scene=view;scale=Math.min(devicePixelRatio,2);
     for(const c of [b,ctx]) {
@@ -275,6 +277,34 @@ export function renderer(canvas) {
       }
       b.restore();
     }
+    if(view.deepRows?.length) {
+      const occupied=new Set();
+      const step=clamp(view.fov*.55,16,58);
+      b.save();
+      b.lineCap='round';b.lineJoin='round';
+      for(const rows of view.deepRows) for(const item of rows) {
+        const at=sky.horizontal(item.v);
+        if(at[1]<0) continue;
+        const pos=project(...at);
+        if(!pos) continue;
+        const [x,y]=pos;
+        if(x<0 || x>w || y<0 || y>h || covered(x,y)) continue;
+        const cell=Math.floor(x/step)+(1+Math.ceil(w/step))*Math.floor(y/step);
+        if(occupied.has(cell)) continue;
+        occupied.add(cell);
+        const [,color,path]=categories[item.layer];
+        if(!deepPaths.has(path)) deepPaths.set(path,new Path2D(path));
+        const icon=deepPaths.get(path);
+        b.save();b.translate(x,y);
+        b.strokeStyle='#071329';b.lineWidth=3.6;b.stroke(icon);
+        b.strokeStyle=color;b.lineWidth=1.6;b.stroke(icon);
+        b.restore();
+        objects.push({...item,x,y,at});
+        if(view.info && view.skyInfo && (view.science || view.fov<25))
+          label(item.name,x+10,y-5,darkInk?'#142942':color);
+      }
+      b.restore();
+    }
     const holeCells=new Set();
     for(const p of sky.markers(view)) {
       const pos=project(...p.at);
@@ -456,7 +486,10 @@ export function renderer(canvas) {
       ctx.stroke();
       // A wall that spans the whole viewport can have all its edges outside it.
       if(h>360) {
-        ctx.translate(54,h-(w<=800?178:134));
+        const dock=view.dock;
+        const center=dock?.left>=102?dock.top+dock.height/2:
+          dock?.height?dock.top-52:h-(w<=800?178:134);
+        ctx.translate(54,center);
         let radius=1;
         for(const row of home) for(const [x,y] of row.ring) radius=Math.max(radius,Math.hypot(x,y));
         ctx.strokeStyle='#b9ffefaa';ctx.lineWidth=1.3;
@@ -537,9 +570,11 @@ function isStar(p) {return !p.body && !p.layer && !p.trail;}
 
 export function pickObject(objects,x,y,mouse,fov=5,{science=false,adaptiveSelection=true}={}) {
   const limit=mouse && adaptiveSelection?selectionLimit(fov)+2:Infinity;
-  let target,best=16*16;
+  let target,best=16*16,marker,markerDistance=7*7;
   for(const p of objects || []) {
     const distance=(x-p.x)**2+(y-p.y)**2;
+    // The ink of a catalog symbol can overlap a closer background star.
+    if(p.deep && distance<=markerDistance) {marker=p;markerDistance=distance;}
     if(distance>best) continue;
     const star=isStar(p);
     if(star && distance>2*2 && p.mag>limit) continue;
@@ -548,5 +583,5 @@ export function pickObject(objects,x,y,mouse,fov=5,{science=false,adaptiveSelect
     if(mouse && (star || !science) && distance>radius*radius) continue;
     target=p;best=distance;
   }
-  return target;
+  return marker && target && (isStar(target) || target.layer)?marker:target;
 }

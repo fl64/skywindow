@@ -56,7 +56,7 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
   article{max-height:calc(100% - 32px);width:45%}
 }
 #inspect,#exitMap,#saveHeight{background:#93eedc21;color:var(--mint);margin-block:8px}
-#house,#detail,#search{width:min(360px,92vw);border:1px solid var(--line);border-radius:17px;background:#101e31;color:var(--ink);padding:20px;overflow-wrap:anywhere}
+#deepCard,#house,#detail,#search{width:min(360px,92vw);border:1px solid var(--line);border-radius:17px;background:#101e31;color:var(--ink);padding:20px;overflow-wrap:anywhere}
 dialog::backdrop{background:#020a1670;backdrop-filter:blur(4px)}
 #houseInfo{white-space:pre-line;font-size:13px;margin:12px 0}
 #tip{max-width:min(330px,94vw);overflow-wrap:anywhere}
@@ -299,6 +299,8 @@ nav.bar #clock{min-width:78px;padding-inline:6px;align-content:center}
   nav.bar{display:grid;grid-template-columns:auto auto;gap:2px 6px;padding:4px 8px}
   nav.bar #dockTime{grid-column:1/-1;grid-row:1;justify-content:center;border:0;border-bottom:1px solid var(--line);padding:0}
   nav.bar>div{justify-content:center;gap:0}
+  nav.bar #now{padding-inline:6px}
+  nav.bar #clock{padding-inline:3px}
   nav.bar>div+div{padding-left:6px}
   #panel:has(#layerList:not([hidden])){width:100%}
 }
@@ -366,3 +368,18 @@ nav.bar #clock{min-width:78px;padding-inline:6px;align-content:center}
 .orbitStats{margin:12px 0 8px}
 #dossier .orbitStats+small{margin:0 0 12px}
 .orbitPlot small{margin:0;padding:0 14px 10px;background:#0b192c;color:#ffd28c}
+
+#about{display:grid;place-items:center;min-width:44px;height:44px;color:var(--dim);border-radius:10px}
+#about svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#about:hover,#about:focus-visible,#deepSource{color:var(--mint)}
+#deepGroup{border-top:1px solid var(--line);padding-block:3px}
+#deepGroup>.row{padding-right:8px}
+#deepToggle{display:flex;align-items:center;gap:8px;flex:1;background:transparent;padding:0 8px;min-height:46px}
+#deepToggle:before{content:'›';font-size:22px;width:20px;color:var(--dim)}
+#deepToggle[aria-expanded=true]:before{transform:rotate(90deg)}
+#deepOptions{background:#ffffff05;border-radius:12px}
+#deepOptions svg{opacity:.7}
+#deepOptions label:has(:checked) svg{opacity:1}
+#deepCard .row{justify-content:space-between}
+#deepClass{color:var(--mint)}
+#deepFacts{white-space:pre-line;line-height:1.7;color:var(--dim);font-variant-numeric:tabular-nums}

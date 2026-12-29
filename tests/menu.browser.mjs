@@ -227,9 +227,10 @@ test('dock switches layers and modes without moving the observer',async t=>{
     const science=()=>page.getAttribute('#mode','aria-pressed');
     assert.ok(await page.locator('nav').evaluate(nav=>nav.scrollWidth<=nav.clientWidth &&
       [...nav.querySelectorAll('button:not([hidden])')].every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)));
+    assert.ok(await page.locator('#discover + #skyLayers + #now').isVisible());
     await activate('#skyLayers');
     const lines='[data-layer="lines"]';
-    assert.equal(await page.locator('#layerList input').count(),10);
+    assert.equal(await page.locator('#layerList input').count(),16);
     await activate(lines);
     assert.equal(await page.innerText('#lineState'),'Always');
     const before=await saved();
@@ -272,4 +273,95 @@ test('dock switches layers and modes without moving the observer',async t=>{
     assert.deepEqual(errors,[]);
     await page.close();
   }
+});
+
+test('Deep Space remembers layers, isolates failures and links to credits',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const width of [320,1280]) {
+    const {page,errors}=await open(browser,width,720);
+    const master='[data-layer="deepSpace"]';
+    await page.route('**/data/magnetars.json',route=>route.abort());
+    await page.click('#skyLayers');
+    await page.press('#deepToggle','Enter');
+    await page.click('[data-layer="magnetars"]');
+    await page.waitForSelector('#magnetarsState:text("Unavailable")');
+    await page.click('[data-layer="quasars"]');
+    await page.waitForSelector('#quasarsState:text("820 sources")');
+    assert.ok(await page.isChecked(master));
+    await page.reload();
+    await page.waitForSelector('#find:enabled');
+    await page.click('#skyLayers');
+    assert.ok(await page.isChecked(master));
+    await page.click(master);
+    await page.reload();
+    await page.waitForSelector('#find:enabled');
+    await page.click('#skyLayers');
+    assert.ok(!await page.isChecked(master));
+    await page.press(master,'Space');
+    await page.click('#deepToggle');
+    await page.waitForSelector('#quasarsState:text("820 sources")');
+    assert.ok(!await page.isChecked('[data-layer="remnants"]'));
+    await page.click('#close');
+    await page.click('#layers');
+    assert.ok(await inPanel(page,'#about'));
+    await page.context().route(origin+'/sources.html',route=>route.fulfill({
+      path:fileURLToPath(new URL('../sources.html',import.meta.url))
+    }));
+    const [about]=await Promise.all([page.context().waitForEvent('page'),page.press('#about','Enter')]);
+    await about.waitForSelector('a:text("fl64")');
+    assert.match(await about.innerText('main'),/Fermi LAT/);
+    await about.close();
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
+
+test('observer dot stays level with the dock and clears narrow screens',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const {page,errors}=await open(browser,1280,720);
+  await page.route('https://overpass-api.de/**',route=>{
+    const geometry=[[51.9999,12.9999],[52.0001,12.9999],[52.0001,13.0001],
+      [51.9999,13.0001],[51.9999,12.9999]].map(([lat,lon])=>({lat,lon}));
+    return route.fulfill({json:{elements:[{id:1,tags:{building:'yes'},geometry}]}});
+  });
+  await page.click('#layers');await page.click('#cleanSky');await page.click('#toggle-town');
+  await page.click('#town details:first-of-type summary');
+  await page.click('#fetchCity');
+  await page.click('#buildingOptions summary');
+  await page.waitForSelector('#ownStatus:text("teal outline")',{state:'attached'});
+  await page.check('#own');await page.click('#close');
+  for(const width of [1280,360,1024]) {
+    await page.setViewportSize({width,height:720});
+    await page.waitForFunction(()=>{
+      const dock=document.querySelector('nav.bar').getBoundingClientRect();
+      const y=dock.left>102?dock.top+dock.height/2:dock.top-52;
+      const pixel=document.querySelector('#sky').getContext('2d').getImageData(54,y,1,1).data;
+      return pixel[0]===161 && pixel[1]===244 && pixel[2]===221;
+    },null,{timeout:4000});
+  }
+  assert.deepEqual(errors,[]);
+});
+
+test('bright sky renders before extended stars arrive',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const {page,errors}=await open(browser,1280,720);
+  let release;
+  const gate=new Promise(resolve=>release=resolve);
+  await page.route('**/data/hyg.json',async route=>{
+    await gate;
+    return route.fallback();
+  });
+  await page.reload();
+  await page.waitForSelector('#skyLoading',{state:'hidden'});
+  assert.ok(await page.isDisabled('#find'));
+  assert.ok(await page.locator('#sky').evaluate(canvas=>{
+    const pixels=canvas.getContext('2d').getImageData(0,0,1280,300).data;
+    return pixels.some((channel,i)=>i%4===0 && channel>150);
+  }));
+  release();
+  await page.waitForSelector('#find:enabled');
+  assert.deepEqual(errors,[]);
 });

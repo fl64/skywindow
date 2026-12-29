@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sources · Skywindow</title>
+<title>About Skywindow · Sources</title>
 <style>
 body{max-width:42rem;margin:0 auto;padding:2rem 1.4rem 5rem;background:#0a1525;color:#d4dfed;font:16px/1.65 system-ui,sans-serif}
 a{color:#99edda;text-underline-offset:.18em}h1,h2{color:#fff;font-family:Georgia,serif;font-weight:400;line-height:1.2}
@@ -10,21 +10,33 @@ h2{margin-top:2rem}li{margin-block:1rem}ul{padding-left:1.1rem}blockquote{border
 </style>
 <main>
 <a href="./">← Skywindow</a>
-<h1>Where the sky comes from</h1>
+<h1>About Skywindow</h1>
+<p>Created by <a href="https://github.com/fl64">fl64</a> · <a href="https://github.com/fl64/skywindow">Project on GitHub</a></p>
 <p>Skywindow calculates the sky for your location and time in your browser. Catalogs give us positions and measurements. The light, color and glow are visual approximations.</p>
-<h2>Data in this viewer</h2>
+<h2>Deep Space</h2>
+<p>These local snapshots load when you enable their layers. The symbols mark catalog positions. Their size and color distinguish categories. They do not predict naked-eye visibility.</p>
+<ul>
+<li><a href="https://fermi.gsfc.nasa.gov/ssc/data/access/lat/14yr_catalog/">NASA Fermi LAT · 4FGL-DR4</a> (v35). See the <a href="https://arxiv.org/abs/2307.12546">DR4 release paper</a> and <a href="https://arxiv.org/abs/2201.11184">DR3 analysis</a>. We use J2000 counterpart positions for 320 pulsars (including millisecond pulsars), 820 flat-spectrum radio quasars, 44 supernova remnants and 53 radio galaxies. The catalog includes associations as well as firm identifications. The selection covers gamma-ray sources only.</li>
+<li><a href="https://www.physics.mcgill.ca/~pulsar/magnetar/main.html">McGill Online Magnetar Catalog</a> (<a href="https://www.physics.mcgill.ca/~pulsar/magnetar/Tab1.html">positions</a>), Olausen &amp; Kaspi (2014), <a href="https://doi.org/10.1088/0067-0049/212/1/6">ApJS 212, 6</a>. We converted J2000 positions for 24 magnetars to degrees. Pulsars and magnetars are types of neutron stars.</li>
+</ul>
+<h2>Sky and surroundings</h2>
+<p>The viewer reads local catalog files. Map tiles, place searches, geography and orbit updates can use external services as described below.</p>
+<ul>
+<li><a href="https://phl.upr.edu/hwc/data">Habitable Worlds Catalog</a>, PHL @ UPR Arecibo, March 2024. Selected fields for 70 planets grouped by host star. <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>.</li>
+<li>Sun, Moon and planet positions use <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> in the browser.</li>
+</ul>
 <ul>
 <li><a href="https://www.geonames.org/">GeoNames</a>, <a href="https://download.geonames.org/export/dump/">cities15000</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We selected city names, Cyrillic aliases and country codes, rounded coordinates and sorted by population. Street and other place searches use <a href="https://photon.komoot.io/">Photon by komoot</a> with data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</li>
 <li><a href="https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT">HYG 4.1</a> by David Nash. We matched stars by Hipparcos identifier and adapted names, distances, spectra and positions for <code>stellar.json</code> and <code>hyg.json</code>. These subsets retain <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/CURRENT/LICENSE">Original license</a>.</li>
 <li><a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga and contributors. We selected galaxies and groups, converted coordinates to degrees and packaged the fields in <code>galaxies.json</code>. The adapted data retains <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</li>
 <li><a href="https://github.com/ofrohn/d3-celestial">D3-Celestial</a> by Olaf Frohn. Star positions and constellation lines adapted for <code>stars.json</code> and <code>constellations.json</code>. Star data from <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D">XHIP, Anderson and Francis (2012)</a>. <a href="vendor/celestial-LICENSE.txt">BSD license</a>.</li>
-<li>Satellite missions from <a href="https://planet4589.org/space/gcat/">GCAT, J. McDowell</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We selected identifiers, launch dates and categories. Enabling Satellites requests CelesTrak elements from <a href="https://orbit-data.mikepreston.org/">Orbit Data</a>. The service sees your IP address. Your location stays in the browser. The browser caches the checked catalog for six hours and can reuse it during an outage.</li>
-<li>Map tiles and local geography © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. The map uses OpenStreetMap tiles. Optional building and street requests use Overpass.</li>
+<li>Satellite missions from <a href="https://planet4589.org/space/gcat/">GCAT, J. McDowell</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We selected identifiers, launch dates and categories. On GitHub Pages, enabling Satellites requests CelesTrak elements from <a href="https://orbit-data.mikepreston.org/">Orbit Data</a>. The service sees your IP address. Your location stays in the browser. The browser caches the checked catalog for six hours and can reuse it during an outage.</li>
+<li>Map tiles and local geography © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. The map uses OpenStreetMap tiles. Optional building and street requests use <a href="https://overpass-api.de/">Overpass</a>.</li>
 </ul>
 <h2>Software</h2>
 <p><a href="https://github.com/fl64/skywindow/blob/main/LICENSE">Skywindow · MIT</a> covers our code and documentation. Third-party components retain their own licenses. See <a href="vendor/astronomy.js">Astronomy Engine · MIT</a>, <a href="vendor/leaflet-LICENSE.txt">Leaflet · BSD</a> and <a href="vendor/satellite-LICENSE.txt">satellite.js · MIT</a>.</p>
-<h2>Further reading</h2>
-<p>The following catalogs, measurements, contours and orbit snapshots are not bundled in this edition.</p>
+<h2>Optional local data</h2>
+<p>The following catalogs, measurements, contours and orbit snapshots are available in some local builds. GitHub Pages does not bundle these files.</p>
 <ul>
 <li><a href="https://www.astro.puc.cl/BlackCAT/citation.php">BlackCAT</a>. Corral-Santana et al. (2016), <i>Astronomy &amp; Astrophysics</i> 587, A61. <a href="https://arxiv.org/abs/1510.08869">Stellar-mass black holes in X-ray transients</a>.</li>
 <li><a href="https://arxiv.org/abs/1211.2816">McConnell &amp; Ma (2013)</a>, <i>The Astrophysical Journal</i> 764, 184, Table A1. Black hole masses and their host galaxies.</li>

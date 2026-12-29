@@ -27,7 +27,13 @@ async function galaxy() {
   return ctx.getImageData(0,0,720,360).data;
 }
 const files=['star-catalog','galaxies','black-holes'];
-async function read(name,modified) {
+const reading=new Map();
+function read(name,modified) {
+  if(modified) return readFile(name,modified);
+  if(!reading.has(name)) reading.set(name,readFile(name).finally(()=>reading.delete(name)));
+  return reading.get(name);
+}
+async function readFile(name,modified) {
   const response=await fetch(`data/${name}.json`,{cache:'no-cache'});
   if(!response.ok || response.status===204) throw Error(name);
   const file=await response.json();
@@ -92,6 +98,17 @@ export async function catalog(local=true) {
     snapshot('galaxies',modified).catch(()=>null),local?snapshot('black-holes',modified).catch(()=>null):null,
     local?read('black-hole-masses').catch(()=>null):null]);
 
+  return assemble(stars,properties,extra,starDate,lines,texture,galaxies,holes,masses,modified);
+}
+
+// The first frame needs only the bright stars and constellation paths.
+export async function brightSky() {
+  const [stars,properties,lines]=await Promise.all([
+    read('stars'),read('stellar').catch(()=>({})),read('constellations')]);
+  return assemble(stars,properties,[],null,lines,null,null,null,null,{});
+}
+
+function assemble(stars,properties,extra,starDate,lines,texture,galaxies,holes,masses,modified) {
   const figures=new Map(),tints=new Map();
   function star(row,alias,ly,spectrum,figure) {
     const seed=row[4],bv=row[3]==='' || row[3]==null?null:Number(row[3]);

@@ -2,6 +2,7 @@ export const appearanceDefaults={skyMode:'celestial',skyVersion:2,dynamic:true,s
   haze:true,hazeAmount:65,extinction:true,perspective:true,effects:true,twinkle:100,glow:true};
 const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,skyInfo:true,satInfo:true,
   holeScale:true,holeAdaptive:true,holeCandidates:false,holeLabels:false,holeMinimum:0,
+  deepSpace:false,pulsars:false,magnetars:false,quasars:false,remnants:false,radioGalaxies:false,
   showStars:true,adaptiveSelection:true,galaxies:false,blackHoles:false,showMagnitude:false,starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
   ground:true,roads:true,paths:true,parking:true,water:true,green:true,yards:true,streetLights:false,
   windows:false,buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
@@ -25,6 +26,7 @@ export function load() {
       ['alt',-85,89.99],['fov',1,125],['twinkle',0,150],['hazeAmount',0,100],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
       if (Number.isFinite(saved[k]) && saved[k]>=min && saved[k]<=max) view[k]=saved[k];
     }
+    if(typeof saved.deepSpace!=='boolean') view.deepSpace=view.galaxies || view.blackHoles;
     if([0,1e6,1e7,1e8,1e9,1e10].includes(saved.holeMinimum)) view.holeMinimum=saved.holeMinimum;
     if(['off','hover','always'].includes(saved.lines)) view.lines=saved.lines;
     else if(typeof saved.lines==='boolean') view.lines=saved.lines?'always':'off';
@@ -54,6 +56,7 @@ export function save(view) {
 }
 
 export function presentation(view) {
-  if(view.cleanSky) return {...view,science:false,allDetails:false,galaxies:false,blackHoles:false,tails:false,info:false,grid:false,own:false,lines:'off',trails:false};
+  if(view.deepSpace===false) view={...view,galaxies:false,blackHoles:false};
+  if(view.cleanSky) return {...view,deepSpace:false,science:false,allDetails:false,galaxies:false,blackHoles:false,tails:false,info:false,grid:false,own:false,lines:'off',trails:false};
   return {...view,science:view.mode==='science'};
 }
