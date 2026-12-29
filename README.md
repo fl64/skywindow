@@ -107,6 +107,8 @@ The optional path shows the next two minutes. Brightness depends on distance and
 ## Hosting and sources
 
 Use an HTTPS proxy for public access. For static hosting, serve only `index.html`, `js/`, `css/`, `vendor/` and `data/`.
+The Docker build gives the viewer HTML, scripts, styles and vendor files one release identifier. The server sends HTML with `Cache-Control: no-store`. The generated HTML links to immutable files under `assets/<release>/`. A normal reload picks up the new viewer without clearing local preferences. Catalog URLs stay outside this path. If you host the raw source files instead of the Docker image, configure your server to revalidate HTML, CSS and JavaScript.
+
 Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) and the terms of each data source before public use.
 
 - Map and buildings: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
@@ -129,6 +131,8 @@ OPENSPEC_TELEMETRY=0 openspec validate --all --strict
 ```
 
 With Playwright and its Chromium browser available to Node, run `node --test tests/menu.browser.mjs`. The menu tests serve local files in an isolated browser and block requests to map providers.
+
+Against a running Docker web service, run `node --test tests/assets.browser.mjs`. Set `SKYWINDOW_URL` for a test instance on a different local HTTP port. The test primes an isolated browser cache with old assets and reloads the viewer through a local proxy.
 
 1. Select a landmark due north. Check that the heading is N and Science shows 0°.
 2. Disable satellites. Reload the page. Check the heading and the satellite switch.
