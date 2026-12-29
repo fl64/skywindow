@@ -37,14 +37,17 @@ async function open(t,width=1280,trails=false) {
       const original=proto[method];
       proto[method]=function(...args) {
         if(this.canvas.id==='sky') {
-          if(method==='drawImage') window.frame={labels:[],past:0,future:0,ordinary:0,points:[],boxes:[]};
+          if(method==='drawImage') window.frame={labels:[],past:0,future:0,ordinary:0,points:[],boxes:[],names:[]};
           if(method==='moveTo' || method==='lineTo') this[method+'Point']=args;
           if(method==='stroke') {
             if(this.strokeStyle==='#b9edff' && this.globalAlpha>.05) frame.points.push(this.moveToPoint,this.lineToPoint);
             const dash=this.getLineDash().join();
             if(dash==='3,5') frame.ordinary++;
-            if(dash==='4,4') frame.past++;
+            if(dash==='4,4') {frame.past++;frame.boundary=this.lineToPoint;}
             if(!dash && this.strokeStyle==='#b9edff') frame.future++;
+          }
+          if(method==='fillText' && ['Moon','66 Aur','ISS'].includes(args[0])) {
+            frame.names.push([...args,this.measureText(args[0]).width,this.globalAlpha]);
           }
           if(method==='fillText' && /^\d\d:\d\d/.test(args[0])) {
             frame.labels.push(args[0]);
@@ -138,17 +141,31 @@ test('playback keeps the arc after the Moon leaves a stationary pointer',async t
   const page=await open(t);
   await page.click('#clock');await page.click('[data-rate="60"]');await page.click('#close');
   await find(page,'Moon','#center');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.mouse.move(640,360);
   await page.waitForSelector('#tip');
   const first=await check(page);
+  assert.deepEqual(first.names,[]);
   await page.waitForSelector('#tip',{state:'hidden'});
+  await page.waitForFunction(()=>frame.names.length===1);
+  const initial=await page.evaluate(()=>frame.names[0]);
   await page.waitForTimeout(500);
   const moved=await page.evaluate(()=>frame);
   assert.ok(moved.past && moved.future && moved.labels.length);
   assert.notDeepEqual(moved.points,first.points);
+  assert.equal(moved.names.length,1);
+  const [[name,x,y,width,alpha]]=moved.names;
+  assert.equal(name,'Moon');
+  assert.ok(alpha>0 && alpha<1);
+  assert.notDeepEqual([x,y],initial.slice(1,3));
+  assert.ok(moved.boxes.every(([l,t,w])=>l+w<x || l>x+width || Math.abs(t-y)>=16));
+  const [mx,my]=moved.boundary;
+  assert.ok(Math.abs(mx-x-width/2)<2 && Math.abs(my-y-18)<2);
   assert.ok(await page.isHidden('#stopTrack'));
   await page.mouse.move(0,0);
+  await page.waitForFunction(()=>frame.names.some(row=>row[4]>0 && row[4]<.8));
   await page.waitForFunction(()=>!frame.past);
+  assert.deepEqual(await page.evaluate(()=>frame.names),[]);
 });
 
 test('touch uses Track with unavailable orbits',async t=>{
@@ -158,7 +175,7 @@ test('touch uses Track with unavailable orbits',async t=>{
   await page.waitForSelector('#detail[open]');
   assert.equal(await page.evaluate(()=>frame.past),0);
   await page.tap('#track');
-  await check(page,3);
+  assert.deepEqual((await check(page,3)).names,[]);
 });
 
 test('a late ISS response cannot replace a Moon trajectory',async t=>{

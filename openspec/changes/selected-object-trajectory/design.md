@@ -28,3 +28,7 @@ Compare the same camera sweep and resolution before and after the change.
 Test the projected segments and time marks against the full hint. Prefer the previous clear side during the same hover. Reserve the destination for label layout. Move only on a side change and respect reduced motion. On a constrained screen keep the text on screen and minimize overlap. Reset placement on a new target.
 
 Retain the selected identity after dwell while the pointer is stationary. Hide the hint when the object leaves the hit area. Release on pointer movement away from the target, exit, inspection or Clean sky. Track keeps priority.
+
+## Moving name
+
+Use the visible marker from the current frame. Reserve its name before placing time labels. Reuse an existing Science name. Hide the name behind roofs and outside the view. Fade the hint on drift and release the name with the arc on pointer motion. Clean sky clears both. Track and touch behavior stay unchanged.

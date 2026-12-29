@@ -2,7 +2,8 @@ import {camera,clamp,rad} from './projection.js';
 import {skyline,heightSource,outline} from './horizon.js';
 import {atmosphere,visibility,skyPixels,css} from './atmosphere.js';
 import {groundLayer} from './ground.js';
-import {drawArc} from './trajectory.js';
+import {drawArc,movingMarker} from './trajectory.js';
+import {sharedOpacity} from './shared-sky.js';
 const tau=2*Math.PI;
 // Smooth, independent noise bands represent visual scintillation, not measured seeing.
 function noise(seed,t) {
@@ -53,10 +54,10 @@ export function renderer(canvas) {
     }
     c.strokeStyle=color;c.stroke();
   }
-  function label(text,x,y,color,suffix='') {
+  function label(text,x,y,color,suffix='',name=text) {
     const end=x+b.measureText(text+suffix).width;
     if(x<4||end>w-4||y<18||y>h-6||labels.some(([l,r,t])=>Math.abs(t-y)<16&&l<end+6&&r>x-6)) return;
-    labels.push([x,end,y]);b.fillStyle=color;b.fillText(text,x,y);
+    labels.push([x,end,y,name]);b.fillStyle=color;b.fillText(text,x,y);
     if(suffix) {
       b.globalAlpha*=.72;
       b.fillText(suffix,x+b.measureText(text).width,y);
@@ -126,6 +127,8 @@ export function renderer(canvas) {
       }
     }
     b.globalAlpha=1;
+    const compare=view.shared?.mode==='sky';
+    const gold='#ffbc59',gray='#b3bdc8';
     sky.faint(view,w,h,(star,x,y)=>{
       if(covered(x,y)) return;
       const at=sky.horizontal(star.v);
@@ -134,8 +137,9 @@ export function renderer(canvas) {
       if(opacity<.01) return;
       const zoom=clamp(60/view.fov,1,3),strength=Math.pow(.61,p.mag-6);
       const size=(.78+.65*strength)*Math.sqrt(zoom);
-      b.globalAlpha=opacity*clamp(.65*strength*zoom,.085,1);
-      b.fillStyle=p.color;b.fillRect(x-size/2,y-size/2,size,size);
+      const alpha=sharedOpacity(view.shared,p);
+      b.globalAlpha=opacity*clamp(.65*strength*zoom,.085,1)*alpha;
+      b.fillStyle=compare?(alpha===1?gold:gray):p.color;b.fillRect(x-size/2,y-size/2,size,size);
       objects.push(p);
     });
     b.globalAlpha=1;
@@ -147,30 +151,52 @@ export function renderer(canvas) {
       const [x,y]=pos;
       if(x<0||y<0||x>w||y>h) continue;
       const own=strength && (view.highlights?view.highlights.get(p.figure)?.alpha || 0:Number(p.figure===view.focus));
-      const opacity=visibility(light,p)*(p.seed?1-.18*Math.max(0,strength-own):1);
+      const alpha=sharedOpacity(view.shared,p);
+      const paired=compare && !p.body && alpha===1;
+      const muted=compare && alpha<1;
+      const opacity=visibility(light,p)*alpha*(p.seed?1-.18*Math.max(0,strength-own):1);
       if(opacity<.01) continue;
       b.globalAlpha=opacity;
       const seed=Number.isFinite(p.seed)?p.seed:0;
       const flux=view.effects && !p.body && Number.isFinite(time)?scintillation(seed,time,p.at[1])**(view.twinkle/100):1;
       const daylight=light.celestial && !p.body?light.day:0;
       const r=p.body==='Sun'?10:p.body==='Moon'?9:clamp(2.85*Math.pow(.81,p.mag),.85,3.8)*Math.pow(flux,.22)+.35*daylight;
-      const color=p.body==='Mars'?'#ffad85':p.body==='Moon'?'#f8f6df':p.body?'#ffdb98':p.color;
+      const color=p.body==='Mars'?'#ffad85':p.body==='Moon'?'#f8f6df':p.body?'#ffdb98':paired?gold:muted?gray:p.color;
       if(p.body==='Moon') {
         moon(x,y,r,p.at,sky.points.find(q=>q.body==='Sun').at);
       } else {
-        if(daylight) {b.globalAlpha=.38*daylight;dot(b,x,y,r+.7,'#102853');}
+        if(daylight && !muted) {b.globalAlpha=.38*daylight*alpha;dot(b,x,y,r+.7,'#102853');}
         b.globalAlpha=opacity*clamp(.85*flux,.2,1);
-        if(p.body==='Sun'?light.sunlight>0:view.effects && view.glow && r>1.2) glow(b,x,y,r*6,color+'55');
+        if(paired && p.mag<=4) glow(b,x,y,r*5.5,'#ffb34e99');
+        else if(!muted && (p.body==='Sun'?light.sunlight>0:view.effects && view.glow && r>1.2)) glow(b,x,y,r*6,color+'55');
         b.globalAlpha=opacity*clamp(clamp(1.42-p.mag*.12+.22*daylight,.62,1)*Math.pow(flux,.65),.3,1);
         dot(b,x,y,r,color);
-        if(r>1.6) dot(b,x,y,r*.54,'#ffffffdf');
+        if(r>1.6 && !muted) dot(b,x,y,r*.54,paired?'#fff0bcaa':'#ffffffdf');
       }
       b.globalAlpha=1;
       if(covered(x,y)) continue;
       objects.push({...p,x,y});
       if(view.science && view.info && view.skyInfo && p.body) {
         const text=[view.bodyNames && p.name,view.showMagnitude && `${p.mag.toFixed(1)}ᵐ`].filter(Boolean).join(' · ');
-        if(text) label(text,x+r+6,y-5,darkInk?'#142942':'#ffe5b6');
+        if(text) label(text,x+r+6,y-5,darkInk?'#142942':'#ffe5b6','',view.bodyNames && p.name);
+      }
+    }
+    if(view.shared?.mode==='star' && view.shared.strength) {
+      const star=objects.find(p=>p.seed===view.shared.seed);
+      if(star) {
+        const {x,y,color}=star,{strength,pulse,ring}=view.shared;
+        b.save();
+        b.globalAlpha=strength*pulse;
+        glow(b,x,y,32,color+'55');
+        glow(b,x,y,10,color+'ab');
+        dot(b,x,y,2.4,color);
+        dot(b,x,y,1.3,'white');
+        if(ring>0 && ring<1) {
+          b.globalAlpha=strength*(1-ring)*.8;
+          b.strokeStyle=color;b.lineWidth=1.2;
+          b.beginPath();b.arc(x,y,7+44*ring,0,tau);b.stroke();
+        }
+        b.restore();
       }
     }
     if(view.science && view.info && view.skyInfo && (view.starNames || view.showMagnitude)) {
@@ -187,11 +213,12 @@ export function renderer(canvas) {
         if(cells.has(cell) || hip(p) && hipCells.has(group)) continue;
         const [size,alpha]=hip(p)?(p.mag>7?[11,.4]:[12,.65]):
           p.mag<=3?[14,1]:p.mag<=6?[13,.85]:[12,.65];
-        b.font=`${size}px system-ui`;b.globalAlpha=alpha;
+        const weight=sharedOpacity(view.shared,p);
+        b.font=`${size}px system-ui`;b.globalAlpha=alpha*weight;
         const magnitude=view.showMagnitude?`${p.mag.toFixed(1)}ᵐ`:'';
         const text=view.starNames?p.name:magnitude;
         const suffix=view.starNames && magnitude?' · '+magnitude:'';
-        if(label(text,p.x+9,p.y-5,darkInk?'#142942':'#d2e6ff',suffix)) {
+        if(label(text,p.x+9,p.y-5,darkInk?'#142942':compare?(weight===1?'#ffda99':gray):'#d2e6ff',suffix)) {
           cells.add(cell);
           if(hip(p)) hipCells.add(group);
         }
@@ -286,7 +313,7 @@ export function renderer(canvas) {
         labelRows.add(Math.floor(y/18));
         const text=[view.satNames && p.name,view.satRange && `${Math.round(p.distance)} km`,
           view.satLight && (p.shadow?'Shadow':'Sunlit')].filter(Boolean).join(' · ');
-        if(view.arc) labels.push([x+8,x+8+ctx.measureText(text).width,y-7]);
+        if(view.arc) labels.push([x+8,x+8+ctx.measureText(text).width,y-7,view.satNames && p.name]);
         ctx.fillStyle=light.day>.56?'#112e45':tint;ctx.fillText(text,x+8,y-7);
       }
     }
@@ -294,6 +321,7 @@ export function renderer(canvas) {
       for(const {left,right,top,bottom} of view.captions || []) {
         for(let y=top;y<=bottom+10;y+=12) labels.push([left,right,y]);
       }
+      view.arc.marker=movingMarker(view.arc.subject,visible);
       drawArc(ctx,view.arc,project,w,Math.min(h,horizon),covered,labels,light.day>.56 && !light.celestial);
     }
     ctx.restore();

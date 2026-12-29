@@ -5,7 +5,7 @@ const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,sk
   showStars:true,adaptiveSelection:true,galaxies:false,blackHoles:false,showMagnitude:false,starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
   ground:true,roads:true,paths:true,parking:true,water:true,green:true,yards:true,streetLights:false,
   windows:false,buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
-  windowMode:true, ceiling:35, floor:1, city:false, grid:false,
+  windowMode:true, ceiling:35, floor:1, city:true, grid:false,
   lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, mode:'explore', cleanSky:false,
   lines:'hover', planets:true, satellites:true, trails:false, allDetails:false, tails:true, litOnly:false, limit:6};
 const key = 'skywindow.v1';
@@ -17,6 +17,7 @@ export function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (!saved) return view;
+    if(saved.lat!=null && saved.city===undefined) view.city=false;
     for (const [k,v] of Object.entries(defaults)) {
       if (typeof v === 'boolean' && typeof saved[k] === 'boolean') view[k]=saved[k];
     }

@@ -21,7 +21,7 @@ function cache(key,value) {
 }
 export async function buildings(key,signal,online) {
   const saved=await cache(key).catch(()=>null);
-  if(saved && (!online || (saved.version===2 && Date.now()-saved.time<ttl))) return saved;
+  if(saved && (!online || online==='missing' || (saved.version===2 && Date.now()-saved.time<ttl))) return saved;
   if(!online) return null;
   signal.throwIfAborted();
   const query=`[out:json][timeout:12];way["building"](around:800,${key});out geom;`;
@@ -58,7 +58,7 @@ async function queryWays(query,signal) {
 export async function groundData(key,signal,online) {
   const area='ground:v1:'+key;
   const saved=await cache(area).catch(()=>null);
-  if(!online) return saved;
+  if(!online || (online==='missing' && saved)) return saved;
   signal.throwIfAborted();
   const filters=['[highway]','[landuse]','[natural~"^(water|wood|grassland|scrub)$"]',
     '[leisure~"^(park|garden)$"]','[amenity=parking]','[waterway=riverbank]',

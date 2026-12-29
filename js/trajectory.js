@@ -131,6 +131,14 @@ export function placeHint({x,y,width,height,w,h,side},segments,ticks) {
   return best;
 }
 
+// Use the marker actually drawn in this frame, including the worker's satellite position.
+export function movingMarker(subject,visible) {
+  if(!subject) return;
+  if(subject.body) return visible.find(p=>p.body===subject.body);
+  if(subject.seed) return visible.find(p=>p.seed===subject.seed);
+  if(subject.trail) return visible.find(p=>p.trail && p.id===subject.id);
+}
+
 export function drawArc(ctx,arc,project,w,h,covered,labels,dark) {
   const {points,step,time,center,alpha,id}=arc;
   const mid=(points.length-1)/2;
@@ -186,6 +194,24 @@ export function drawArc(ctx,arc,project,w,h,covered,labels,dark) {
   if(arc.hint) {
     const box=placeHint(arc.hint,segments,ticks);
     arc.hint.box=box;
+  }
+  const marker=arc.marker;
+  if(marker && !labels.some(([, , ,name])=>name===marker.name)) {
+    const {x,y,name}=marker;
+    ctx.font='12px system-ui';
+    const width=ctx.measureText(name).width;
+    const left=clamp(x-width/2,4,w-width-4),right=left+width;
+    for(const base of [y-18,y-34]) {
+      if(base<15 || base>h-4 || width>w-8 || overlaps(left,right,base)) continue;
+      let hidden=false;
+      for(let u=Math.floor(left);u<=right;u++) if(covered(u,base+3)) {hidden=true;break;}
+      if(hidden) continue;
+      ctx.globalAlpha=alpha*.82;
+      ctx.fillText(name,left,base);
+      labels.push([left,right,base]);
+      break;
+    }
+    ctx.font='11px system-ui';
   }
   let count=0;
   for(const {text,options,x,y,nx,ny,opacity} of ticks.sort((u,v)=>Math.abs(u.stamp-time)-Math.abs(v.stamp-time))) {

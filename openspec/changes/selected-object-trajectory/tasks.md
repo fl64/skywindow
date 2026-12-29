@@ -19,3 +19,7 @@
 - [x] 4.1 Verify the full hint clears the path and labels for HIP 33018, including small pointer movements and narrow screens.
 
 - [x] 4.2 Check a moving target under a stationary pointer during accelerated playback and release it on mouse movement.
+
+## 5. Moving name
+
+- [x] 5.1 Verify the name follows the visible marker, avoids time labels and fades with the arc. Check Clean sky, Track and duplicate names.

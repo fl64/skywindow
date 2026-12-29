@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Astronomy from '../vendor/astronomy.js';
-import {selection,prediction,spacing,sampleArc,drawArc,placeHint} from '../js/trajectory.js';
+import {selection,prediction,spacing,sampleArc,drawArc,placeHint,movingMarker} from '../js/trajectory.js';
 
 const star={seed:35907,v:[0,1,0]},moon={body:'Moon'};
 test('dwell follows identity, Track wins and Clean sky resets hover',()=>{
@@ -82,6 +82,28 @@ test('the current instant moves across cached samples for each kind of slow targ
     assert.equal(moved.points,arc.points);
     assert.equal(moved.time,time+60000);
   }
+});
+
+test('a moving name requires the same visible object in the new frame',()=>{
+  for(const item of [star,moon,{trail:[],id:25544}]) {
+    const next={...item,x:70,y:50};
+    assert.equal(movingMarker(item,[{name:item.name},next]),next);
+    assert.equal(movingMarker(item,[]),undefined);
+  }
+});
+
+test('the moving name yields to Science and disappears behind roofs',()=>{
+  const arc=sampleArc(0,120000,t=>[450+t/30000,90]);
+  const marker={name:'66 Aur',x:450,y:90};
+  const names=[];
+  const ctx={save(){},restore(){},setLineDash(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},
+    measureText:()=>({width:36}),fillText(text,x,y){if(text===marker.name) names.push([x,y,this.globalAlpha]);}};
+  const draw=(labels,covered=()=>false)=>drawArc(ctx,{...arc,time:0,alpha:.5,marker},(x,y)=>[x,y],900,200,covered,labels,false);
+  draw([[456,492,85,marker.name]]);
+  draw([],()=>true);
+  assert.deepEqual(names,[]);
+  draw([]);
+  assert.deepEqual(names,[[432,72,.41]]);
 });
 
 test('time labels avoid other captions, roofs and the horizon',()=>{

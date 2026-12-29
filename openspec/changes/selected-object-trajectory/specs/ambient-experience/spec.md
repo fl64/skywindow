@@ -46,3 +46,19 @@ The viewer SHALL keep the full hint inside the viewport and avoid covering the s
 - **WHEN** a hover trajectory is visible and the object moves out of the hit area during playback
 - **THEN** the trajectory continues to follow the same object without moving the camera
 - **AND** moving the pointer resumes normal hit testing and leaving the sky releases the trajectory
+
+### Requirement: Name after hover
+
+The viewer SHALL fade the hint and show a small translucent name above the moving object while the pointer remains still. It SHALL avoid duplicate names and overlapping time labels.
+
+#### Scenario: A visible object drifts away
+
+- **WHEN** a selected object moves beyond the pointer during playback
+- **THEN** its name follows the visible marker without a panel or camera movement
+- **AND** an existing Science name is sufficient
+
+#### Scenario: Release or obstruction
+
+- **WHEN** the pointer moves away
+- **THEN** the name fades with the trajectory
+- **AND** no temporary name appears for a hidden marker, in Clean sky or during Track

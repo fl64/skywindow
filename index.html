@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/shared-sky.css">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -52,6 +53,9 @@
     <b>✧　SKYWINDOW</b><span id="heading"></span>
   </header>
   <div id="arrival" role="status" hidden><span></span></div>
+  <div id="sharedMoment" hidden role="status">
+    <strong id="momentStar"></strong><span id="momentText"></span>
+  </div>
   <div id="halo" hidden></div>
   <div id="tip" hidden></div>
   <aside id="panel" aria-label="Settings" hidden>
@@ -292,6 +296,7 @@
         <button id="find" aria-label="Search the sky" title="Search (/)" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg></button>
       </div>
       <div id="dockTime">
+        <button id="sharedSky" aria-label="Shared Sky" title="Shared Sky" aria-haspopup="dialog" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 13.6 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5.6-7 10-10 13Z"/></svg></button>
         <button id="now" title="Return to the current time">LIVE</button>
         <button id="clock" aria-controls="panel" aria-expanded="false" title="Choose a date and time"><span id="clockTime"></span><span id="clockDate" hidden></span></button>
       </div>
@@ -338,6 +343,10 @@
       </div>
     </div>
     <label class="zoom">Wider<input type="range" id="width" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
+    <div id="setupMaps">
+      <div class="row"><label><input id="setupBuildings" type="checkbox" checked>Buildings</label><label><input id="setupRoads" type="checkbox" checked>Roads</label></div>
+      <small>View sky loads selected maps from Overpass using coordinates rounded to 0.001°.</small>
+    </div>
     <button id="start" disabled>View sky　↗</button>
     <button id="cancel">Back</button>
     <details id="privacy">
@@ -348,6 +357,34 @@
     <p id="tileError" hidden>Some map tiles did not load. Check your connection.</p>
   </article>
 </section>
+<dialog id="sharedDialog" aria-labelledby="sharedTitle">
+  <button id="closeShared" aria-label="Close">×</button>
+  <svg class="pair" viewBox="0 0 180 52" aria-hidden="true">
+    <path d="M4 42Q90 -17 176 42M22 44Q90 2 158 44" fill="none" stroke="currentColor" opacity=".28" stroke-dasharray="2 4"/>
+    <use href="#art-star" x="48" y="12" width="17" height="17"/>
+    <use href="#art-star" x="106" y="18" width="25" height="25"/>
+  </svg>
+  <h1 id="sharedTitle">Shared Sky</h1>
+  <p>Under the same stars.</p>
+  <div id="sharedResult" hidden>
+    <strong id="ourName"></strong>
+    <div id="ourDistance"></div>
+    <small id="ourTime"></small>
+    <div class="row" id="sharedModes"><button id="ourStar">Our star</button><button id="ourSky">Our sky</button></div>
+    <small id="ourCount"></small>
+    <small>Based on both horizons at the displayed time. Weather and distant buildings are unknown.</small>
+    <div class="row"><button id="changeCode">Change code</button><button id="leaveShared">Leave</button></div>
+  </div>
+  <form id="sharedForm" autocomplete="off">
+    <label for="mySkyCode">Your sky code</label>
+    <div class="row"><input id="mySkyCode" readonly><button type="button" id="copySky">Copy</button></div>
+    <small>Anyone with this code can read your location rounded to 0.1°. Only share it with someone you trust.</small>
+    <label for="otherSkyCode">Their sky code</label>
+    <input id="otherSkyCode" placeholder="Paste a code" maxlength="24" autocapitalize="characters" spellcheck="false" required aria-describedby="sharedError">
+    <button id="connectSky">Find our sky</button>
+    <small id="sharedError" role="status"></small>
+  </form>
+</dialog>
 <dialog id="search" aria-label="Search the sky">
   <div class="row"><input type="text" inputmode="search" id="query" autocomplete="off" aria-label="Search" placeholder="Name or catalog number" autofocus><button id="cancelSearch" aria-label="Close">×</button></div>
   <small id="searchTime"></small>

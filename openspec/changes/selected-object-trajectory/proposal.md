@@ -19,3 +19,5 @@ Fade in one local trajectory after 500 ms of hover or during Track. Distinguish 
 The viewer, orbit worker and canvas share one transient target. Storage and hosting do not change.
 
 Keep the full hint clear of the trajectory and its time labels when space permits.
+
+When a moving object leaves a stationary pointer, replace the hint with its name above the visible marker. Keep the camera fixed.
