@@ -112,3 +112,42 @@ test('inspect masses, change visibility and restore the local preferences',async
     await page.close();
   }
 });
+
+test('Science fits more Virgo galaxies at close zoom and shows only known fields',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const page=await open(browser,1280);
+  const result=await page.evaluate(async()=>{
+    const base=document.querySelector('script[type=module]').src;
+    const {catalog,sky}=await import(new URL('astronomy.js',base));
+    const {renderer}=await import(new URL('renderer.js',base));
+    const {load,presentation}=await import(new URL('settings.js',base));
+    const {decode}=await import(new URL('deep-space.js',base));
+    const view={...presentation(load()),eye:1.5,showStars:false,planets:false,galaxies:true,blackHoles:false};
+    const data=await catalog(),draw=renderer(document.createElement('canvas'));
+    const chart=sky(data,view,new Date());
+    const m87=data.galaxies.find(p=>p.name.split(' · ').includes('NGC 4486'));
+    [view.az,view.alt]=chart.horizontal(m87.v);
+    const ctx=CanvasRenderingContext2D.prototype,original=ctx.fillText;
+    function labels(options) {
+      Object.assign(view,options);
+      const texts=[];
+      ctx.fillText=function(text,...args){texts.push(text);return original.call(this,text,...args);};
+      try {draw.background(view,chart,null,0);} finally {ctx.fillText=original;}
+      return texts;
+    }
+    const wide=labels({fov:90}),close=labels({fov:5});
+    const fields=labels({skyExtent:true,redshiftLabel:true,showMagnitude:true});
+    const sources=decode('quasars',await (await fetch('data/quasars.json')).json());
+    const q=sources.find(p=>chart.horizontal(p.v)[1]>30);
+    [view.az,view.alt]=chart.horizontal(q.v);
+    const gamma=labels({galaxies:false,deepRows:[[q]],skyDistance:true,gammaLabel:true});
+    const off=labels({science:false});
+    return {wide,close,fields,gamma,off};
+  });
+  assert.ok(result.close.length>result.wide.length,JSON.stringify(result));
+  assert.ok(result.fields.some(s=>s.includes('′') && s.includes('z ') && s.includes('ᵐ')));
+  assert.ok(result.gamma.some(s=>s.includes('σ')));
+  assert.ok(!result.gamma.some(s=>/ly|km|ᵐ|undefined|NaN/.test(s)));
+  assert.deepEqual(result.off,[]);
+});

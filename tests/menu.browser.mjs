@@ -227,7 +227,7 @@ test('dock switches layers and modes without moving the observer',async t=>{
     const science=()=>page.getAttribute('#mode','aria-pressed');
     assert.ok(await page.locator('nav').evaluate(nav=>nav.scrollWidth<=nav.clientWidth &&
       [...nav.querySelectorAll('button:not([hidden])')].every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)));
-    assert.ok(await page.locator('#discover + #skyLayers + #now').isVisible());
+    assert.ok(await page.locator('#discover + #skyLayers + #mode + #now').isVisible());
     await activate('#skyLayers');
     const lines='[data-layer="lines"]';
     assert.equal(await page.locator('#layerList input').count(),16);
@@ -237,7 +237,7 @@ test('dock switches layers and modes without moving the observer',async t=>{
     assert.equal(before.lines,'always');
     assert.equal(before.cleanSky,false);
     await activate('#close');
-    await activate('#mode');
+    await activate('#mode');await activate('#scienceMode');await activate('#close');
     assert.equal(await science(),'true');
     await activate('#layers');
     await activate('#cleanSky');
@@ -248,7 +248,7 @@ test('dock switches layers and modes without moving the observer',async t=>{
     const after=await saved();
     for(const key of ['az','alt','fov','lines','galaxies','blackHoles','home']) assert.deepEqual(after[key],before[key]);
     assert.equal(await page.innerText('#clock'),time);
-    await activate('#mode');
+    await activate('#mode');await activate('#scienceMode');await activate('#close');
     assert.equal(await science(),'false');
     await page.press('#skyLayers','Enter');
     await activate(lines);
@@ -363,5 +363,38 @@ test('bright sky renders before extended stars arrive',async t=>{
   }));
   release();
   await page.waitForSelector('#find:enabled');
+  assert.deepEqual(errors,[]);
+});
+
+test('Science menu saves fields and the idle clock respects the dock area',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const {page,errors}=await open(browser,1280,720);
+  await page.press('#mode','Enter');
+  assert.ok(!await page.isChecked('#scienceMode'));
+  await page.check('#scienceMode');
+  await page.check('#skyDistance');
+  await page.click('#skyFields details:last-of-type summary');
+  await page.check('#gammaLabel');
+  await page.mouse.move(240,150);
+  await page.waitForTimeout(3800);
+  assert.ok(await page.isVisible('#information'));
+  assert.ok(!await page.locator('body.idle').count());
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'mode');
+  await page.mouse.move(40,700);
+  await page.waitForTimeout(3800);
+  assert.ok(!await page.locator('body.idle').count());
+  await page.mouse.move(200,100);
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('nav.bar')).opacity==='0' &&
+    getComputedStyle(document.querySelector('#quietTime')).opacity==='1',null,{timeout:5500});
+  assert.equal(await page.locator('#quietTime').evaluate(el=>getComputedStyle(el).opacity==='1' &&
+    el.textContent===document.querySelector('#clockTime').textContent),true);
+  await page.mouse.move(420,705);
+  assert.ok(!await page.locator('body.idle').count());
+  await page.reload();
+  await page.waitForSelector('#find:enabled');
+  await page.click('#mode');
+  for(const field of ['scienceMode','skyDistance','gammaLabel']) assert.ok(await page.isChecked('#'+field));
   assert.deepEqual(errors,[]);
 });

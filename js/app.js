@@ -36,7 +36,9 @@ let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
 let surfaces=[],groundRequest,groundLoading=false,cityLoading=false;
 let groundError='',cityError='';
-const controls=['holeScale','holeAdaptive','holeCandidates','holeLabels','holeMinimum',
+const nameKeys=['starNames','bodyNames','deepNames','constellationNames'];
+const controls=['deepNames','deepTypes','skyDistance','skyExtent','spectrumLabel','phaseLabel','redshiftLabel','gammaLabel',
+  'holeScale','holeAdaptive','holeCandidates','holeLabels','holeMinimum',
   'tails','allDetails','ground',...layers,'streetLights','showStars','adaptiveSelection','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
@@ -126,7 +128,7 @@ function showTime(date) {
   const time=date.toTimeString().slice(0,8),status=isLive?'Live':rate?`${rate}×`:'Paused';
   $('clockDate').hidden=isLive;
   if(!isLive) $('clockDate').textContent=dateLabel.format(date);
-  $('clockTime').textContent=time+(isLive?'':rate?` ×${rate}`:' Ⅱ');
+  $('quietTime').textContent=$('clockTime').textContent=time+(isLive?'':rate?` ×${rate}`:' Ⅱ');
   $('clock').title=`${dateLabel.format(date)} · ${status} · Time controls`;
   $('when').textContent=`${time} · ${status}`;
   if(preview) $('progressText').textContent=`${hour(date)} → ${hour(preview.end)} · ${status}`;
@@ -325,9 +327,14 @@ function persist() {
   if(!saved) notice('Storage unavailable. Settings last until you reload.');
   return saved;
 }
-function wake() {
+let mouseY;
+function wake(event) {
+  if(event?.pointerType) mouseY=event.pointerType==='mouse'?event.clientY:undefined;
   clearTimeout(idle);document.body.classList.remove('idle');
-  if((view.cleanSky || view.mode!=='science') && $('panel').hidden) idle=setTimeout(()=>{
+  const nearDock=mouseY>=innerHeight-(innerWidth<=540?144:100);
+  // Touch-only Science keeps the first tap available for object inspection.
+  const touchScience=view.mode==='science' && !view.cleanSky && mouseY===undefined && matchMedia('(hover: none)').matches;
+  if(!touchScience && !nearDock && $('panel').hidden) idle=setTimeout(()=>{
     document.body.classList.add('idle');
     if(!trajectory.hovering()) {pointer=null;tooltip();}
   },3500);
@@ -1365,7 +1372,12 @@ function sync() {
   const science=view.mode==='science' && !view.cleanSky;
   $('night').classList.toggle('science',science);
   $('mode').setAttribute('aria-pressed',science);
-  $('mode').title=science?'Return to Explore':'Show Science labels and measurements';
+  $('scienceMode').checked=science;
+  $('massField').hidden=!data?.blackHoles.length;
+  $('massLabel').checked=view.holeLabels;
+  const names=nameKeys.filter(key=>view[key]).length;
+  $('skyNames').checked=names>0;
+  $('skyNames').indeterminate=names>0 && names<nameKeys.length;
   $('cleanSky').textContent=view.cleanSky?'Restore overlays':'Clean sky';
   $('cleanSky').title=view.cleanSky?'Restore saved layers':'Hide overlays without changing saved layers';
   $('cleanSky').setAttribute('aria-pressed',view.cleanSky);
@@ -1447,14 +1459,16 @@ function changePresentation(changes) {
   Object.assign(view,changes);
   persist();sync();
 }
-$('mode').onclick=()=>{
-  const science=view.mode!=='science' || view.cleanSky;
-  changePresentation({mode:science?'science':'explore',cleanSky:false});
+$('scienceMode').oninput=e=>changePresentation({mode:e.target.checked?'science':'explore',cleanSky:false});
+$('skyNames').oninput=e=>{
+  for(const key of nameKeys) view[key]=e.target.checked;
+  persist();sync();
 };
+$('massLabel').oninput=e=>{view.holeLabels=e.target.checked;persist();sync();};
 $('cleanSky').onclick=()=>changePresentation({cleanSky:!view.cleanSky});
 $('inspect').onclick=()=>map(true);
 $('floor').onchange=()=>{$('floor').value=view.floor;};
-const panel=$('panel'),panelButtons=[$('clock'),$('layers'),$('skyLayers'),$('discover')];
+const panel=$('panel'),panelButtons=[$('clock'),$('layers'),$('skyLayers'),$('mode'),$('discover')];
 let opener,topic,menuScroll=0;
 function showPanel(entry) {
   cancelScan();
@@ -1463,6 +1477,8 @@ function showPanel(entry) {
     id='hours';title='Time';focus=$('close');
   } else if(entry===$('discover')) {
     id='discoverMenu';title='Discover';focus=discoverOptions();
+  } else if(entry===$('mode')) {
+    id='information';title='Science and labels';focus=$('scienceMode');
   } else if(entry===$('skyLayers')) {
     id='layerList';title='Layers';focus=layerInputs[0];
     syncLayers();
@@ -1658,7 +1674,9 @@ canvas.onwheel=e=>{
 };
 window.addEventListener('keydown',wake,true);
 window.addEventListener('focusin',wake);
-window.onpointermove=wake;window.onresize=()=>{dockBounds=undefined;stopMotion();sync();};
+window.onpointermove=wake;
+document.addEventListener('pointerleave',()=>{mouseY=undefined;wake();});
+window.onresize=()=>{dockBounds=undefined;stopMotion();sync();};
 document.onvisibilitychange=()=>paint();
 let worker,orbitRevision=0,busy=false,snapshot,passPending=false;
 function siteFor(scene) {

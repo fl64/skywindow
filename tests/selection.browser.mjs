@@ -66,7 +66,9 @@ test('Science and Explore inspect the same stars at the same zoom',async t=>{
     console.log(`${fov}° Science: ${median.toFixed(1)} ms, ${labels.length} labels`);
     const hits=[];
     for(const mode of ['science','explore']) {
-      if(mode==='explore') await page.click('#mode');
+      if(mode==='explore') {
+        await page.click('#mode');await page.click('#scienceMode');await page.click('#close');
+      }
       assert.equal(await page.getAttribute('#mode','aria-pressed'),String(mode==='science'));
       hits.push(await grid(page));
       await page.mouse.move(...target);

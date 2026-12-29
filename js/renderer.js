@@ -65,6 +65,32 @@ export function renderer(canvas) {
     }
     return true;
   }
+  function caption(view,p,name,x,y,color) {
+    const values=[];
+    if(view.skyDistance) {
+      if(p.ly) values.push(p.ly+' ly');
+      else if(p.distanceText) values.push(p.distanceText);
+      else if(p.body && p.distance) values.push(Math.round(p.distance).toLocaleString('en-US')+' km');
+    }
+    if(view.showMagnitude && Number.isFinite(p.mag)) values.push(p.mag.toFixed(1)+'ᵐ'+(p.band || ''));
+    if(view.skyExtent && p.major) values.push(p.major+'′');
+    if(view.spectrumLabel && p.spectrum) values.push(p.spectrum);
+    if(view.phaseLabel && p.body && p.body!=='Sun' && Number.isFinite(p.phase))
+      values.push(Math.round(100*p.phase)+'% lit');
+    if(view.deepTypes && p.layer) values.push(p.deep?categories[p.layer][0]:p.info);
+    if(view.redshiftLabel && Number.isFinite(p.redshift)) values.push('z '+p.redshift);
+    if(view.gammaLabel && Number.isFinite(p.significance)) values.push('γ '+p.significance+'σ');
+    if(view.holeLabels && p.massText) values.push(p.massText);
+    const title=name || values.shift();
+    if(!title) return false;
+    const suffix=values.length?' · '+values.join(' · '):'';
+    if(label(title,x,y,color,suffix,name)) return true;
+    if(p.layer) {
+      const left=p.x-(x-p.x)-b.measureText(title+suffix).width;
+      if(label(title,left,y,color,suffix,name)) return true;
+    }
+    return suffix && label(title,x,y,color,'',name);
+  }
   const city=document.createElement('canvas'),buffers={};
   const air=document.createElement('canvas');
   air.width=128;air.height=80;
@@ -183,8 +209,7 @@ export function renderer(canvas) {
       if(covered(x,y)) continue;
       objects.push({...p,x,y});
       if(view.science && view.info && view.skyInfo && p.body) {
-        const text=[view.bodyNames && p.name,view.showMagnitude && `${p.mag.toFixed(1)}ᵐ`].filter(Boolean).join(' · ');
-        if(text) label(text,x+r+6,y-5,darkInk?'#142942':'#ffe5b6','',view.bodyNames && p.name);
+        caption(view,p,view.bodyNames && p.name,x+r+6,y-5,darkInk?'#142942':'#ffe5b6');
       }
     }
     if(view.shared?.mode==='star' && view.shared.strength) {
@@ -225,7 +250,7 @@ export function renderer(canvas) {
       }
       b.restore();
     }
-    if(!tour && view.science && view.info && view.skyInfo && (view.starNames || view.showMagnitude)) {
+    if(!tour && view.science && view.info && view.skyInfo && (view.starNames || view.showMagnitude || view.skyDistance || view.spectrumLabel)) {
       const limit=selectionLimit(view.fov);
       // Space captions across the viewport. Only rank visible stars, not the full catalog.
       const stars=objects.filter(p=>!p.body && p.mag<=limit && (view.fov<=15 || !p.name.startsWith('HIP ')));
@@ -241,10 +266,8 @@ export function renderer(canvas) {
           p.mag<=3?[14,1]:p.mag<=6?[13,.85]:[12,.65];
         const opacity=weight(p);
         b.font=`${size}px system-ui`;b.globalAlpha=alpha*opacity;
-        const magnitude=view.showMagnitude?`${p.mag.toFixed(1)}ᵐ`:'';
-        const text=view.starNames?p.name:magnitude;
-        const suffix=view.starNames && magnitude?' · '+magnitude:'';
-        if(label(text,p.x+9,p.y-5,darkInk?'#142942':compare?(opacity===1?'#ffda99':gray):'#d2e6ff',suffix)) {
+        if(caption(view,p,view.starNames && p.name,p.x+9,p.y-5,
+          darkInk?'#142942':compare?(opacity===1?'#ffda99':gray):'#d2e6ff')) {
           cells.add(cell);
           if(hip(p)) hipCells.add(group);
         }
@@ -277,6 +300,7 @@ export function renderer(canvas) {
       }
       b.restore();
     }
+    const captions=view.science && view.info && view.skyInfo?[]:null;
     if(view.deepRows?.length) {
       const occupied=new Set();
       const step=clamp(view.fov*.55,16,58);
@@ -299,13 +323,12 @@ export function renderer(canvas) {
         b.strokeStyle='#071329';b.lineWidth=3.6;b.stroke(icon);
         b.strokeStyle=color;b.lineWidth=1.6;b.stroke(icon);
         b.restore();
-        objects.push({...item,x,y,at});
-        if(view.info && view.skyInfo && (view.science || view.fov<25))
-          label(item.name,x+10,y-5,darkInk?'#142942':color);
+        const marker={...item,x,y,at};
+        objects.push(marker);
+        captions?.push([marker,darkInk?'#142942':color,10]);
       }
       b.restore();
     }
-    const holeCells=new Set();
     for(const p of sky.markers(view)) {
       const pos=project(...p.at);
       if(!pos) continue;
@@ -327,20 +350,27 @@ export function renderer(canvas) {
         if(p.candidate) b.setLineDash([]);
         b.globalAlpha=1;
       }
-      objects.push({...p,x,y,radius:r});
-      if(view.science && view.info && view.skyInfo) {
-        if(galaxy) label(p.name,x+r+4,y-4,darkInk?'#142942':color);
-        else {
-          const group=Math.floor(x/200)+Math.ceil(w/200)*Math.floor(y/96);
-          if(holeCells.has(group)) continue;
-          b.save();b.globalAlpha=.75;b.font='11px system-ui';
-          const suffix=view.holeLabels && p.massText?' · '+p.massText:'';
-          const title=p.hostCenter?p.host:p.name;
-          if(label(title,x+r+4,y-4,color,suffix) ||
-            (suffix && label(title,x-r-4-b.measureText(title+suffix).width,y+14,color,suffix))) holeCells.add(group);
-          b.restore();
-        }
+      const marker={...p,x,y,radius:r};
+      objects.push(marker);
+      captions?.push([marker,galaxy && darkInk?'#142942':color,r+4]);
+    }
+    if(captions?.length) {
+      // Rank within a catalog only. Gamma significance and optical magnitude are unrelated.
+      const rank=p=>p.mass || p.significance || (Number.isFinite(p.mag)?-p.mag:-Infinity);
+      const order=['blackHoles','magnetars','remnants','radioGalaxies','pulsars','galaxies','quasars'];
+      captions.sort(([a],[b])=>a.layer===b.layer?rank(b)-rank(a):order.indexOf(a.layer)-order.indexOf(b.layer));
+      const spacing=clamp(100+view.fov*1.65,110,260);
+      const cells=new Set();
+      b.save();
+      b.font=view.fov<=20?'12px system-ui':'11px system-ui';
+      for(const [p,color,offset] of captions) {
+        const cell=Math.floor(p.x/spacing)+Math.ceil(w/spacing)*Math.floor(p.y/(spacing*.45));
+        if(cells.has(cell)) continue;
+        b.globalAlpha=view.fov<=20 ? .94 : .8;
+        const name=view.deepNames!==false && (p.hostCenter?p.host:p.name);
+        if(caption(view,p,name,p.x+offset,p.y-5,color)) cells.add(cell);
       }
+      b.restore();
     }
     b.restore();
     if(horizon<h) ground(b,view,light,w,h,horizon,profile?.contacts);

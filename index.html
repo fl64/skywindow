@@ -6,7 +6,7 @@
 <title>Skywindow · The sky outside your window</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=deep3">
+<link rel="stylesheet" href="css/style.css?v=labels1">
 <link rel="stylesheet" href="css/shared-sky.css">
 <link rel="stylesheet" href="css/discover.css?v=deep1">
 </head>
@@ -129,17 +129,32 @@
       <button id="toggle-site" aria-controls="site" data-topic="site"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg><span>Location &amp; view<small>Direction, floor and zoom</small></span></button>
     </div>
     <section id="information" aria-labelledby="toggle-information" hidden>
+      <label>Science<input id="scienceMode" type="checkbox"></label>
       <label>Hints and labels<input type="checkbox" id="info"></label>
-      <small>Click or tap an object to open its card even with hints off.</small>
+      <small>Science shows the selected fields as you zoom. Tap any object for its card.</small>
     <div id="infoGroups">
     <label>Sky hints and labels<input type="checkbox" id="skyInfo"></label>
-    <details id="skyFields"><summary>Sky labels</summary>
-    <div><small>Labels in Science mode</small>
-      <label>Star names<input type="checkbox" id="starNames"></label>
-      <label>Magnitude<input id="showMagnitude" type="checkbox"></label>
-      <label>Solar system names<input type="checkbox" id="bodyNames"></label>
-      <label>Constellation names<input type="checkbox" id="constellationNames"></label></div>
-    </details>
+    <div id="skyFields">
+      <label>Names<input id="skyNames" type="checkbox"></label>
+      <label>Distance<input id="skyDistance" type="checkbox"></label>
+      <label>Apparent magnitude<input id="showMagnitude" type="checkbox"></label>
+      <label>Angular size<input id="skyExtent" type="checkbox"></label>
+      <small>Only available measurements appear. Galaxy size is the apparent major axis in arcminutes.</small>
+      <details><summary>Names by category</summary>
+        <label>Stars<input type="checkbox" id="starNames"></label>
+        <label>Solar system<input type="checkbox" id="bodyNames"></label>
+        <label>Deep Space<input type="checkbox" id="deepNames"></label>
+        <label>Constellations<input type="checkbox" id="constellationNames"></label>
+      </details>
+      <details><summary>Object details</summary>
+        <label>Stellar spectrum<input id="spectrumLabel" type="checkbox"></label>
+        <label>Illuminated fraction<input id="phaseLabel" type="checkbox"></label>
+        <label>Deep Space type<input id="deepTypes" type="checkbox"></label>
+        <label>Galaxy redshift<input id="redshiftLabel" type="checkbox"></label>
+        <label>Gamma-ray significance<input id="gammaLabel" type="checkbox"></label>
+        <label id="massField">Black hole mass<input id="massLabel" type="checkbox"></label>
+      </details>
+    </div>
     <details><summary>Satellites</summary>
     <label>Satellite hints and labels<input type="checkbox" id="satInfo"></label>
     <div id="satFields"><small>Labels in Science mode</small>
@@ -340,21 +355,22 @@
       <div>
         <button id="home" aria-label="Home" title="Return home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/></svg></button>
         <button id="find" aria-label="Search the sky" title="Search (/)" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+        <button id="sharedSky" aria-label="Shared Sky" title="Shared Sky" aria-haspopup="dialog" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 13.6 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5.6-7 10-10 13Z"/></svg></button>
       </div>
       <div id="dockTime">
-        <button id="sharedSky" aria-label="Shared Sky" title="Shared Sky" aria-haspopup="dialog" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 13.6 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5.6-7 10-10 13Z"/></svg></button>
         <button id="discover" aria-label="Discover" title="Discover" aria-controls="panel" aria-expanded="false" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3Z M19 2V8M16 5H22"/></svg></button>
         <button id="skyLayers" aria-label="Layers" title="Show or hide layers" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
+        <button id="mode" aria-label="Science and labels" title="Science and labels" aria-controls="panel" aria-expanded="false" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.6 0h3.2M12 7v.5"/></svg></button>
         <button id="now" title="Return to the current time">LIVE</button>
         <button id="clock" aria-controls="panel" aria-expanded="false" title="Choose a date and time"><span id="clockTime"></span><span id="clockDate" hidden></span></button>
       </div>
       <div>
-        <button id="mode" aria-label="Science" title="Science labels and measurements" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.6 0h3.2M12 7v.5"/></svg></button>
         <button id="layers" aria-label="Settings" title="Settings" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 2-.7 2.4-1.9.9L5 4.2 2.5 8.4l2 1.8v3.6l-2 1.8L5 19.8l2.4-1.1 1.9.9L10 22h4l.7-2.4 1.9-.9 2.4 1.1 2.5-4.2-2-1.8v-3.6l2-1.8L19 4.2l-2.4 1.1-1.9-.9L14 2z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
         <button id="fullscreen" aria-label="Full screen" title="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
       </div>
     </nav>
   </footer>
+  <span id="quietTime" aria-hidden="true"></span>
   <a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
 </main>
 <section id="setup" hidden>
@@ -482,12 +498,12 @@
 {
   "imports": {
     "./js/astronomy.js": "./js/astronomy.js?v=deep2",
-    "./js/settings.js": "./js/settings.js?v=deep1",
+    "./js/settings.js": "./js/settings.js?v=labels1",
     "./js/geodata.js": "./js/geodata.js?v=932379b",
-    "./js/renderer.js": "./js/renderer.js?v=deep2",
+    "./js/renderer.js": "./js/renderer.js?v=labels1",
     "./js/trajectory.js": "./js/trajectory.js?v=932379b"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=deep2"></script>
+<script type="module" src="js/app.js?v=labels1"></script>
 </body></html>

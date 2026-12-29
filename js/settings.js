@@ -2,6 +2,8 @@ export const appearanceDefaults={skyMode:'celestial',skyVersion:2,dynamic:true,s
   haze:true,hazeAmount:65,extinction:true,perspective:true,effects:true,twinkle:100,glow:true};
 const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,skyInfo:true,satInfo:true,
   holeScale:true,holeAdaptive:true,holeCandidates:false,holeLabels:false,holeMinimum:0,
+  deepNames:true,skyDistance:false,skyExtent:false,spectrumLabel:false,phaseLabel:false,
+  deepTypes:false,redshiftLabel:false,gammaLabel:false,
   deepSpace:false,pulsars:false,magnetars:false,quasars:false,remnants:false,radioGalaxies:false,
   showStars:true,adaptiveSelection:true,galaxies:false,blackHoles:false,showMagnitude:false,starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
   ground:true,roads:true,paths:true,parking:true,water:true,green:true,yards:true,streetLights:false,

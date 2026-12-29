@@ -31,7 +31,7 @@ test('surroundings share loaded layers with Settings and recover from failed req
     await page.waitForSelector('#find:enabled');
     const activate=id=>width===360?page.tap(id):page.click(id);
     for(const pressed of ['true','false']) {
-      await activate('#mode');
+      await activate('#mode');await activate('#scienceMode');await activate('#close');
       assert.equal(await page.getAttribute('#mode','aria-pressed'),pressed);
       assert.ok(await page.isHidden('#notice'));
     }

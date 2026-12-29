@@ -116,7 +116,7 @@ test('paused hover, zoom, card, Track, Clean sky and accelerated motion',async t
 
 for(const width of [1280,390]) test('34The Gem hint clears the path at '+width,async t=>{
   const page=await open(t,width);
-  await page.click('#mode');
+  await page.click('#mode');await page.click('#scienceMode');await page.click('#close');
   await find(page,'34The Gem','#center');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.mouse.move(width/2,360);
