@@ -20,7 +20,19 @@ test('each object compares a measured quantity without assuming a missing mass o
   assert.match(hole.title,/possible/);
   assert.ok(!hole.trip);
   assert.match(profile({layer:'blackHoles',mass:6.5e9},date).title,/6.5 billion/);
-  assert.match(profile({trail:[],height:800},date).title,/2 ×/);
   assert.match(profile({facade:true,roof:20,eye:12},date).title,/8 m above/);
   assert.equal(profile({members:['Antares']},date).kind,'figure');
+});
+
+test('mission categories explain satellites without a fictional journey',()=>{
+  const sat={trail:[],name:'STARLINK-36360',height:476,distance:1022,period:93.9,speed:27500,designator:'2026-063Y'};
+  const story=profile({...sat,mission:['2026-063Y','COM','2026 Mar 26']},date);
+  assert.match(story.title,/internet/);
+  assert.equal(story.trip,undefined);
+  assert.deepEqual(story.stats.map(r=>r[1]),['1 h 34 min','27,500 km/h','2026 Mar 26']);
+  assert.equal(story.range,'1,022 km');
+  assert.equal(story.height,'476 km');
+  assert.equal(profile(sat,date).title,'Earth satellite');
+  assert.equal(profile({...sat,mission:['2026-063Y','COM?']},date).title,'Earth satellite');
+  assert.match(profile({...sat,mission:['2026-063Y','NAV']},date).title,/Navigation/);
 });

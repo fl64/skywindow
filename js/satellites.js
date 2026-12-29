@@ -12,14 +12,20 @@ export function positions(records,view,date,includeBelow=false) {
   const solar=A.RotateVector(A.Rotation_EQJ_EQD(date),A.GeoVector('Sun',date,false));
   const length=Math.hypot(solar.x,solar.y,solar.z);
   function locate(rec,t) {
-    const p=S.propagate(rec,t)?.position;
+    const state=S.propagate(rec,t),p=state?.position;
     if (!p || !Number.isFinite(p.x+p.y+p.z)) return null;
     const h=S.ecfToLookAngles(site,S.eciToEcf(p,S.gstime(t)));
     if (!includeBelow && !(h.elevation>=0)) return null;
     const dot=(p.x*solar.x+p.y*solar.y+p.z*solar.z)/length;
     // Cylindrical Earth shadow; ignores penumbra and attitude of solar panels.
     const shadow=dot<0 && p.x*p.x+p.y*p.y+p.z*p.z-dot*dot<6371**2;
-    return {at:[h.azimuth/rad,h.elevation/rad],distance:h.rangeSat,height:S.eciToGeodetic(p,S.gstime(t)).height,shadow};
+    const result={at:[h.azimuth/rad,h.elevation/rad],distance:h.rangeSat,height:S.eciToGeodetic(p,S.gstime(t)).height,shadow};
+    // Keep extra data out of worker frames and pass scans.
+    if(includeBelow && state.velocity) {
+      const {x,y,z}=state.velocity;
+      result.speed=Math.hypot(x,y,z)*3600;
+    }
+    return result;
   }
   const result=[];
   for(const record of records) {
@@ -28,6 +34,10 @@ export function positions(records,view,date,includeBelow=false) {
     const rec=record.rec ??= S.json2satrec(record.row);
     const p=locate(rec,date);
     if (!p || (view.litOnly && p.shadow)) continue;
+    if(includeBelow) {
+      p.designator=record.row.OBJECT_ID;
+      if(record.row.MEAN_MOTION>0) p.period=1440/record.row.MEAN_MOTION;
+    }
     const past=new Date(+date-2000);
     if(view.tails && Math.abs(+past-epoch)<lifetime) {
       const previous=locate(rec,past);

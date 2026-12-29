@@ -109,6 +109,10 @@ For older records without addresses, use the button to update buildings and addr
 
 ## Satellites
 
+The dashed line connects you to the satellite. The solid line shows its height above a spherical Earth. A line through Earth means the satellite is below the horizon. Orbital speed is inertial. The approximate period uses the mean motion in revolutions per day.
+
+Mission categories and launch dates come from [GCAT, J. McDowell](https://planet4589.org/space/gcat/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We select identifiers, dates and categories from the [payload table](https://planet4589.org/space/gcat/tsv/cat/psatcat.tsv). Download it and run `python3 -B scripts/build-missions.py psatcat.tsv` to rebuild the supplement. We match both identifiers. A mission type does not imply operational status. See [SpaceX](https://www.spacex.com/sites/starbase) and [NASA](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/).
+
 Select Satellites → Show next pass to follow a predicted satellite. The search starts now, not at the simulated time. It checks every 30 seconds for 12 hours and can select a current pass. LIVE stops satellite tracking and returns to the current time. The count in view excludes markers behind buildings and merges nearby markers.
 
 Run `python3 scripts/update-satellites.py` with Python 3.11 or later. The script checks the digest and count from [Orbit Data](https://orbit-data.mikepreston.org/v1/status/gp/active.json) for the [CelesTrak active catalog](https://orbit-data.mikepreston.org/v1/gp/active.json). It keeps the old file if validation fails. Use `--file` to import a complete active CSV or OMM JSON file. Use `--watch` for six-hour checks. The browser reads the local file at startup and once per hour.

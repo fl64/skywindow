@@ -306,8 +306,65 @@ function element(tag,text) {
   if(text!==undefined) node.textContent=text;
   return node;
 }
+let missions;
+function loadMissions() {
+  if(!missions) fetch('data/missions.json').then(r=>r.json()).then(data=>{missions=data.missions;}).catch(()=>{});
+}
+function orbitDiagram(item,story) {
+  // Fit a spherical Earth cross-section to the observer, satellite and subpoint.
+  const a=item.at[1]*Math.PI/180,r=6371;
+  const x=item.distance*Math.cos(a),y=-item.distance*Math.sin(a);
+  const k=r/Math.hypot(x,r-y),footX=k*x,footY=r+(y-r)*k;
+  const top=Math.min(y,0),bottom=Math.max(footY,y,0);
+  const scale=Math.min(232/Math.max(1,x),80/Math.max(1,bottom-top));
+  const radius=r*scale;
+  const box=element('div');
+  box.className='orbitPlot';
+  box.innerHTML=`<svg viewBox="0 0 310 106" aria-hidden="true">
+    <defs>
+      <radialGradient id="ocean"><stop offset="0" stop-color="#081629"/><stop offset=".94" stop-color="#194465"/><stop offset="1" stop-color="#438dae"/></radialGradient>
+      <radialGradient id="halo"><stop stop-color="#5abfff" stop-opacity=".55"/><stop offset="1" stop-color="#459dff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g transform="translate(${155-x*scale/2} ${53-(top+bottom)*scale/2})">
+      <circle cy="${r*scale}" r="${r*scale}" fill="url(#ocean)" stroke="#97e2fa" style="filter:drop-shadow(0 0 6px #43acff)"/>
+      <g fill="none" stroke="#92d7ed" opacity=".22" stroke-width=".8" transform="translate(0 ${radius}) rotate(-22)">
+        <ellipse rx="${radius*.52}" ry="${radius}"/><ellipse rx="${radius}" ry="${radius*.34}"/>
+        <ellipse rx="${radius*.86}" ry="${radius}"/><ellipse rx="${radius}" ry="${radius*.78}"/>
+      </g>
+      <circle cy="${radius}" r="${Math.hypot(x,r-y)*scale}" stroke="#c6e7ff" opacity=".36" stroke-dasharray="2 4" fill="none"/>
+      <text x="-12" y="4" text-anchor="end" fill="#aafae6" font-size="12">You</text>
+      <path d="M0 0L${x*scale} ${y*scale}" stroke="#98efdb" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M${footX*scale} ${footY*scale}L${x*scale} ${y*scale}" stroke="#ffd28c" stroke-width="2"/>
+      <circle r="8" stroke="#98efdb" fill="#0d3644"/><circle r="4" fill="#98efdb"/>
+      <circle cx="${x*scale}" cy="${y*scale}" r="32" fill="url(#halo)"/>
+      <use href="#art-satellite" x="${x*scale-13}" y="${y*scale-13}" width="26" height="26" color="#c0e8ff"/>
+    </g></svg>`;
+  const legend=element('div');
+  for(const [label,value] of [['From you',story.range],['Above Earth',story.height]]) {
+    const field=element('span',label);
+    field.append(element('strong',value));legend.append(field);
+  }
+  box.append(legend);
+  if(a<0) box.append(element('small','Earth blocks your view.'));
+  return box;
+}
 function illustrate(container,item,date,compact=false) {
-  const {kind,category,title,caption,trip}=profile(item,date);
+  const story=profile(item,date);
+  const {kind,category,title,caption,trip}=story;
+  if(item.trail && !compact) {
+    const stats=element('div');
+    stats.className='orbitStats';
+    for(const [label,value] of story.stats) {
+      const row=element('span',label);
+      row.append(element('strong',value));stats.append(row);
+    }
+    const heading=element('strong',title);
+    heading.className='mission';
+    container.replaceChildren(heading);
+    if(caption) container.append(element('p',caption));
+    container.append(orbitDiagram(item,story),stats,element('small',category+' · '+Math.abs(item.at[1]).toFixed(1)+'° '+(item.at[1]<0?'below':'above')+' the horizon'));
+    return;
+  }
   const head=element('div'),copy=element('div');
   head.className='portrait '+kind;
   // Only local symbol IDs and numeric positions enter the SVG. Catalog text goes into text nodes.
@@ -324,7 +381,7 @@ function illustrate(container,item,date,compact=false) {
       <path d="M30 10A20 20 0 0 1 30 50A${Math.abs(curve)*20} 20 0 0 ${curve<0?1:0} 30 10" fill="${fill}"/>`;
   }
   head.innerHTML=`<svg viewBox="-4 -4 72 72" aria-hidden="true">${icon}${gauge}</svg>`.replaceAll('>\n','>');
-  copy.append(element('b',compact?item.name:category),element('strong',title));
+  copy.append(element('b',compact?item.name:category),element('strong',item.trail?Math.round(item.height)+' km above Earth · '+category:title));
   if(!compact && Number.isFinite(alt) && title.indexOf('the horizon')<0) copy.append(element('small',Math.abs(alt).toFixed(1)+'° '+(alt<0?'below':'above')+' the horizon'));
   head.append(copy);
   container.replaceChildren(head);
@@ -522,6 +579,10 @@ function inspectObject(target) {
     $('figure').textContent=`Explore ${item.figure} ›`;
     $('figure').onclick=()=>inspectObject(figure(item.figure));
   }
+  if(item.trail) {
+    const mission=missions?.[item.id];
+    if(Array.isArray(mission) && mission[0]===item.designator && typeof mission[1]==='string') item.mission=mission;
+  }
   const {fields,links}=details(item,date,view);
   const hidden=reason(item,chart);
   $('backResults').hidden=resultIndex<0;
@@ -551,7 +612,7 @@ function inspectObject(target) {
       };
     }
   }
-  fields.unshift(hidden);
+  if(!item.trail || hidden!=='Below the horizon') fields.unshift(hidden);
   $('center').textContent=obstructed(hidden)?'Show direction':'Center';
   for(const key of ['center','track']) {
     $(key).disabled=!!hidden && (key==='track' || !obstructed(hidden));
@@ -903,16 +964,50 @@ canvas.onclick=()=>{
   tapAction=null;
   action?.();
 };
-canvas.onpointercancel=()=>{tapAction=null;};
+const fingers=new Map();
+let pinch;
+function endPointer(e) {
+  fingers.delete(e.pointerId);
+  if(pinch && fingers.size) return;
+  if(!pinch && drag?.id!==e.pointerId) return;
+  pinch=drag=null;persist();
+}
+canvas.onpointercancel=e=>{tapAction=null;endPointer(e);};
 canvas.onpointerdown=e=>{
   tapAction=null;
   if(!panel.hidden) {e.preventDefault();closePanel();return;}
-  if(document.body.classList.contains('idle') && e.pointerType==='touch') {wake();return;}
+  const waking=document.body.classList.contains('idle') && e.pointerType==='touch';
+  canvas.setPointerCapture(e.pointerId);
+  if(e.pointerType==='touch') {
+    fingers.set(e.pointerId,e);
+    if(fingers.size>1) {
+      if(!pinch) {
+        stopMotion();
+        const [a,b]=fingers.values();
+        pinch={start:current,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
+          span:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+        drag=pointer=null;tooltip();
+      }
+      return;
+    }
+  }
+  if(waking) {wake();return;}
   stopMotion();
-  canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,az:view.az,alt:current.alt};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,az:view.az,alt:current.alt};
   pointer=e.pointerType==='touch'?null:[drag.x,drag.y];tooltip();wake();
 };
 canvas.onpointermove=e=>{
+  if(fingers.has(e.pointerId)) fingers.set(e.pointerId,e);
+  if(pinch) {
+    if(fingers.size!==2) return;
+    const [a,b]=fingers.values();
+    const span=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+    const {start,x,y}=pinch;
+    const fov=clamp(360/Math.PI*Math.atan(Math.tan(start.fov*Math.PI/360)*pinch.span/span),Math.min(5,start.fov),125);
+    Object.assign(view,zoomAt(start,fov,x,y,innerWidth,innerHeight),{autoAlt:false,windowMode:false});
+    pending=true;wake();return;
+  }
+  if(drag && drag.id!==e.pointerId) return;
   if(!drag && (!$('panel').hidden || e.pointerType==='touch')) return;
   if(!drag) {pointer=[e.clientX,e.clientY];tooltip();return;}
   const d=current.fov/innerWidth;
@@ -924,7 +1019,7 @@ canvas.onpointermove=e=>{
   pointer=null;pending=true;
 };
 canvas.onpointerup=e=>{
-  if(!drag || Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>4) return;
+  if(!drag || drag.id!==e.pointerId || Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>4) return;
   const touch=e.pointerType==='touch';
   const row=draw.buildingAt(e.clientX,e.clientY);
   let action;
@@ -939,7 +1034,7 @@ canvas.onpointerup=e=>{
   if(touch) tapAction=action;
   else action();
 };
-canvas.onlostpointercapture=()=>{drag=null;persist();};
+canvas.onlostpointercapture=endPointer;
 canvas.onpointerleave=e=>{if(e.pointerType==='mouse'){pointer=null;tooltip();}};
 const bearing=$('bearing');
 function adjustCamera(values) {
@@ -1046,7 +1141,7 @@ async function refresh() {
       worker.onerror=()=>{worker.terminate();worker=null;busy=passPending=false;orbitError=true;$('pass').disabled=false;paint();};
     }
     worker.postMessage({type:'catalog',records:next});
-    records=next;orbitRevision++;orbitError=false;
+    records=next;orbitRevision++;orbitError=false;loadMissions();
   } catch {orbitError=true;}
   paint();setTimeout(refresh,3600000);
 }

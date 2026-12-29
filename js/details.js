@@ -46,7 +46,8 @@ export function details(item,date,view) {
     }
     links.push(['NASA · images and facts ↗',`https://science.nasa.gov/${item.body.toLowerCase()}/`]);
   } else if(item.trail) {
-    fields.push(item.info,'Orbital altitude · '+km(item.height),'Predicted position');
+    fields.push('NORAD '+item.id+' · Predicted position');
+    if(item.mission) links.push(['GCAT · J. McDowell ↗','https://planet4589.org/space/gcat/']);
     links.push(['Orbit data ↗',`https://celestrak.org/satcat/records.php?CATNR=${item.id}`]);
   } else {
     fields.push('Constellation',item.members.join(' · '));
@@ -73,6 +74,22 @@ function journey(seconds) {
     ['Voyager 1 pace',duration(seconds*lightSpeed/17.3)]];
 }
 
+// GCAT payload categories describe mission types, not current operating status.
+const missions={
+  COM:['Communications','Relays signals between places that can be thousands of kilometres apart.'],
+  NAV:['Navigation','Receivers use precisely timed signals from several satellites to find your position.'],
+  MET:['Weather imaging','Images of clouds help forecasters follow storms from space.'],
+  'MET-RO':['Weather sensing','Radio waves bend as they pass through the atmosphere. The bend reveals changes in air temperature and moisture.'],
+  SS:['Human spaceflight','Part of a mission that supports people living or travelling in space.'],
+  IMG:['Earth imaging','Uses light to capture images of Earth from orbit.'],
+  'IMG-R':['Radar imaging','Radar can map the ground through clouds and at night.'],
+  TECH:['Technology demonstration','Tests equipment or techniques in the conditions of space.'],
+  AST:['Astronomy','Observes the universe from above Earth’s atmosphere.'],
+  SCI:['Scientific research'],EOSCI:['Earth science'],SIG:['Signals intelligence'],
+  EW:['Missile early warning'],GEOD:['Measuring Earth’s shape'],CAL:['Calibration'],
+  BIO:['Life sciences'],MGRAV:['Microgravity research'],PLAN:['Planetary exploration']
+};
+
 export function profile(item,date) {
   const {body,layer,ly,distance,mag,at}=item;
   const alt=at?.[1];
@@ -98,10 +115,23 @@ export function profile(item,date) {
         'X-rays can come from gas heated as it falls toward a compact object. No mass estimate is available here.',
       trip:item.mpc>0?journey(item.mpc*3.26e6*year):null};
   }
-  if(item.trail) return {kind:'satellite',category:item.shadow?'In Earth’s shadow':'In sunlight',
-    title:item.id===25544?number(item.height)+' km above Earth':number(item.height/400)+' × typical ISS altitude',
-    caption:'Compare its height above Earth with the ISS at about 400 km. Range measures the distance from you.',
-    trip:distance>0?journey(distance/lightSpeed):null};
+  if(item.trail) {
+    const [,code,launch]=item.mission || [];
+    const roles=code?.split('/').map(key=>missions[key]).filter(Boolean) || [];
+    if(code==='COM' && /^STARLINK-\d+$/.test(item.name)) roles[0]=['Satellite internet','Part of SpaceX’s Starlink network. A ground antenna switches between passing satellites to stay connected.'];
+    if(code==='SS' && item.id===25544) roles[0]=['International Space Station','Astronauts live here and run experiments in microgravity while the station circles Earth.'];
+    const title=roles.length?roles.map(r=>r[0]).join(' · '):'Earth satellite';
+    const stats=[];
+    if(Number.isFinite(item.period) && item.period>0) {
+      const minutes=Math.round(item.period);
+      stats.push(['One orbit',minutes<60?minutes+' min':Math.floor(minutes/60)+' h '+minutes%60+' min']);
+    }
+    if(Number.isFinite(item.speed)) stats.push(['Orbital speed',km(item.speed)+'/h']);
+    if(launch) stats.push(['Launch',launch]);
+    else if(/^\d{4}-\d{3}[A-Z]+$/.test(item.designator)) stats.push(['Launch year',item.designator.slice(0,4)]);
+    return {kind:'satellite',category:item.shadow?'In Earth’s shadow':'In sunlight',
+      title,caption:roles[0]?.[1] || '',stats,range:km(distance),height:km(item.height)};
+  }
   if(body) {
     const seconds=distance/lightSpeed;
     return {kind:body==='Sun'?'star':'planet',category:body==='Sun'?'Our star':body==='Moon'?'Moon · '+Math.round(item.phase*100)+'% lit':'Planet · '+Math.round(item.phase*100)+'% lit',

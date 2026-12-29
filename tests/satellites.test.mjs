@@ -24,3 +24,10 @@ test('a short tail uses the earlier orbit, not the camera movement',()=>{
   assert.deepEqual(now.past,past.at);
   assert.equal(positions([record],observer,t)[0].past,undefined);
 });
+
+test('individual lookups use propagated velocity and catalog mean motion',()=>{
+  const [sat]=positions([record],site,new Date(epoch),true);
+  assert.equal(sat.designator,'1998-067A');
+  assert.ok(sat.speed>26000 && sat.speed<29000);
+  assert.equal(sat.period,1440/row.MEAN_MOTION);
+});
