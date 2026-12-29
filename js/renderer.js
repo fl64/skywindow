@@ -300,6 +300,65 @@ export function renderer(canvas) {
     ctx.save();ctx.strokeStyle=fade;ctx.lineWidth=1.25;
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();ctx.restore();
   }
+  function flarePath(event) {
+    const {start,peak,end,now}=event;
+    const points=event.points.map(p=>({...p,xy:p.at && project(...p.at)}));
+    const intensity=t=>clamp(t<peak?(t-start)/(peak-start):(end-t)/(end-peak),0,1);
+    ctx.save();ctx.lineCap='round';
+    for(let i=1;i<points.length;i++) {
+      const a=points[i-1],b=points[i];
+      if(!a.xy || !b.xy || !a.clear || !b.clear) continue;
+      const t=(a.time+b.time)/2,v=intensity(t);
+      ctx.strokeStyle=t<start || t>end?'#a1caeca0':'#ffce87';
+      ctx.lineWidth=1+3*v;ctx.shadowBlur=v*10;ctx.shadowColor='#ffad53';
+      ctx.beginPath();ctx.moveTo(...a.xy);ctx.lineTo(...b.xy);ctx.stroke();
+    }
+    ctx.shadowBlur=0;
+    ctx.font='600 11px system-ui';ctx.textAlign='center';
+    const boxes=[];
+    for(const [name,time] of [['Peak',peak],['Start',start],['End',end]]) {
+      const xy=points.find(p=>p.time===time)?.xy;
+      if(!xy) continue;
+      const [x,y]=xy;
+      if(x<0 || y<0 || x>w || y>h || covered(x,y)) continue;
+      const color=time===peak?'#ffe9b6':'#bde6ff';
+      if(time===peak) {
+        glow(ctx,x,y,24,'#ffb554aa');
+        ctx.fillStyle=color;
+        ctx.beginPath();
+        for(let i=0;i<8;i++) {
+          const r=i%2?3:12;
+          ctx.lineTo(x+r*Math.cos(i*tau/8),y+r*Math.sin(i*tau/8));
+        }
+        ctx.fill();
+      } else {
+        dot(ctx,x,y,4.5,color);dot(ctx,x,y,2.4,'#102038');
+      }
+      const text=new Date(time).toTimeString().slice(0,8);
+      const left=clamp(x,39,w-39);
+      for(const delta of [-43,41,-85,83,-127,125]) {
+        const cy=y+delta;
+        if(cy<24 || cy>Math.min(h,horizon)-22 || boxes.some(([u,v])=>Math.abs(u-left)<77 && Math.abs(v-cy)<41)) continue;
+        boxes.push([left,cy]);
+        ctx.strokeStyle=color+'88';ctx.lineWidth=1;ctx.beginPath();
+        ctx.moveTo(x,y+Math.sign(delta)*11);ctx.lineTo(left,cy);ctx.stroke();
+        ctx.fillStyle='#081423ed';ctx.beginPath();ctx.roundRect(left-36,cy-19,72,37,8);ctx.fill();
+        ctx.fillStyle=color;ctx.fillText(name,left,cy-4);
+        ctx.fillStyle='#ffffff';ctx.fillText(text,left,cy+10);
+        break;
+      }
+    }
+    const i=points.findIndex(p=>p.time>=now);
+    if(i>0 && points[i-1].xy && points[i].xy && now>=start && now<=end) {
+      const a=points[i-1],b=points[i],f=(now-a.time)/(b.time-a.time);
+      const [x,y]=a.xy.map((n,j)=>n+f*(b.xy[j]-n)),v=intensity(now);
+      if(!covered(x,y)) {
+        glow(ctx,x,y,10+32*v,'#ffce76b0');
+        dot(ctx,x,y,2+3*v,'white');
+      }
+    }
+    ctx.restore();
+  }
   function frame(view,satellites) {
     ctx.drawImage(base,0,0,w,h);visible=objects.slice();
     ctx.save();ctx.beginPath();ctx.rect(0,0,w,horizon);ctx.clip();
@@ -312,6 +371,7 @@ export function renderer(canvas) {
       const cell=Math.floor(x/5)+Math.ceil(w/5)*Math.floor(y/5);
       if(drawn.has(cell)) continue;
       drawn.add(cell);visible.push({...p,x,y});
+      if(view.flare?.id===p.id) continue;
       const focus=(view.tracked ?? view.hoverOrbit)===p.id;
       const detailed=view.allDetails || focus;
       if(view.arc?.id!==p.id && detailed && view.trails && p.trail.length) {
@@ -341,6 +401,7 @@ export function renderer(canvas) {
         ctx.fillStyle=light.day>.56?'#112e45':tint;ctx.fillText(text,x+8,y-7);
       }
     }
+    if(view.flare) flarePath(view.flare);
     if(view.arc) {
       for(const {left,right,top,bottom} of view.captions || []) {
         for(let y=top;y<=bottom+10;y+=12) labels.push([left,right,y]);

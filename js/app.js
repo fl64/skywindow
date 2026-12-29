@@ -45,7 +45,9 @@ function skyTime() {return isLive?Date.now():anchor+(performance.now()-start)*ra
 let preview=null,sliderOrigin=0,eventKey,clockKey;
 const dateLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const hour=d=>d.toTimeString().slice(0,5);
-function playback(next,time,live=false,night=null) {
+function playback(next,time,live=false,night=null,flare=false) {
+  if(!flare && tour?.clock) endTour();
+  if(flare) $('replayFlare').textContent=next?'Pause':'Replay';
   orbitRevision++;preview=night;clockKey=null;
   anchor=time;start=performance.now();rate=next;isLive=live;
   if(preview && rate) preview.speed=rate;
@@ -714,64 +716,127 @@ for(const dialog of document.querySelectorAll('dialog')) {
   };
 }
 let tour;
-const discoverDialog=$('discoverDialog');
-for(const [mode,config] of Object.entries(tours)) $(mode+'Tour').style.setProperty('--accent',config.color);
-
-function yearHint() {
-  const relation=$('yearForm').elements.relation.value.toLowerCase();
-  const field=$('lightYear');
-  const year=field.validity.valid?field.value:'that year';
-  $('yearHint').textContent='Highlight stars whose light left '+relation+' '+year+'. Fly to the brightest match. Dates are approximate.';
+const form=$('tourForm');
+let flareJob;
+function cancelScan() {
+  flareJob?.terminate();
+  flareJob=null;
+  $('applyTour').disabled=false;
 }
-function yearPanel(open) {
-  if(open) yearHint();
-  $('timeTour').setAttribute('aria-expanded',open);
-  $('yearForm').hidden=!open;
+function draftTour() {
+  cancelScan();
+  const mode=form.elements.tourMode.value;
+  $('yearForm').hidden=mode!=='time';
+  $('lightYear').disabled=mode!=='time';
+  $('flareHint').hidden=mode!=='flare';
   $('tourError').textContent='';
-}
-$('tourFilter').onclick=$('discover').onclick=()=>{
-  if(!panel.hidden) closePanel();
-  pointer=null;tooltip();endIntro();
-  $('lightYear').max=new Date(skyTime()).getUTCFullYear();
-  for(const mode of Object.keys(tours)) $(mode+'Tour').setAttribute('aria-pressed',mode===tour?.mode);
-  $('discoverHint').hidden=!!tour;
-  $('activeTour').hidden=!tour;
-  if(tour) {
-    $('activeTour').style.setProperty('--accent',tour.color);
-    $('activeFilter').textContent=$('tourName').textContent;
-    if(tour.mode==='time') {
-      $('lightYear').value=tour.year;
-      $('yearForm').elements.relation.value=tour.relation;
-    }
+  $('applyTour').textContent={time:'Show matching stars',near:'Show nearby stars',far:'Show distant stars',
+    flare:'Find possible flares',off:tour?'End tour':'Done'}[mode];
+  if(mode==='time') {
+    const field=$('lightYear');
+    const relation=form.elements.relation.value.toLowerCase();
+    $('yearHint').textContent='Light left '+relation+' '+(field.validity.valid?field.value:'that year')+'. Fly to the brightest match. Dates are approximate.';
   }
-  yearPanel(tour?.mode==='time');
-  discoverDialog.showModal();
-  $('timeTour').focus();
-};
-$('timeTour').onclick=()=>{
-  yearPanel($('yearForm').hidden);
-  if(!$('yearForm').hidden) $('lightYear').focus();
-};
-$('closeDiscover').onclick=()=>discoverDialog.close();
-discoverDialog.onclose=wake;
-$('yearForm').oninput=()=>{$('tourError').textContent='';yearHint();};
-$('yearForm').onsubmit=e=>{
+}
+function discoverOptions() {
+  endIntro();
+  $('lightYear').max=new Date(skyTime()).getUTCFullYear();
+  form.elements.tourMode.value=tour?.mode || 'off';
+  if(tour?.mode==='time') {
+    $('lightYear').value=tour.year;
+    form.elements.relation.value=tour.relation;
+  }
+  draftTour();
+  return form.querySelector('input[name=tourMode]:checked');
+}
+$('tourFilter').onclick=()=>$('discover').click();
+form.oninput=draftTour;
+form.onsubmit=e=>{
   e.preventDefault();
-  visit({mode:'time',year:$('lightYear').valueAsNumber,relation:e.target.elements.relation.value});
+  const mode=form.elements.tourMode.value;
+  if(mode==='off') {closePanel();endTour();}
+  else if(mode==='flare') findFlares();
+  else visit({mode,year:$('lightYear').valueAsNumber,relation:form.elements.relation.value});
 };
-$('nearTour').onclick=()=>visit({mode:'near'});
-$('farTour').onclick=()=>visit({mode:'far'});
-$('nextStar').onclick=()=>visit(tour,true);
+$('nextStar').onclick=()=>tour.mode==='flare'?showFlare((tour.index+1)%tour.events.length):visit(tour,true);
 $('endTour').onclick=()=>endTour();
-$('leaveTour').onclick=()=>{discoverDialog.close();endTour();};
-
+$('replayFlare').onclick=()=>{
+  const event=tour.events[tour.index];
+  playback(rate?0:1,rate?skyTime():event.start,false,null,true);
+};
+function tourMessage(text) {
+  $('tourError').textContent=text;
+  $('tourError').scrollIntoView({block:'nearest'});
+}
+function findFlares() {
+  if(view.cleanSky) return tourMessage('Restore overlays in Settings first.');
+  if(!view.satellites) return tourMessage('Turn on Satellites in Layers first.');
+  if(!records.length) return tourMessage(orbitRequest?'Loading orbits. Try again shortly.':'Orbit data unavailable.');
+  cancelScan();
+  const job=flareJob=new Worker(new URL('./flare-worker.js',import.meta.url),{type:'module'});
+  const key=siteKey(),walls=blocks;
+  $('applyTour').disabled=true;
+  tourMessage('Searching for possible reflections…');
+  job.onerror=()=>{
+    if(job!==flareJob) return;
+    cancelScan();tourMessage('Flare search failed.');
+  };
+  job.onmessage=({data:{hours,events,error}})=>{
+    if(job!==flareJob) return;
+    if(key!==siteKey() || blocks!==walls) {
+      cancelScan();tourMessage('Sky data changed. Search again.');return;
+    }
+    if(error) return job.onerror();
+    if(hours!==undefined) {
+      $('tourError').textContent='Searching · '+hours+' of 24 h';
+      return;
+    }
+    cancelScan();
+    if(!events?.length) return tourMessage(events?'No clear reflection window found in the next 24 hours.':'No valid Starlink orbits for this time.');
+    stopMotion();leaveShared(false);
+    const clock=tour?.clock || {rate,time:skyTime(),isLive,preview};
+    tour={mode:'flare',color:'#ffca83',before:tour?.before || viewpoint(view),clock,events};
+    closePanel();
+    showFlare(0);
+  };
+  job.postMessage({time:skyTime(),site:{...siteFor(current),heights:view.heights},
+    records:records.filter(r=>r.name.startsWith('STARLINK-')).map(({name,id,epoch,row})=>({name,id,epoch,row})),
+    blocks:view.city?blocks.map(({id,inside,height,nearest,ring})=>({id,inside,height,nearest,ring})):[]});
+}
+function showFlare(index) {
+  tour.index=index;
+  const event=tour.events[index];
+  const {at}=event.points.find(p=>p.time===event.peak);
+  $('tourName').textContent=event.name;
+  $('tourCount').textContent='Possible · '+new Date(event.peak).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  $('nextStar').disabled=tour.events.length<2;
+  activateTour();
+  playback(0,event.peak,false,null,true);
+  const project=camera({az:at[0],alt:at[1],fov:90},2,2);
+  let extent=.035;
+  for(const p of event.points) if(p.time>=event.start && p.time<=event.end) {
+    const [x,y]=project(...p.at);
+    extent=Math.max(extent,Math.abs(x-1),Math.abs(y-1)*innerWidth/innerHeight);
+  }
+  fly({az:at[0],alt:at[1],autoAlt:false,windowMode:false,fov:clamp(2*Math.atan(extent*1.9)*180/Math.PI,5,80)});
+}
+function activateTour() {
+  $('night').style.setProperty('--accent',tour.color);
+  $('discover').setAttribute('aria-pressed','true');
+  $('replayFlare').hidden=tour.mode!=='flare';
+  $('nextStar').textContent=tour.mode==='flare'?'Next →':'Next star →';
+  $('tour').hidden=false;
+  if(!panel.hidden) closePanel();
+  wake();
+}
 function endTour(restore=true) {
   if(!tour) return;
-  const {before}=tour;
+  const {before,clock}=tour;
   tour=null;
   $('tour').hidden=true;
   $('discover').setAttribute('aria-pressed','false');
   $('lightYear').value='';
+  if(clock) playback(clock.rate,clock.time,clock.isLive,clock.preview,true);
   if(restore) fly(before);
   else Object.assign(view,before);
 }
@@ -799,13 +864,10 @@ function tourStatus() {
 function visit(filter,advance=false) {
   const error=text=>{
     if(advance) {tourStatus();notice(text);setTimeout(()=>notice(''),3500);}
-    else {
-      $('tourError').textContent=text;
-      $('tourError').scrollIntoView({block:'nearest'});
-    }
+    else tourMessage(text);
   };
   if(view.cleanSky || !view.showStars) return error(view.cleanSky?'Restore overlays in Settings first.':'Turn on Stars in Layers first.');
-  const date=new Date(skyTime()),chart=sky(data,current,date);
+  const date=new Date(tour?.clock?(tour.clock.isLive?Date.now():tour.clock.time):skyTime()),chart=sky(data,current,date);
   const state=advance?tour:{...filter,...tours[filter.mode]};
   const clear=tourList(state,date,chart);
   const target=nextStar(state.list,state.star,clear);
@@ -813,15 +875,13 @@ function visit(filter,advance=false) {
   if(advance && target.seed===state.star.seed) return error('No other clear match right now.');
   stopMotion();
   leaveShared(false);
+  if(tour?.clock) endTour(false);
   state.before=tour?.before || viewpoint(view);
   state.star=target;
   tour=state;
-  $('night').style.setProperty('--accent',tour.color);
-  $('discover').setAttribute('aria-pressed','true');
   $('tourName').textContent=tour.mode==='time'?tour.relation+' '+tour.year:tour.name;
   tourStatus();
-  $('tour').hidden=false;
-  if(discoverDialog.open) discoverDialog.close();
+  activateTour();
   const [az,alt]=chart.horizontal(target.v);
   fly({az,alt:Math.min(89.99,alt),autoAlt:false,windowMode:false,fov:clamp(current.fov,24,52)},target);
   wake();
@@ -829,6 +889,11 @@ function visit(filter,advance=false) {
 
 function tourScene(scene,date,chart) {
   if(!tour) return;
+  if(tour.clock) {
+    $('tour').hidden=scene.cleanSky || !scene.satellites;
+    if(!$('tour').hidden) scene.flare={...tour.events[tour.index],now:+date};
+    return;
+  }
   if(scene.cleanSky || !scene.showStars) {
     $('tour').hidden=true;
     if(marked===tour.star) clearArrival();
@@ -1059,6 +1124,9 @@ function tooltip(redraw=false) {
 }
 function paint() {
   if(!data || !current || $('night').hidden || document.hidden) return;
+  if(tour?.clock && rate && skyTime()>=tour.events[tour.index].end) {
+    playback(0,tour.events[tour.index].end,false,null,true);return;
+  }
   if(preview && skyTime()>=preview.end) {playback(0,+preview.end);return;}
   const date=new Date(skyTime());
   const chart=sky(data,current,date);
@@ -1095,7 +1163,7 @@ function paint() {
   if(!target || tracking || scene.cleanSky) movingName=false;
   const arc=pathCache.get(target?.trail && (!worker || !scene.satellites)?null:target,
     scene,+date,orbitRevision,message=>worker.postMessage({...message,site:siteFor(scene)}));
-  if(arc && focus.alpha) {
+  if(arc && focus.alpha && (!scene.flare || arc.id!==scene.flare.id)) {
     scene.arc={...arc,alpha:focus.alpha,subject:movingName?target:null};
     scene.captions=[];
     if(hint && !focus.leaving) scene.arc.hint=hint;
@@ -1215,6 +1283,7 @@ for(const input of layerInputs) input.oninput=()=>{
   applyControl(key);
 };
 function applyControl(key) {
+  if(tour?.clock && key==='satellites' && !view.satellites) endTour();
   if(pages && key==='satellites') refresh();
   if(view.cleanSky && (key==='lines'?view.lines!=='off':['grid','own','galaxies','blackHoles','tails','trails'].includes(key) && view[key])) view.cleanSky=false;
   if(key==='roads' && view.roads) view.ground=true;
@@ -1256,12 +1325,15 @@ $('mode').onclick=()=>{
 $('cleanSky').onclick=()=>changePresentation({cleanSky:!view.cleanSky});
 $('inspect').onclick=()=>map(true);
 $('floor').onchange=()=>{$('floor').value=view.floor;};
-const panel=$('panel'),panelButtons=[$('clock'),$('layers'),$('skyLayers')];
+const panel=$('panel'),panelButtons=[$('clock'),$('layers'),$('skyLayers'),$('discover')];
 let opener,topic,menuScroll=0;
 function showPanel(entry) {
+  cancelScan();
   let id=entry?.dataset.topic,title='Settings',focus=topic || $('toggle-stars');
   if(entry===$('clock')) {
     id='hours';title='Time';focus=$('close');
+  } else if(entry===$('discover')) {
+    id='discoverMenu';title='Discover';focus=discoverOptions();
   } else if(entry===$('skyLayers')) {
     id='layerList';title='Layers';focus=layerInputs[0];
     syncLayers();
@@ -1292,6 +1364,7 @@ function openPanel(button) {
   wake();
 }
 function closePanel() {
+  cancelScan();
   panel.hidden=true;
   opener.setAttribute('aria-expanded',false);
   opener.focus({preventScroll:true});
