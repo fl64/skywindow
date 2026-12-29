@@ -9,8 +9,7 @@ Skywindow shows you the stars that the city lights hide, just above the rooftops
 Run these commands from the project directory:
 
 ```sh
-docker build -t skywindow:local .
-docker run -d --name skywindow -p 127.0.0.1:8787:80 -v "$PWD/data:/usr/share/nginx/html/data:ro" skywindow:local
+docker compose up -d --build
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 ```
 
@@ -19,7 +18,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 3. Select a landmark in the direction you face.
 4. Open the sky view. Drag to change direction. Scroll to zoom. Scroll sideways or use Shift + scroll to turn.
 
-Use `docker stop skywindow` to stop the container. Use `docker start skywindow` to start it again.
+Use `docker compose stop` and `docker compose start` to stop and start both services. The web service starts without waiting for the orbit update.
 
 <details>
 <summary>View, privacy, data sources and checks</summary>
@@ -80,14 +79,11 @@ Select Satellites → Show next pass to follow a predicted satellite. The search
 
 Run `python3 scripts/update-satellites.py` with Python 3.11 or later. The script checks the digest and count from [Orbit Data](https://orbit-data.mikepreston.org/v1/status/gp/active.json) for the [CelesTrak active catalog](https://orbit-data.mikepreston.org/v1/gp/active.json). It keeps the old file if validation fails. Use `--file` to import a complete active CSV or OMM JSON file. Use `--watch` for six-hour checks. The browser reads the local file at startup and once per hour.
 
-For automatic updates outside Git, use the following commands instead of the single container above. Use a new volume for each release so Docker copies all current data files from the image. Only the updater needs write access. Use the default Docker network if it can reach Orbit Data.
+Compose starts the orbit updater with the viewer. It checks at startup and every six hours. The web server reads only `satellites.json` from the `skywindow-orbits` volume. An empty volume falls back to the bundled file. A failed download leaves the last validated file in place. The other catalogs always come from the web image. Use `docker compose logs --tail 5 orbits` to check the updater.
 
-```sh
-docker volume create skywindow-data
-docker run --rm --network none -v skywindow-data:/usr/share/nginx/html/data skywindow:local chown 65534:65534 /usr/share/nginx/html/data
-docker run -d --name skywindow-orbits --read-only --cap-drop=ALL --security-opt=no-new-privileges --user 65534:65534 --restart unless-stopped -v skywindow-data:/app/data -v "$PWD/scripts/update-satellites.py:/app/scripts/update-satellites.py:ro" python:3.12 python -B /app/scripts/update-satellites.py --watch
-docker run -d --name skywindow --restart unless-stopped -p 127.0.0.1:8787:80 -v skywindow-data:/usr/share/nginx/html/data:ro skywindow:local
-```
+The updater uses a bridge network by default. On Linux, set `SKYWINDOW_NETWORK=host` only if the bridge cannot reach Orbit Data and you accept host network access for the updater. Keep the web service on localhost. To reuse an existing writable cache, set `SKYWINDOW_CACHE` to its volume name before running Compose.
+
+Planet positions use the bundled Astronomy Engine for the observer and simulation time. Star positions use the bundled catalog coordinates. Neither model receives live measurements. Rebuild the image to install a new model or star catalog.
 
 The browser calculates satellite positions from orbital elements, not live telemetry. It hides orbits at least 72 hours from their epoch.
 The optional path shows the next two minutes. Brightness depends on distance and the shadow of Earth. A marker does not guarantee visibility.

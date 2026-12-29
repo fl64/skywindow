@@ -1,0 +1,26 @@
+services:
+  web:
+    build: .
+    container_name: skywindow
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8787:80'
+    volumes:
+      - orbits:/opt/orbits:ro
+  orbits:
+    image: python:3.12
+    container_name: skywindow-orbits
+    depends_on: [web]
+    restart: unless-stopped
+    network_mode: ${SKYWINDOW_NETWORK:-bridge}
+    user: '65534:65534'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - orbits:/app/data
+      - ./scripts/update-satellites.py:/app/scripts/update-satellites.py:ro
+    command: ['python', '-B', '/app/scripts/update-satellites.py', '--watch']
+volumes:
+  orbits:
+    name: ${SKYWINDOW_CACHE:-skywindow-orbits}

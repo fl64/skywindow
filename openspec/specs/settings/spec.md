@@ -13,7 +13,7 @@ The app SHALL group settings by observer, field of view, sky, satellites, city, 
 #### Scenario: Dependent options
 
 - **WHEN** the user disables satellites
-- **THEN** the controls for satellite paths and the shadow filter disappear
+- **THEN** the controls for satellite paths and the shadow filter stay in place but become disabled
 
 ### Requirement: Local preferences
 
@@ -40,7 +40,7 @@ The app SHALL let observers hide information globally or separately for building
 
 ### Requirement: Inline settings
 
-Settings SHALL keep all seven headings in one scrollable panel and expand at most one section at a time.
+All settings SHALL keep all seven headings in one scrollable panel and expand at most one section at a time.
 
 #### Scenario: Switch sections
 
@@ -55,7 +55,7 @@ Settings SHALL keep all seven headings in one scrollable panel and expand at mos
 #### Scenario: Hide the star layer
 
 - **WHEN** an observer hides catalog stars
-- **THEN** the magnitude filter disappears without changing the saved cutoff or the planet layer
+- **THEN** the magnitude filter stays in place but becomes disabled without changing the saved cutoff or the planet layer
 
 ### Requirement: Observation dock
 
@@ -74,3 +74,17 @@ The dock and settings SHALL use consistent control heights and corner radii for 
 
 - **WHEN** the viewer is 320 CSS pixels wide
 - **THEN** the calendar, event buttons and playback controls fit without horizontal scrolling
+
+### Requirement: Secondary controls
+
+Settings SHALL keep common observation actions visible and group fine adjustments without resetting their values.
+
+#### Scenario: Open a group
+
+- **WHEN** an observer changes a label field, collapses its group and opens it again
+- **THEN** the field keeps the selected value
+
+#### Scenario: Quick settings
+
+- **WHEN** an observer opens Settings
+- **THEN** the main layers and sky style are immediately available and All settings opens the complete controls
