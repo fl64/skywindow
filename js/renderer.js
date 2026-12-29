@@ -1,6 +1,6 @@
 import {camera,clamp,rad} from './projection.js';
 import {skyline,heightSource,outline} from './horizon.js';
-import {atmosphere,visibility,skyPixels,css,mix} from './atmosphere.js';
+import {atmosphere,visibility,skyPixels,css} from './atmosphere.js';
 import {groundLayer} from './ground.js';
 const tau=2*Math.PI;
 // Smooth, independent noise bands represent visual scintillation, not measured seeing.
@@ -235,30 +235,7 @@ export function renderer(canvas) {
       }
     }
     b.restore();
-    if(horizon<h) {
-      ground(b,view,light,w,h,horizon,profile?.contacts);
-      if(!profile && view.landscape && !(view.ground && view.surfaces?.length)) {
-        const ridges=[
-          [0.12,0.07,0.24,0.27,0.18,0.1,0.2,0.14,0.08,0.17,0.23,0.21,0.1],
-          [0.26,0.22,0.39,0.42,0.32,0.38,0.45,0.4,0.27,0.31,0.45,0.39,0.29],
-          [0.41,0.51,0.53,0.68,0.64,0.59,0.65,0.56,0.53,0.46,0.58,0.62,0.47]
-        ];
-        const depth=Math.min(h-horizon,h*.14);
-        for(const [i,points] of ridges.entries()) {
-          const mist=b.createLinearGradient(0,horizon,0,horizon+depth);
-          mist.addColorStop(0,css(mix(light.ground,light.mist,[.68,.41,.19][i])));
-          mist.addColorStop(1,css(light.ground));
-          b.fillStyle=mist;b.beginPath();b.moveTo(0,h);
-          for(let x=0;x<w+2;x+=2) {
-            const t=Math.min(11.999,x/w*12),n=Math.floor(t),u=t-n;
-            const slope=points[n]+(points[n+1]-points[n])*u*u*(3-2*u);
-            const detail=.012*Math.sin(13*t+i)+.007*Math.cos(31*t+2*i)+.004*Math.sin(57*t);
-            b.lineTo(x,horizon+depth*(slope+detail));
-          }
-          b.lineTo(w,h);b.fill();
-        }
-      }
-    }
+    if(horizon<h) ground(b,view,light,w,h,horizon,profile?.contacts);
   }
   function tail(x,y,past,tint) {
     const end=project(...past);

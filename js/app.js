@@ -19,7 +19,7 @@ let surfaces=[],groundRequest,groundLoading=false,cityLoading=false;
 let groundError='',cityError='';
 const controls=['holeScale','holeAdaptive','holeCandidates','holeLabels','holeMinimum',
   'tails','allDetails','ground',...layers,'streetLights','showStars','adaptiveSelection','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
-  'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
+  'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
 const rates=document.querySelectorAll('[data-rate]');

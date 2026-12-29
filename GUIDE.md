@@ -98,7 +98,6 @@ For older records without addresses, use the button to update buildings and addr
 - The model uses flat ground, flat roofs and closed building outlines. It excludes complex relations, trees and terrain.
 - Your own building does not block the sky. You can show its outline and a small plan on screens taller than 360 pixels.
 - The ground texture and contact shadows are visual aids. Optional window lights are decorative. They do not indicate occupancy.
-- Decorative hills appear only when no other building appears in the view.
 
 ## Satellites
 
