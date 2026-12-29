@@ -11,27 +11,39 @@
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
-    <radialGradient id="sunDisc" cx=".35" cy=".32" r=".72"><stop stop-color="#fff"/><stop offset=".46" stop-color="#fff7d1"/><stop offset="1" stop-color="#ffac59"/></radialGradient>
-    <linearGradient id="planetDisc" x2=".95" y2=".5"><stop stop-color="#fff3c9"/><stop offset=".5" stop-color="#eba882"/><stop offset=".78" stop-color="#985d65"/><stop offset="1" stop-color="#2b273e"/></linearGradient>
     <symbol id="art-star" viewBox="0 0 64 64">
-      <g fill="currentColor"><circle cx="32" cy="32" r="26" opacity=".06"/><circle cx="32" cy="32" r="19" opacity=".12"/><path d="M32 0l2 28 24 4-24 2-2 30-2-30-28-2 28-3Z"/></g>
-      <circle cx="32" cy="32" r="12" fill="url(#sunDisc)"/>
+      <path fill="currentColor" d="M32 3C36 25 39 28 60 32C39 36 36 39 32 61C28 39 25 36 4 32C25 28 28 25 32 3Z"/>
+    </symbol>
+    <symbol id="art-sun" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="15" fill="currentColor"/>
+      <path stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M32 5v5m0 44v5M5 32h5m44 0h5M13 13l4 4m30 30 4 4M13 51l4-4m30-30 4-4"/>
     </symbol>
     <symbol id="art-planet" viewBox="0 0 64 64">
-      <circle cx="32" cy="32" r="21" fill="url(#planetDisc)"/><path d="M13 25Q29 36 51 24M11 31Q30 42 51 30M16 43Q32 49 48 41" fill="none" stroke="#432742" stroke-width="3" opacity=".35"/>
+      <circle cx="32" cy="32" r="21" fill="currentColor"/>
     </symbol>
     <symbol id="art-hole" viewBox="0 0 64 64">
-      <circle cx="32" cy="32" r="17" fill="#030610" stroke="currentColor" stroke-width="3"/>
-      <g transform="rotate(-18 32 32)" fill="none" stroke="currentColor"><path d="M1 32Q32 48 63 32Q32 40 1 32" fill="#ffefbc"/><path d="M2 32Q32 54 62 32M4 31Q14 29 18 23M60 31Q50 29 46 23"/></g>
+      <circle cx="32" cy="32" r="17" stroke="currentColor" stroke-width="4" fill="#030610"/>
+      <path fill="currentColor" transform="rotate(-18 32 32)" d="M1 32Q32 26 63 32Q32 38 1 32"/>
     </symbol>
     <symbol id="art-galaxy" viewBox="0 0 64 64">
-      <g transform="rotate(-32 32 32)" stroke="currentColor" fill="none"><ellipse cx="32" cy="32" rx="33" ry="15" opacity=".25"/><ellipse cx="32" cy="32" rx="26" ry="11" opacity=".5"/><path d="M4 33C10 12 67 31 33 32S52 53 60 31"/><ellipse cx="32" cy="32" rx="9" ry="4" fill="currentColor"/></g>
+      <g transform="rotate(-30 32 32)" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+        <path d="M4 35C4 10 54 9 44 26Q41 31 32 32Q23 33 20 38C10 55 60 54 60 29"/>
+        <circle cx="32" cy="32" r="3" fill="currentColor"/>
+      </g>
     </symbol>
     <symbol id="art-satellite" viewBox="0 0 64 64">
-      <g transform="rotate(-32 32 32)" stroke="currentColor" stroke-width="1.5" fill="#23506c"><path d="M4 24h18v16H4zm38 0h18v16H42zM5 32h54M13 24v16m38-16v16"/><rect x="25" y="21" width="14" height="22" rx="3" fill="currentColor"/><path d="M24 46q8 11 16 0z"/></g>
+      <g transform="rotate(-32 32 32)" fill="currentColor">
+        <rect x="24" y="19" width="16" height="26" rx="4"/>
+        <path d="M3 24h17v16H3zm41 0h17v16H44zM25 49h14a7 7 0 0 1-14 0"/>
+      </g>
     </symbol>
-    <symbol id="art-building" viewBox="0 0 64 64"><path d="M7 54h50M12 54V24h16v30m0-39V9h22v45M19 30v5m0 7v5m17-31v5m7-5v5m-7 7v5m7-5v5m-7 7v5m7-5v5" stroke="currentColor" stroke-width="3" fill="none"/></symbol>
-    <symbol id="art-figure" viewBox="0 0 64 64"><g stroke="currentColor" fill="none"><circle cx="32" cy="32" r="24"/><ellipse cx="32" cy="32" rx="12" ry="24"/><ellipse cx="32" cy="32" rx="24" ry="10"/><path d="M32 4v56M4 32h56"/></g></symbol>
+    <symbol id="art-building" viewBox="0 0 64 64">
+      <path d="M10 54V26h15v28m5 0V10h22v44Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="art-figure" viewBox="0 0 64 64">
+      <path d="M9 42 23 14 42 47 55 25" stroke="currentColor" stroke-width="3" fill="none"/>
+      <g fill="currentColor"><circle cx="9" cy="42" r="5"/><circle cx="23" cy="14" r="5"/><circle cx="42" cy="47" r="5"/><circle cx="55" cy="25" r="5"/></g>
+    </symbol>
   </defs>
 </svg>
 <main id="night" hidden>

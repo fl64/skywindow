@@ -47,8 +47,7 @@ export function details(item,date,view) {
     links.push(['NASA · images and facts ↗',`https://science.nasa.gov/${item.body.toLowerCase()}/`]);
   } else if(item.trail) {
     fields.push('NORAD '+item.id+' · Predicted position');
-    if(item.mission) links.push(['GCAT · J. McDowell ↗','https://planet4589.org/space/gcat/']);
-    links.push(['Orbit data ↗',`https://celestrak.org/satcat/records.php?CATNR=${item.id}`]);
+    links.push(['Satellite details ↗',`https://www.n2yo.com/satellite/?s=${item.id}`]);
   } else {
     fields.push('Constellation',item.members.join(' · '));
     links.push(['Learn more ↗',wiki(item.name+' (constellation)')]);

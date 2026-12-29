@@ -369,18 +369,16 @@ function illustrate(container,item,date,compact=false) {
   head.className='portrait '+kind;
   // Only local symbol IDs and numeric positions enter the SVG. Catalog text goes into text nodes.
   const alt=item.at?.[1];
-  const angle=Number.isFinite(alt)?-alt:0;
-  const gauge=Number.isFinite(alt)?`<path d="M32 2a30 30 0 0 1 0 60" fill="none" stroke="currentColor" opacity=".45"/>
-    <path d="M56 32h8" stroke="currentColor"/><circle cx="62" cy="32" r="2.6" fill="currentColor" transform="rotate(${angle} 32 32)"/>`:'';
-  let icon=`<use href="#art-${kind}" x="3" y="3" width="54" height="54"/>`;
+  const symbol=item.body==='Sun'?'sun':kind;
+  let icon=`<use href="#art-${symbol}" width="60" height="60"/>`;
   if(kind==='planet' && Number.isFinite(item.phase)) {
     // The illuminated fraction sets the terminator ellipse. Orientation is schematic.
     const curve=1-2*clamp(item.phase,0,1);
-    const fill=item.body==='Moon'?'#f3efda':'url(#planetDisc)';
+    const fill=item.body==='Moon'?'#f3efda':'currentColor';
     icon=`<circle cx="30" cy="30" r="20" fill="#263951" stroke="#73899c"/>
       <path d="M30 10A20 20 0 0 1 30 50A${Math.abs(curve)*20} 20 0 0 ${curve<0?1:0} 30 10" fill="${fill}"/>`;
   }
-  head.innerHTML=`<svg viewBox="-4 -4 72 72" aria-hidden="true">${icon}${gauge}</svg>`.replaceAll('>\n','>');
+  head.innerHTML=`<svg viewBox="0 0 60 60" aria-hidden="true">${icon}</svg>`.replaceAll('>\n','>');
   copy.append(element('b',compact?item.name:category),element('strong',item.trail?Math.round(item.height)+' km above Earth · '+category:title));
   if(!compact && Number.isFinite(alt) && title.indexOf('the horizon')<0) copy.append(element('small',Math.abs(alt).toFixed(1)+'° '+(alt<0?'below':'above')+' the horizon'));
   head.append(copy);
