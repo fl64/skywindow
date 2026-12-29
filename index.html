@@ -316,17 +316,30 @@
       <button id="exitMap">Return to sky</button>
     </div>
     <div id="choose">
-    <p id="motto"><strong>The stars are still there.</strong>See the sky above your home, beyond the city lights.</p>
+    <p id="motto"><strong>The stars are still there.</strong><span>See the sky above your home, beyond the city lights.</span></p>
     <form id="placeSearch" role="search" data-endpoint="https://nominatim.openstreetmap.org/search">
       <div class="row"><input type="search" id="place" aria-label="Place, address or latitude, longitude" aria-describedby="placePrivacy" placeholder="Place, address or lat, lon" autocomplete="off" required maxlength="200"><button>Search</button></div>
       <small id="placePrivacy">Text goes to <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noreferrer">Nominatim</a> on Search. Coordinates stay local.</small>
       <small id="placeStatus" role="status"></small>
       <div id="places"></div>
     </form>
-    <h1 id="step"></h1><p id="hint"></p>
+    <div id="setupStep" class="row">
+      <h1 id="step"></h1>
+      <button id="reset" hidden>Move pin</button>
+    </div>
+    <p id="hint" aria-live="polite"></p>
+    <div id="floorChoice" class="row">
+      <label for="setupFloor">Floor</label>
+      <output id="setupEye" for="setupFloor" aria-label="Eye height"></output>
+      <div>
+        <button type="button" id="floorDown" aria-label="Lower floor">−</button>
+        <input id="setupFloor" type="number" inputmode="numeric" min="1" max="150" step="1" required aria-describedby="setupEye">
+        <button type="button" id="floorUp" aria-label="Higher floor">+</button>
+      </div>
+    </div>
     <label class="zoom">Wider<input type="range" id="width" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
     <button id="start" disabled>View sky　↗</button>
-    <div class="row"><button id="reset">Start over</button><button id="cancel">Back</button></div>
+    <button id="cancel">Back</button>
     <details id="privacy">
       <summary>Map, privacy and sources</summary>
       <small>Avoid private details in searches. This browser saves your settings. OpenStreetMap receives map requests for this area. © OpenStreetMap contributors · <a href="sources.html" target="_blank" rel="noopener">Data and licenses ↗</a></small>

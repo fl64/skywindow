@@ -6,6 +6,17 @@ City lights hide them. Skywindow shows you the sky above your own rooftops, wher
 
 [Open Skywindow](https://fl64.github.io/skywindow/) · [Sources](sources.html)
 
+[![Orion above Paris with a hint showing when the light from Betelgeuse left the star](docs/sky.png)](https://fl64.github.io/skywindow/)
+
+<details>
+<summary>Choose your location, floor and view</summary>
+
+![The setup map near the Eiffel Tower with a fifth-floor view facing northeast](docs/setup.png)
+
+Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+</details>
+
 ## Run locally
 
 From a clone with Docker Compose installed, run the following command.

@@ -141,38 +141,69 @@ export function setup(view,apply,select) {
   const overlay=L.layerGroup().addTo(map);
   let origin,az,preview,inspecting=false,adjusted=false;
   const houses=L.layerGroup().addTo(map);
-  const handle=L.marker([0,0],{draggable:true,icon:L.divIcon({className:'aim',iconSize:[24,24]})});
+  const observer=L.marker([0,0],{draggable:true,title:'Drag to move your location',zIndexOffset:100,
+    icon:L.divIcon({className:'observerPin',iconSize:[36,36]})});
+  function locationPoint(point) {
+    const {lat,lng}=point.wrap();
+    return L.latLng(clamp(lat,-85,85),lng);
+  }
+  let movingPin=false;
+  observer.on('dragstart',()=>{movingPin=true;}).on('drag',()=>{
+    origin=locationPoint(observer.getLatLng());
+    preview=null;update();
+  }).on('dragend',()=>{movingPin=false;observer.setLatLng(origin);update();});
+  const handle=L.marker([0,0],{draggable:true,title:'Drag to turn',icon:L.divIcon({className:'aim',iconSize:[24,24]})});
   handle.on('drag',()=>{
     az=bearing(origin,handle.getLatLng());
     update(true);
   }).on('dragend',()=>update());
+  const floor=$('setupFloor');
+  const canStart=()=>origin && az!==null && floor.validity.valid;
+  function floorChanges() {
+    return floor.valueAsNumber===view.floor?{}:{floor:floor.valueAsNumber,eyeHeight:0};
+  }
+  function updateFloor() {
+    const valid=floor.validity.valid;
+    $('start').disabled=!canStart();
+    $('floorDown').disabled=valid && floor.valueAsNumber===Number(floor.min);
+    $('floorUp').disabled=valid && floor.valueAsNumber===Number(floor.max);
+    if(!valid) {
+      $('setupEye').textContent='1–150';
+      return;
+    }
+    const choice={...view,...floorChanges()};
+    const {eye}=framing(choice,innerWidth,innerHeight);
+    $('setupEye').textContent=(choice.eyeHeight?'':'≈ ')+eye+' m';
+  }
+  floor.oninput=updateFloor;
+  $('floorDown').onclick=()=>{floor.stepDown();updateFloor();};
+  $('floorUp').onclick=()=>{floor.stepUp();updateFloor();};
   function update(dragging=false) {
     if(inspecting) return;
     const angle=az ?? preview;
     if(az===null) handle.remove();
     overlay.clearLayers();
-    $('start').disabled=!origin || az===null;
-    $('step').textContent=!origin?'01   Where are you?':az===null?'02   Which way do you face?':`03   Bearing ${Math.round(az)%360}°`;
-    $('hint').textContent=!origin?'Zoom in and select your location.':az===null?
-      'Select a landmark in front of you.':'Drag the marker or select another landmark.';
+    $('choose').toggleAttribute('data-positioned',!!origin);
+    $('start').disabled=!canStart();
+    $('reset').hidden=!origin;
+    $('step').textContent=!origin?'01   Your location':az===null?'02   Direction':`Facing ${Math.round(az)%360}°`;
+    const hint=!origin?'Select your position on the map.':az===null?
+      'Select a landmark in the direction you face.':'Drag the pin to move or pick a new direction.';
+    if($('hint').textContent!==hint) $('hint').textContent=hint;
     const width=zoomAngle(+$('width').value);
-    if (!origin) return;
+    if(!origin) {observer.remove();return;}
+    if(!map.hasLayer(observer)) observer.setLatLng(origin).addTo(map);
     if (angle!=null) {
       const p=map.latLngToLayerPoint(origin), radius=Math.min(190,map.getSize().x*.34);
       const edge=a=>map.layerPointToLatLng(p.add([radius*Math.sin(a*rad),-radius*Math.cos(a*rad)]));
       const arc=Array.from({length:61},(_,i)=>edge(angle+(i/60-.5)*width));
       if (az!==null && dragging!==true) handle.setLatLng(edge(angle)).addTo(map);
-      if (az===null) {
-        $('step').textContent=`02   Bearing ${Math.round(angle)%360}°`;
-        $('hint').textContent='Click the map to set the direction.';
-      }
       L.polygon([origin,...arc],{color:'#008e88',weight:2,fillOpacity:.22}).addTo(overlay);
       L.polyline([origin,edge(angle)],{color:'#006965',dashArray:'5 6'}).addTo(overlay);
     }
-    L.circleMarker(origin,{radius:7,color:'white',fillColor:'#008e88',fillOpacity:1}).addTo(overlay);
   }
   map.on('mousemove',({latlng})=>{
-    if (inspecting || !origin || az!==null) return;
+    if (inspecting || !origin || az!==null || movingPin) return;
     preview=origin.distanceTo(latlng)>1?bearing(origin,latlng):null;
     update();
   });
@@ -180,7 +211,7 @@ export function setup(view,apply,select) {
     if(inspecting) return;
     clearSearch();pin?.remove();
     const point=latlng.wrap();
-    if (!origin) origin=L.latLng(clamp(point.lat,-85,85),point.lng);
+    if (!origin) origin=locationPoint(point);
     else if(origin.distanceTo(point)>1) az=bearing(origin,point);
     update();
   }).on('zoomend',update);
@@ -202,11 +233,15 @@ export function setup(view,apply,select) {
     $('hint').textContent='Select your location near the blue marker.';
     $('map').focus({preventScroll:true});
   });
-  $('reset').onclick=reset;
+  $('reset').onclick=()=>{
+    reset();
+    $('hint').textContent='Select a new location on the map.';
+    $('map').focus({preventScroll:true});
+  };
   $('width').oninput=()=>{adjusted=true;update();};
   $('start').onclick=()=>{
     clearSearch();
-    apply({lat:origin.lat,lng:origin.lng,az,...(adjusted?{fov:zoomAngle(+$('width').value),windowMode:false}:{})});
+    apply({lat:origin.lat,lng:origin.lng,az,...floorChanges(),...(adjusted?{fov:zoomAngle(+$('width').value),windowMode:false}:{})});
   };
   $('cancel').onclick=()=>{clearSearch();apply(null);};
   $('exitMap').onclick=()=>apply(null);
@@ -214,7 +249,7 @@ export function setup(view,apply,select) {
     clearSearch();pin?.remove();
     inspecting=Boolean(rows);
     $('legend').hidden=!inspecting;$('choose').hidden=inspecting;
-    houses.clearLayers();overlay.clearLayers();handle.remove();
+    houses.clearLayers();overlay.clearLayers();handle.remove();observer.remove();
     if(inspecting) {
       const center=L.latLng(view.lat,view.lng);
       map.invalidateSize().setView(center,17);
@@ -240,6 +275,8 @@ export function setup(view,apply,select) {
     origin=view.lat===null?null:L.latLng(view.lat,view.lng);
     az=origin?view.az:null;
     adjusted=false;
+    floor.value=view.floor;updateFloor();
+    $('choose').closest('article').scrollTop=0;
     $('width').value=zoomLevel(framing(view,innerWidth,innerHeight).fov);
     $('cancel').hidden=!origin;
     map.invalidateSize().setView(origin || [40,20],origin?15:3);

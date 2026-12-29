@@ -11,8 +11,9 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 
 1. Open http://127.0.0.1:8787/.
 2. Select your location on the map. To move the map first, enter a public place, address or decimal `latitude, longitude`. Press Enter or Search, choose a result and select your position near the blue marker. Back discards the change.
-3. Select a landmark in the direction you face.
-4. Open the sky view. Drag to change direction. Scroll to zoom at the pointer. The direction can drift near the poles or at the tilt limits. Scroll sideways or use Shift + scroll to turn.
+3. Set **Floor** with the minus and plus buttons or type a floor from 1 to 150. The height is measured above ground. Select a landmark in the direction you face.
+4. Drag your location pin to move it without changing direction. To choose both points again, select **Move pin**. This keeps the floor and zoom.
+5. Select **View sky** to save. Back discards edits. A different floor replaces a custom eye height with the estimate. Drag to change direction. Scroll to zoom at the pointer. The direction can drift near the poles or at the tilt limits. Scroll sideways or use Shift + scroll to turn.
 
 Use `docker compose stop` and `docker compose start` to stop and start the services. The web service starts without waiting for the orbit update.
 

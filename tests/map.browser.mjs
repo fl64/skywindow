@@ -68,3 +68,84 @@ test('place search navigates without saving the observer',async t=>{
     await page.close();
   }
 });
+
+test('map floor is a draft until View sky and preserves an unchanged exact height',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const [width,height] of [[320,568],[568,320],[390,844],[1280,720]]) {
+    const page=await browser.newPage({viewport:{width,height},hasTouch:width<800});
+    page.setDefaultTimeout(7500);
+    await page.route('https://**/*',r=>r.abort());
+    await page.goto(viewer);
+    await page.waitForSelector('#setupFloor');
+    const activate=id=>width<800?page.tap(id):page.click(id);
+    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('skywindow.v1')));
+    const inside=id=>page.locator(id).evaluate(el=>{
+      const r=el.getBoundingClientRect(),panel=el.closest('article'),b=panel.getBoundingClientRect();
+      return r.top>=b.top && r.bottom<=b.bottom && panel.scrollWidth<=panel.clientWidth;
+    });
+    assert.ok(await inside('#setupFloor'),String(width));
+    assert.equal(await page.inputValue('#setupFloor'),'1');
+    assert.ok(await page.isDisabled('#floorDown'));
+    await activate('#floorUp');
+    assert.equal(await page.inputValue('#setupFloor'),'2');
+    await page.fill('#setupFloor','5');
+    assert.match(await page.textContent('#setupEye'),/13\.5 m/);
+    const choosePoint=(x,y)=>width<800?page.touchscreen.tap(x,y):page.mouse.click(x,y);
+    await choosePoint(100,115);
+    await activate('#reset');
+    assert.ok(await page.isHidden('.observerPin'));
+    assert.equal(await page.inputValue('#setupFloor'),'5');
+    await choosePoint(130,115);
+    assert.ok(await page.isDisabled('#start'));
+    await choosePoint(130,70);
+    assert.ok(await page.isEnabled('#start'));
+    await activate('#reset');
+    await choosePoint(100,115);
+    assert.ok(await page.isDisabled('#start'));
+    await choosePoint(100,70);
+    const heading=await page.textContent('#step');
+    if(width===1280) {
+      await page.mouse.move(100,115);
+      await page.mouse.down();
+      await page.mouse.move(180,135,{steps:10});
+      await page.mouse.up();
+      const pin=await page.locator('.observerPin').boundingBox();
+      assert.ok(Math.abs(pin.x+pin.width/2-180)<3);
+      assert.equal(await page.textContent('#step'),heading);
+    }
+    assert.ok(await page.isEnabled('#start'));
+    assert.ok(await inside('#start'),String(width));
+    for(const bad of ['','0','1.5','151']) {
+      await page.fill('#setupFloor',bad);
+      assert.ok(await page.isDisabled('#start'));
+    }
+    await page.fill('#setupFloor','150');
+    assert.ok(await page.isDisabled('#floorUp'));
+    await page.fill('#setupFloor','5');
+    await activate('#start');
+    assert.equal((await saved()).floor,5);
+    await page.reload();
+    await page.waitForSelector('#find:enabled');
+    await activate('#layers');await activate('#toggle-site');
+    assert.equal(await page.inputValue('#floor'),'5');
+    await page.locator('#eyeHeight').evaluate(el=>el.closest('details').querySelector('summary').click());
+    await page.fill('#eyeHeight','17.4');
+    await page.press('#eyeHeight','Tab');
+    await activate('#setPlace');
+    assert.equal(await page.textContent('#setupEye'),'17.4 m');
+    await activate('#floorDown');
+    await activate('#cancel');
+    assert.equal((await saved()).floor,5);
+    assert.equal((await saved()).eyeHeight,17.4);
+    await activate('#layers');await activate('#toggle-site');await activate('#setPlace');
+    assert.equal(await page.inputValue('#setupFloor'),'5');
+    await activate('#floorUp');await activate('#floorDown');await activate('#start');
+    assert.equal((await saved()).eyeHeight,17.4);
+    await activate('#layers');await activate('#toggle-site');await activate('#setPlace');
+    await activate('#floorDown');await activate('#start');
+    assert.equal((await saved()).floor,4);
+    assert.equal((await saved()).eyeHeight,0);
+    await page.close();
+  }
+});
