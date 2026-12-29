@@ -1,5 +1,75 @@
 import {bearing,rad,clamp,zoomAngle,zoomLevel,framing} from './projection.js';
 const $=id=>document.getElementById(id);
+function placeSearch(move) {
+  const form=$('placeSearch'),input=$('place'),status=$('placeStatus'),list=$('places');
+  const cache=new Map();
+  let request;
+  const coordinate=(value,max)=>/^[+-]?\d+(?:\.\d+)?$/.test(String(value)) && Math.abs(+value)<=max;
+  function clear() {
+    request?.abort();request=null;
+    list.replaceChildren();status.textContent='';
+  }
+  input.oninput=clear;
+  function offer(name,lat,lon,zoom) {
+    const button=document.createElement('button');
+    button.type='button';button.textContent=name;
+    button.onclick=()=>{
+      clear();input.value='';input.blur();
+      move([lat,lon],zoom);
+    };
+    list.append(button);
+  }
+  async function lookup(query,job) {
+    const url=new URL(form.dataset.endpoint,location.href);
+    url.search=new URLSearchParams({q:query,format:'jsonv2',limit:5});
+    // Share the public service cooldown between tabs without storing the query.
+    return navigator.locks.request('skywindow.places',{signal:job.signal},async()=>{
+      const key='skywindow.lastSearch';
+      if(Date.now()-Number(localStorage.getItem(key))<1100) {
+        status.textContent='Wait a second before searching again.';return;
+      }
+      localStorage.setItem(key,Date.now());
+      const response=await fetch(url,{signal:job.signal,credentials:'omit',referrerPolicy:'origin'});
+      if(!response.ok) throw Error('Place search failed');
+      const rows=await response.json();
+      if(!Array.isArray(rows)) throw Error('Invalid place results');
+      return rows;
+    });
+  }
+  form.onsubmit=async event=>{
+    event.preventDefault();clear();
+    const query=input.value.trim();
+    if(!query) return;
+    if(/^[\d\s.,+−°;:-]+$/.test(query)) {
+      const pair=query.match(/^([+-]?\d+(?:\.\d+)?)\s*[,; ]\s*([+-]?\d+(?:\.\d+)?)$/);
+      if(!pair || Math.abs(+pair[1])>85 || Math.abs(+pair[2])>180) {
+        status.textContent='Use latitude (−85 to 85), longitude (−180 to 180).';return;
+      }
+      offer(query,+pair[1],+pair[2],18);return;
+    }
+    const job=request=new AbortController();
+    const timeout=setTimeout(()=>job.abort(),10000);
+    status.textContent='Searching…';
+    try {
+      const rows=cache.get(query) || await lookup(query,job);
+      if(job!==request || !rows) return;
+      cache.set(query,rows);
+      for(const row of rows.slice(0,5)) {
+        if(typeof row?.display_name!=='string' || !row.display_name.trim() ||
+          !coordinate(row.lat,85) || !coordinate(row.lon,180)) continue;
+        offer(row.display_name,+row.lat,+row.lon,row.place_rank>=28?18:row.place_rank>=22?16:12);
+      }
+      status.textContent=list.childElementCount?'Select a result.':'No matches. Try another place.';
+    } catch {
+      if(job===request) status.textContent='Search unavailable. Select a point on the map.';
+    } finally {
+      clearTimeout(timeout);
+      if(job===request) request=null;
+    }
+  };
+  return ()=>{clear();input.value='';};
+}
+
 export function setup(view,apply,select) {
   const map=L.map('map',{worldCopyJump:true, minZoom:2});
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
@@ -45,17 +115,40 @@ export function setup(view,apply,select) {
   });
   map.on('click',({latlng})=>{
     if(inspecting) return;
+    clearSearch();pin?.remove();
     const point=latlng.wrap();
     if (!origin) origin=L.latLng(clamp(point.lat,-85,85),point.lng);
     else if(origin.distanceTo(point)>1) az=bearing(origin,point);
     update();
   }).on('zoomend',update);
-  $('reset').onclick=()=>{origin=null;az=null;preview=null;update();};
+  let pin;
+  function reset() {
+    clearSearch();pin?.remove();
+    origin=null;az=null;preview=null;update();
+  }
+  const clearSearch=placeSearch((point,zoom)=>{
+    reset();
+    const panel=$('choose').closest('article');
+    panel.scrollTop=0;
+    const bounds=panel.getBoundingClientRect();
+    map.setView(point,zoom,{animate:false});
+    // Keep the result in the exposed part of the map, above or beside the panel.
+    const offset=bounds.width>innerWidth/2?[0,(innerHeight-bounds.top)/2]:[(innerWidth-bounds.left)/2,0];
+    map.panBy(offset,{animate:false});
+    pin=L.circleMarker(point,{radius:9,color:'#084875',fillColor:'#86ddff',fillOpacity:.7,interactive:false}).addTo(map);
+    $('hint').textContent='Select your location near the blue marker.';
+    $('map').focus({preventScroll:true});
+  });
+  $('reset').onclick=reset;
   $('width').oninput=()=>{adjusted=true;update();};
-  $('start').onclick=()=>apply({lat:origin.lat,lng:origin.lng,az,...(adjusted?{fov:zoomAngle(+$('width').value),windowMode:false}:{})});
-  $('cancel').onclick=()=>apply(null);
+  $('start').onclick=()=>{
+    clearSearch();
+    apply({lat:origin.lat,lng:origin.lng,az,...(adjusted?{fov:zoomAngle(+$('width').value),windowMode:false}:{})});
+  };
+  $('cancel').onclick=()=>{clearSearch();apply(null);};
   $('exitMap').onclick=()=>apply(null);
   return (rows,visible,focus)=>{
+    clearSearch();pin?.remove();
     inspecting=Boolean(rows);
     $('legend').hidden=!inspecting;$('choose').hidden=inspecting;
     houses.clearLayers();overlay.clearLayers();handle.remove();

@@ -72,7 +72,7 @@
       <button id="toggle-lens" aria-controls="lens" aria-expanded="false" data-page="lens"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12h8m-4-4v8"/></svg><span>Zoom<small id="lensSummary"></small></span></button>
       <section id="lens" aria-labelledby="toggle-lens" hidden>
       <label class="zoom">Wider<input type="range" id="zoom" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
-      <small>Scroll to zoom. Scroll sideways or use Shift + scroll to turn. Drag up or down to change the view.</small>
+      <small>Scroll to zoom at the pointer. Scroll sideways or use Shift + scroll to turn. Drag up or down to change the view.</small>
       <button id="restoreView">Return home</button>
       </section>
       <button id="toggle-stars" aria-controls="stars" aria-expanded="false" data-page="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky<small id="starsSummary"></small></span></button>
@@ -81,6 +81,8 @@
       <details id="starOptions"><summary>Star catalog &amp; brightness</summary><label>Full catalog<input type="checkbox" id="fullCatalog"></label>
     <label id="cutoff">Magnitude limit <output id="magnitude"></output><input type="range" id="limit" min="1" step="0.5"></label>
       <small>Turn off Full catalog to set a magnitude limit.</small>
+      <label>Adaptive selection<input id="adaptiveSelection" type="checkbox" aria-describedby="selectionHint"></label>
+      <small id="selectionHint">Point directly at any visible star. Zoom in to make faint stars easier to select, or turn this off to give all stars the same target size. This does not change the star field or touch targets.</small>
       <small id="catalogSize"></small></details>
     <label>Galaxies<input id="galaxies" type="checkbox"></label>
     <label>Black holes<input id="blackHoles" type="checkbox"></label>
@@ -253,6 +255,12 @@
       <button id="exitMap">Return to sky</button>
     </div>
     <div id="choose">
+    <form id="placeSearch" role="search" data-endpoint="https://nominatim.openstreetmap.org/search">
+      <div class="row"><input type="search" id="place" aria-label="Place, address or latitude, longitude" aria-describedby="placePrivacy" placeholder="Place, address or lat, lon" autocomplete="off" required maxlength="200"><button>Search</button></div>
+      <small id="placePrivacy">Text goes to <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noreferrer">Nominatim</a> on submit. Avoid private details. Coordinates stay local. © OpenStreetMap contributors</small>
+      <small id="placeStatus" role="status"></small>
+      <div id="places"></div>
+    </form>
     <h1 id="step"></h1><p id="hint"></p>
     <label class="zoom">Wider<input type="range" id="width" min="0" max="100" step="0.1" aria-label="Zoom">Closer</label>
     <button id="start" disabled>View sky　↗</button>

@@ -14,9 +14,9 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 ```
 
 1. Open http://127.0.0.1:8787/.
-2. Select your location on the map.
+2. Select your location on the map. To move the map first, enter a public place, address or decimal `latitude, longitude`. Press Enter or Search, choose a result and select your position near the blue marker. Back discards the change.
 3. Select a landmark in the direction you face.
-4. Open the sky view. Drag to change direction. Scroll to zoom. Scroll sideways or use Shift + scroll to turn.
+4. Open the sky view. Drag to change direction. Scroll to zoom at the pointer. The direction can drift near the poles or at the tilt limits. Scroll sideways or use Shift + scroll to turn.
 
 Use `docker compose stop` and `docker compose start` to stop and start the services. The web service starts without waiting for the orbit update.
 
@@ -38,7 +38,9 @@ Use the information button to hide labels and hover cards. Each layer has its ow
 
 - Ambient hides technical overlays. Move the pointer or tap the screen to show the controls.
 - Explore shows a short description when you point directly at an object. The description disappears with the idle controls. Select the object to open a card.
-- Science adds labels. Select the fields in Sky, Satellites or City.
+- Science adds labels and shows HIP identifiers, spectral classes and color indices in star hints when available. Choose label fields in Sky, Satellites or City. Bright names use larger, stronger text. HIP numbers have wider spacing and lower contrast. Magnitude suffixes are dimmer than names. Point at a star for a full contrast title. Zoom in to see fainter labels.
+
+In Explore and Science, point or click within two CSS pixels of any visible star. Adaptive selection is on by default. It extends the radius to six CSS pixels for stars up to magnitude 5 at 90° or wider, 6 at 60°, 8 at 30° and 10 at 15°. At 5° or closer, you can select any visible star. The brighter star wins an equal-distance tie. To extend the radius to six CSS pixels for all stars at any zoom, open Settings → Stars › and turn off Adaptive selection. This switch does not change the sky, label density, search results or touch targets.
 
 Press `/` or select Search. Enter a name or a Hipparcos identifier. Results describe the sky at the time above the list. Objects outside the view can be above the horizon. Center turns the camera once. Track follows the object. Drag, zoom or select Home to stop tracking.
 For a hidden star or planet, the app checks the line of sight every five minutes for 24 hours. Select the dated action to pause at the first clear sample. The estimate can miss short gaps. It does not predict naked-eye visibility.
@@ -67,6 +69,10 @@ Compose starts the `catalogs` updater independently of the web server. It checks
 To refresh a static installation, run `python3 -B scripts/update-catalogs.py --output /path/to/served/data` with Python 3.11 or later. Do not use the repository as a runtime cache. Select a single catalog with `--catalog galaxies`, `--catalog black-holes` or `--catalog star-catalog`.
 
 ## City and privacy
+
+Place search sends only submitted text to [Nominatim](https://operations.osmfoundation.org/policies/nominatim/), not keystrokes or saved observer coordinates. Do not submit private data. Decimal pairs are parsed locally. Moving the map requests tiles for the new area. Search results © OpenStreetMap contributors, ODbL.
+
+The public endpoint is for light, interactive use only. The local viewer caches results in memory and spaces requests across tabs in one browser profile. It requires Web Locks and local storage for online search. For shared hosting, configure `data-endpoint` on `#placeSearch` in the served HTML to use a compatible provider or a proxy with global caching and rate limiting. The public limit is one request per second across the whole application. Do not enable autocomplete.
 
 The browser stores your location and settings in local storage. Other people with the same browser profile can see them.
 The map requests tiles from OpenStreetMap. Turning on Buildings or Roads without saved data, or requesting map data explicitly, sends a location to [Overpass](https://overpass-api.de/).
@@ -133,6 +139,10 @@ OPENSPEC_TELEMETRY=0 openspec validate --all --strict
 With Playwright and its Chromium browser available to Node, run `node --test tests/menu.browser.mjs`. The menu tests serve local files in an isolated browser and block requests to map providers.
 
 Against a running Docker web service, run `node --test tests/assets.browser.mjs`. Set `SKYWINDOW_URL` for a test instance on a different local HTTP port. The test primes an isolated browser cache with old assets and reloads the viewer through a local proxy.
+
+Run `node --test tests/map.browser.mjs` to check observer setup with simulated place responses and blocked map tiles.
+
+Run `node --test tests/selection.browser.mjs` against the same service to compare star selection and labels at two zoom levels. It uses a fixed UTC time, an isolated profile and a 465-point pointer grid.
 
 1. Select a landmark due north. Check that the heading is N and Science shows 0°.
 2. Disable satellites. Reload the page. Check the heading and the satellite switch.

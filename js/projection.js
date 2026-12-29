@@ -22,6 +22,25 @@ export function camera({az, alt, fov}, width, height) {
   };
 }
 
+// The pointer ray in camera coordinates is (right, up, 1). Preserve its
+// elevation first, then compensate for the change in horizontal bearing.
+export function zoomAt(view,fov,x,y,width,height) {
+  const dx=(2*x-width)/width,dy=(height-2*y)/width;
+  const before=Math.tan(view.fov*rad/2),after=Math.tan(fov*rad/2);
+  const tilt=view.alt*rad;
+  const forward=Math.cos(tilt)-dy*before*Math.sin(tilt);
+  const elevation=(Math.sin(tilt)+dy*before*Math.cos(tilt))/Math.hypot(1,dx*before,dy*before);
+  const up=elevation*Math.hypot(1,dx*after,dy*after);
+  const pitch=Math.asin(clamp(up/Math.hypot(1,dy*after),-1,1));
+  // Stay on the same side of the pole when the ray passes above the zenith.
+  const angle=forward<0?Math.sign(up)*Math.PI-pitch:pitch;
+  const alt=clamp((angle-Math.atan(dy*after))/rad,-85,Math.max(85,view.alt));
+  const next=Math.cos(alt*rad)-dy*after*Math.sin(alt*rad);
+  // At the tilt stop the ray can cross the pole. Do not turn halfway around.
+  const turn=dx===0 || forward*next<0?0:Math.atan2(dx*before,forward)-Math.atan2(dx*after,next);
+  return {az:wrap(view.az+turn/rad),alt,fov};
+}
+
 // Center the camera so the geometric horizon sits at 90% of the viewport.
 export function autoAltitude(fov,width,height) {
   return Math.min(85, Math.atan(.8*height/width*Math.tan(fov*rad/2))/rad);

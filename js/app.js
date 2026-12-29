@@ -7,7 +7,7 @@ import {setup} from './map.js';
 import {catalog,catalogsChanged,markerVisible,sky} from './astronomy.js';
 import {orbits,positions} from './satellites.js';
 import {renderer} from './renderer.js';
-import {camera,wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,wheelMotion} from './projection.js';
+import {camera,wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,zoomAt,wheelMotion} from './projection.js';
 import {layers,localSurfaces} from './surfaces.js';
 import {region,buildings,groundData} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
@@ -17,7 +17,7 @@ let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
 let surfaces=[],groundRequest,groundLoading=false,cityLoading=false;
 let groundError='',cityError='';
-const controls=['tails','allDetails','ground',...layers,'streetLights','showStars','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
+const controls=['tails','allDetails','ground',...layers,'streetLights','showStars','adaptiveSelection','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','landscape','lines','planets','satellites','trails','litOnly','limit',
   'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
@@ -411,7 +411,7 @@ $('dismiss').onclick=()=>$('detail').close();
 let hoverOrbit;
 function tooltip() {
   const tip=$('tip'), building=pointer && draw.buildingAt(...pointer);
-  const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer,view.mode==='explore');
+  const item=building?{x:pointer[0],y:pointer[1],name:houseName(building),info:info(building)}:pointer && draw.nearest(...pointer);
   tip.hidden=view.mode==='ambient' || !item || !view.info || !(building?view.cityInfo:item.trail?view.satInfo:view.skyInfo);
   if(!$('detail').open) {
     const next=tip.hidden?null:item.figure;
@@ -423,7 +423,11 @@ function tooltip() {
   if(tip.hidden) return;
   halo.style.left=item.x+'px';halo.style.top=item.y+'px';
   const [az,el]=item.at || [];
-  tip.textContent=[item.name,item.figure,item.ly && `${item.ly} light-years`,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
+  const scienceStar=view.mode==='science' && item.seed;
+  tip.textContent=[item.name,scienceStar && item.name!==`HIP ${item.seed}` && `HIP ${item.seed}`,item.figure,
+    scienceStar && item.spectrum && `Spectral class ${item.spectrum}`,
+    scienceStar && Number.isFinite(item.bv) && `B−V ${item.bv.toFixed(3)}`,
+    item.ly && `${item.ly} light-years`,!building && `Az ${az.toFixed(1)}° · Alt ${el.toFixed(1)}°`,
     item.mag!==undefined?`Magnitude ${item.mag.toFixed(2)}ᵐ${item.band?' · '+item.band:''}`:'',item.info].filter(Boolean).join('\n');
   tip.style.left=clamp(item.x-tip.offsetWidth/2,6,innerWidth-tip.offsetWidth-6)+'px';
   tip.style.top=Math.max(6,item.y-tip.offsetHeight-16)+'px';
@@ -640,7 +644,7 @@ canvas.onpointerup=e=>{
   if(!drag || Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>4) return;
   const row=draw.buildingAt(e.clientX,e.clientY);
   if(!row && view.info && view.mode!=='ambient') {
-    const item=draw.nearest(e.clientX,e.clientY,view.mode==='explore' && e.pointerType!=='touch');
+    const item=draw.nearest(e.clientX,e.clientY,e.pointerType!=='touch');
     if(item && (item.trail?view.satInfo:view.skyInfo)) inspectObject(item);
   }
   if(row && view.mode!=='ambient' && view.info && view.cityInfo) select(row);
@@ -655,8 +659,14 @@ canvas.onwheel=e=>{
   e.preventDefault();stopMotion();
   const motion=wheelMotion(e,innerWidth);
   if('pan' in motion) view.az=wrap(view.az+motion.pan*current.fov);
-  else setZoom(zoomLevel(current.fov)+motion.zoom);
-  pointer=null;persist();sync();
+  else {
+    const fov=zoomAngle(zoomLevel(current.fov)+motion.zoom);
+    if(Math.abs(fov-current.fov)>1e-9) {
+      Object.assign(view,zoomAt(current,fov,e.clientX,e.clientY,innerWidth,innerHeight),{autoAlt:false,windowMode:false});
+    }
+  }
+  pointer='zoom' in motion && $('panel').hidden && !drag?[e.clientX,e.clientY]:null;
+  persist();sync();
 };
 window.addEventListener('keydown',wake,true);
 window.addEventListener('focusin',wake);

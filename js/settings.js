@@ -1,7 +1,7 @@
 export const appearanceDefaults={skyMode:'celestial',skyVersion:2,dynamic:true,sunGlow:true,moonlight:true,
   haze:true,hazeAmount:65,extinction:true,perspective:true,effects:true,twinkle:100,glow:true,landscape:true};
 const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,skyInfo:true,satInfo:true,
-  showStars:true,galaxies:false,blackHoles:false,showMagnitude:false,starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
+  showStars:true,adaptiveSelection:true,galaxies:false,blackHoles:false,showMagnitude:false,starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
   ground:true,roads:true,paths:true,parking:true,water:true,green:true,yards:true,streetLights:false,
   windows:false,buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
   windowMode:true, ceiling:35, floor:1, city:false, grid:false,

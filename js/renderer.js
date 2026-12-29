@@ -21,7 +21,7 @@ export function renderer(canvas) {
   const ground=groundLayer();
   const ctx=canvas.getContext('2d'), base=document.createElement('canvas');
   const b=base.getContext('2d');
-  let w,h,scale,project,horizon,labels,objects,visible;
+  let w,h,scene,scale,project,horizon,labels,objects,visible;
   function dot(c,x,y,r,color) {
     c.beginPath(); c.arc(x,y,r,0,tau); c.fillStyle=color; c.fill();
   }
@@ -52,10 +52,15 @@ export function renderer(canvas) {
     }
     c.strokeStyle=color;c.stroke();
   }
-  function label(text,x,y,color) {
-    const end=x+b.measureText(text).width;
+  function label(text,x,y,color,suffix='') {
+    const end=x+b.measureText(text+suffix).width;
     if(x<4||end>w-4||y<18||y>h-6||labels.some(([l,r,t])=>Math.abs(t-y)<16&&l<end+6&&r>x-6)) return;
     labels.push([x,end,y]);b.fillStyle=color;b.fillText(text,x,y);
+    if(suffix) {
+      b.globalAlpha*=.72;
+      b.fillText(suffix,x+b.measureText(text).width,y);
+    }
+    return true;
   }
   const city=document.createElement('canvas'),buffers={};
   const air=document.createElement('canvas');
@@ -67,7 +72,7 @@ export function renderer(canvas) {
     return profile?.at(x,y);
   }
   function background(view,sky,buildings,time) {
-    w=innerWidth;h=innerHeight;scale=Math.min(devicePixelRatio,2);
+    w=innerWidth;h=innerHeight;scene=view;scale=Math.min(devicePixelRatio,2);
     for(const c of [b,ctx]) {
       if (c.canvas.width!==Math.floor(w*scale) || c.canvas.height!==Math.floor(h*scale)) {
         c.canvas.width=w*scale;c.canvas.height=h*scale;
@@ -158,11 +163,35 @@ export function renderer(canvas) {
       b.globalAlpha=1;
       if(covered(x,y)) continue;
       objects.push({...p,x,y});
-      if(view.science && view.info && view.skyInfo && p.named) {
-        const name=(p.body?view.bodyNames:view.starNames) && p.name;
-        const text=[name,view.showMagnitude && `${p.mag.toFixed(1)}ᵐ`].filter(Boolean).join(' · ');
-        if(text) label(text,x+r+6,y-5,darkInk?'#142942':p.body?'#ffe5b6':'#d2e6ff');
+      if(view.science && view.info && view.skyInfo && p.body) {
+        const text=[view.bodyNames && p.name,view.showMagnitude && `${p.mag.toFixed(1)}ᵐ`].filter(Boolean).join(' · ');
+        if(text) label(text,x+r+6,y-5,darkInk?'#142942':'#ffe5b6');
       }
+    }
+    if(view.science && view.info && view.skyInfo && (view.starNames || view.showMagnitude)) {
+      const limit=selectionLimit(view.fov);
+      // Space captions across the viewport. Only rank visible stars, not the full catalog.
+      const stars=objects.filter(p=>!p.body && p.mag<=limit && (view.fov<=15 || !p.name.startsWith('HIP ')));
+      const hip=p=>p.name.startsWith('HIP ');
+      stars.sort((a,b)=>hip(a)-hip(b) || a.mag-b.mag);
+      const cells=new Set(),hipCells=new Set();
+      b.save();
+      for(const p of stars) {
+        const cell=Math.floor(p.x/140)+Math.ceil(w/140)*Math.floor(p.y/80);
+        const group=Math.floor(p.x/280)+Math.ceil(w/280)*Math.floor(p.y/160);
+        if(cells.has(cell) || hip(p) && hipCells.has(group)) continue;
+        const [size,alpha]=hip(p)?(p.mag>7?[11,.4]:[12,.65]):
+          p.mag<=3?[14,1]:p.mag<=6?[13,.85]:[12,.65];
+        b.font=`${size}px system-ui`;b.globalAlpha=alpha;
+        const magnitude=view.showMagnitude?`${p.mag.toFixed(1)}ᵐ`:'';
+        const text=view.starNames?p.name:magnitude;
+        const suffix=view.starNames && magnitude?' · '+magnitude:'';
+        if(label(text,p.x+9,p.y-5,darkInk?'#142942':'#d2e6ff',suffix)) {
+          cells.add(cell);
+          if(hip(p)) hipCells.add(group);
+        }
+      }
+      b.restore();
     }
     for(const p of sky.markers(view)) {
       const pos=project(...p.at);
@@ -330,20 +359,34 @@ export function renderer(canvas) {
     }
     ctx.restore();
   }
-  function nearest(x,y,precise) {
+  function nearest(x,y,mouse=true) {
     if(covered(x,y)) return;
-    return pickObject(visible,x,y,precise);
+    return pickObject(visible,x,y,mouse,scene?.fov,scene);
   }
   return {background,frame,nearest,buildingAt:covered,visibleBuildings:()=>profile?.labels.map(l=>l.row) || []};
 }
 
-export function pickObject(objects,x,y,precise) {
+function selectionLimit(fov) {
+  if(fov>=90) return 3;
+  if(fov>=60) return 3+(90-fov)/30;
+  if(fov>=30) return 4+(60-fov)/15;
+  if(fov>=15) return 6+(30-fov)/7.5;
+  return fov>5?8+(15-fov)*.65:Infinity;
+}
+
+function isStar(p) {return !p.body && !p.layer && !p.trail;}
+
+export function pickObject(objects,x,y,mouse,fov=5,{science=false,adaptiveSelection=true}={}) {
+  const limit=mouse && adaptiveSelection?selectionLimit(fov)+2:Infinity;
   let target,best=16*16;
   for(const p of objects || []) {
     const distance=(x-p.x)**2+(y-p.y)**2;
     if(distance>best) continue;
-    const radius=p.body==='Sun'?10:p.body==='Moon'?9:p.radius || 3;
-    if(precise && distance>radius*radius) continue;
+    const star=isStar(p);
+    if(star && distance>2*2 && p.mag>limit) continue;
+    if(mouse && star && distance===best && target && isStar(target) && target.mag<p.mag) continue;
+    const radius=star?6:p.body==='Sun'?10:p.body==='Moon'?9:p.radius || 3;
+    if(mouse && (star || !science) && distance>radius*radius) continue;
     target=p;best=distance;
   }
   return target;

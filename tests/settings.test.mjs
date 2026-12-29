@@ -1,4 +1,4 @@
-import {load,presentation} from '../js/settings.js';
+import {load,save,presentation} from '../js/settings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 test('legacy settings survive display overrides',()=>{
@@ -36,4 +36,17 @@ test('deep sky preferences are independent and Ambient only hides the markers',(
   const ambient=presentation({...view,mode:'ambient'});
   assert.ok(!ambient.galaxies && !ambient.blackHoles);
   assert.ok(view.galaxies && view.blackHoles && !view.satellites && !view.showStars);
+});
+test('adaptive selection defaults on for existing Science profiles and saves an explicit opt-out',()=>{
+  let value=JSON.stringify({mode:'science',limit:4,fullCatalog:false});
+  globalThis.localStorage={getItem:()=>value,setItem:(_,data)=>{value=data;}};
+  try {
+    const view=load();
+    assert.equal(view.adaptiveSelection,true);
+    save({...view,adaptiveSelection:false});
+    const restored=load();
+    assert.equal(restored.adaptiveSelection,false);
+    assert.equal(restored.limit,4);
+    assert.equal(restored.fullCatalog,false);
+  } finally {delete globalThis.localStorage;}
 });
