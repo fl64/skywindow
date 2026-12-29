@@ -259,7 +259,9 @@ nav.bar #clock{min-width:78px;padding-inline:6px;align-content:center}
 #panel #layerList label{min-height:46px}
 #layerList label{cursor:pointer;gap:14px;border-radius:10px}
 #layerList label:hover{background:var(--surface)}
-#layerList label:nth-of-type(5),#layerList label:nth-of-type(8){border-top:1px solid var(--line);border-radius:0}
+#panel #layerList>b{display:block;color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:10px 8px 3px;border-top:1px solid var(--line)}
+#layerList #layerPrivacy{display:block;margin:4px 8px 6px;font-size:11px}
+#layerList label:has([data-layer="grid"]){border-top:1px solid var(--line);border-radius:0}
 #layerList svg{color:var(--dim);width:20px;height:20px;stroke-width:1.6;flex:none}
 #layerList label:has(:checked) svg{color:var(--mint)}
 #layerList input{margin-left:auto;flex:none}

@@ -633,8 +633,12 @@ function syncLayers() {
   for(const input of layerInputs) {
     const key=input.dataset.layer;
     input.checked=key==='lines'?visible.lines==='always':visible[key];
+    if(key==='city' || key==='ground') input.checked=$(key).checked;
     input.disabled=$(key).disabled;
   }
+  $('cityState').textContent=cityLoading?'Loading…':cityError;
+  $('groundState').textContent=groundLoading?'Loading…':groundError;
+  $('layerPrivacy').hidden=!!(blocks.length && surfaces.length);
   $('lineState').textContent={always:'Always',hover:'On hover',off:'Off'}[visible.lines];
 }
 function sync() {

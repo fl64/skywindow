@@ -227,7 +227,7 @@ test('dock switches layers and modes without moving the observer',async t=>{
       [...nav.querySelectorAll('button:not([hidden])')].every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)));
     await activate('#skyLayers');
     const lines='[data-layer="lines"]';
-    assert.equal(await page.locator('#layerList input').count(),8);
+    assert.equal(await page.locator('#layerList input').count(),10);
     await activate(lines);
     assert.equal(await page.innerText('#lineState'),'Always');
     const before=await saved();

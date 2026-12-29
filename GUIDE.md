@@ -16,6 +16,8 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/
 
 Use `docker compose stop` and `docker compose start` to stop and start the services. The web service starts without waiting for the orbit update.
 
+In Layers, use **Surroundings** to turn **Buildings** or **Streets and land cover** on or off. If data is missing, enabling a layer requests it from Overpass using rounded coordinates. The switches share the settings in **Settings → Surroundings**.
+
 ## View
 
 Open Settings and select a topic. Select ‹ Settings to return to the same topic in the list. Select ×, press Escape or tap the sky to close the panel. This tap does not select an object or stop tracking.

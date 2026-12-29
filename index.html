@@ -34,6 +34,10 @@
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M3 14a9.2 9.2 0 0 1 17-6M21 10a9.2 9.2 0 0 1-17 6"/></svg><span>Black holes</span><input type="checkbox" data-layer="blackHoles"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 11 5-5 5 5-5 5zM10 9 5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites</span><input type="checkbox" data-layer="satellites"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5h14M5 17.5h14"/></svg><span>Coordinate grid</span><input type="checkbox" data-layer="grid"></label>
+      <b>Surroundings</b>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 4v1"/></svg><span>Buildings<small id="cityState" role="status"></small></span><input type="checkbox" data-layer="city"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Streets and land cover<small id="groundState" role="status"></small></span><input type="checkbox" data-layer="ground"></label>
+      <small id="layerPrivacy">Loading sends rounded coordinates to Overpass.</small>
     </section>
     <div id="menu">
       <button id="toggle-stars" aria-controls="stars" data-topic="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky objects<small>Stars, planets, galaxies, black holes</small></span></button>
@@ -253,7 +257,7 @@
         <button id="clock" aria-controls="panel" aria-expanded="false" title="Choose a date and time"><span id="clockTime"></span><span id="clockDate" hidden></span></button>
       </div>
       <div>
-        <button id="skyLayers" aria-label="Layers" title="Show or hide sky layers" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
+        <button id="skyLayers" aria-label="Layers" title="Show or hide layers" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
         <button id="mode" aria-label="Science" title="Science labels and measurements" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v6m-1.6 0h3.2M12 7v.5"/></svg></button>
         <button id="layers" aria-label="Settings" title="Settings" aria-controls="panel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 2-.7 2.4-1.9.9L5 4.2 2.5 8.4l2 1.8v3.6l-2 1.8L5 19.8l2.4-1.1 1.9.9L10 22h4l.7-2.4 1.9-.9 2.4 1.1 2.5-4.2-2-1.8v-3.6l2-1.8L19 4.2l-2.4 1.1-1.9-.9L14 2z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
         <button id="fullscreen" aria-label="Full screen" title="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
