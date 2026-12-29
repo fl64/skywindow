@@ -127,8 +127,9 @@ export function renderer(canvas) {
       }
     }
     b.globalAlpha=1;
-    const compare=view.shared?.mode==='sky';
-    const gold='#ffbc59',gray='#b3bdc8';
+    const tour=view.tour,compare=!!tour || view.shared?.mode==='sky';
+    const gold=tour?.color || '#ffbc59',gray='#b3bdc8';
+    const weight=p=>tour && p.seed?(tour.ids.has(p.seed)?1:.12):sharedOpacity(view.shared,p);
     sky.faint(view,w,h,(star,x,y)=>{
       if(covered(x,y)) return;
       const at=sky.horizontal(star.v);
@@ -137,9 +138,12 @@ export function renderer(canvas) {
       if(opacity<.01) return;
       const zoom=clamp(60/view.fov,1,3),strength=Math.pow(.61,p.mag-6);
       const size=(.78+.65*strength)*Math.sqrt(zoom);
-      const alpha=sharedOpacity(view.shared,p);
-      b.globalAlpha=opacity*clamp(.65*strength*zoom,.085,1)*alpha;
-      b.fillStyle=compare?(alpha===1?gold:gray):p.color;b.fillRect(x-size/2,y-size/2,size,size);
+      const alpha=weight(p);
+      const highlight=tour && alpha===1;
+      b.globalAlpha=opacity*clamp(.65*strength*zoom,highlight?.52:.085,1)*alpha;
+      b.fillStyle=compare?(alpha===1?gold:gray):p.color;
+      const width=highlight?Math.max(size,1.6):size;
+      b.fillRect(x-width/2,y-width/2,width,width);
       objects.push(p);
     });
     b.globalAlpha=1;
@@ -151,7 +155,7 @@ export function renderer(canvas) {
       const [x,y]=pos;
       if(x<0||y<0||x>w||y>h) continue;
       const own=strength && (view.highlights?view.highlights.get(p.figure)?.alpha || 0:Number(p.figure===view.focus));
-      const alpha=sharedOpacity(view.shared,p);
+      const alpha=weight(p);
       const paired=compare && !p.body && alpha===1;
       const muted=compare && alpha<1;
       const opacity=visibility(light,p)*alpha*(p.seed?1-.18*Math.max(0,strength-own):1);
@@ -167,11 +171,11 @@ export function renderer(canvas) {
       } else {
         if(daylight && !muted) {b.globalAlpha=.38*daylight*alpha;dot(b,x,y,r+.7,'#102853');}
         b.globalAlpha=opacity*clamp(.85*flux,.2,1);
-        if(paired && p.mag<=4) glow(b,x,y,r*5.5,'#ffb34e99');
+        if(paired && p.mag<=4) glow(b,x,y,r*5.5,tour?gold+'99':'#ffb34e99');
         else if(!muted && (p.body==='Sun'?light.sunlight>0:view.effects && view.glow && r>1.2)) glow(b,x,y,r*6,color+'55');
         b.globalAlpha=opacity*clamp(clamp(1.42-p.mag*.12+.22*daylight,.62,1)*Math.pow(flux,.65),.3,1);
         dot(b,x,y,r,color);
-        if(r>1.6 && !muted) dot(b,x,y,r*.54,paired?'#fff0bcaa':'#ffffffdf');
+        if(r>1.6 && !muted) dot(b,x,y,r*.54,paired && !tour?'#fff0bcaa':'#ffffffdf');
       }
       b.globalAlpha=1;
       if(covered(x,y)) continue;
@@ -199,7 +203,27 @@ export function renderer(canvas) {
         b.restore();
       }
     }
-    if(view.science && view.info && view.skyInfo && (view.starNames || view.showMagnitude)) {
+    if(tour) {
+      b.save();
+      b.font='12px system-ui';
+      const hits=objects.filter(p=>tour.ids.has(p.seed));
+      // Large time ranges can match almost every star. Keep label selection linear.
+      const focus=hits.findIndex(p=>p.seed===tour.star.seed);
+      if(focus>0) [hits[0],hits[focus]]=[hits[focus],hits[0]];
+      let captions=0;
+      for(const p of hits) {
+        const selected=p.seed===tour.star.seed;
+        if(selected || hits.length<=10) {
+          glow(b,p.x,p.y,selected?20:10,gold+'88');
+          dot(b,p.x,p.y,selected?3:2,gold);
+          dot(b,p.x,p.y,1,'white');
+        }
+        if(view.arriving && (selected || Math.abs(p.x-w/2)<220 && Math.abs(p.y-h/2)<125)) continue;
+        if(captions<(w<600?3:5) && label(p.ly+' ly',p.x+10,p.y-7,gold)) captions++;
+      }
+      b.restore();
+    }
+    if(!tour && view.science && view.info && view.skyInfo && (view.starNames || view.showMagnitude)) {
       const limit=selectionLimit(view.fov);
       // Space captions across the viewport. Only rank visible stars, not the full catalog.
       const stars=objects.filter(p=>!p.body && p.mag<=limit && (view.fov<=15 || !p.name.startsWith('HIP ')));
@@ -213,12 +237,12 @@ export function renderer(canvas) {
         if(cells.has(cell) || hip(p) && hipCells.has(group)) continue;
         const [size,alpha]=hip(p)?(p.mag>7?[11,.4]:[12,.65]):
           p.mag<=3?[14,1]:p.mag<=6?[13,.85]:[12,.65];
-        const weight=sharedOpacity(view.shared,p);
-        b.font=`${size}px system-ui`;b.globalAlpha=alpha*weight;
+        const opacity=weight(p);
+        b.font=`${size}px system-ui`;b.globalAlpha=alpha*opacity;
         const magnitude=view.showMagnitude?`${p.mag.toFixed(1)}ᵐ`:'';
         const text=view.starNames?p.name:magnitude;
         const suffix=view.starNames && magnitude?' · '+magnitude:'';
-        if(label(text,p.x+9,p.y-5,darkInk?'#142942':compare?(weight===1?'#ffda99':gray):'#d2e6ff',suffix)) {
+        if(label(text,p.x+9,p.y-5,darkInk?'#142942':compare?(opacity===1?'#ffda99':gray):'#d2e6ff',suffix)) {
           cells.add(cell);
           if(hip(p)) hipCells.add(group);
         }

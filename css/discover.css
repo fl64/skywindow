@@ -1,0 +1,55 @@
+#discover[aria-pressed=true],#tourFilter strong,#nextStar,#arrival.touring{color:var(--accent)}
+#discover[aria-pressed=true]{background:var(--surface)}
+#discoverDialog{
+  width:min(362px,94vw);max-height:92dvh;padding:22px 18px 14px;
+  background:radial-gradient(ellipse at 30% 0%,#28384e,transparent 58%),#0a1729;
+  color:var(--ink);border:1px solid #c8d8ff30;border-radius:22px;box-shadow:0 24px 80px #02081599
+}
+#discoverTitle{margin:0 6px;font:normal 30px Georgia,serif}
+#discoverDialog p{margin:6px 6px 18px;color:#c0d5ed;font:italic 15px Georgia,serif}
+#closeDiscover{position:absolute;top:8px;right:8px;font-size:21px;width:44px;color:var(--dim)}
+#discoverDialog button{min-height:44px}
+#discoverDialog>button:not(#closeDiscover){
+  display:flex;align-items:center;width:100%;gap:13px;text-align:left;white-space:normal;
+  padding:15px 6px;font-size:16px;border-top:1px solid var(--line);border-radius:0
+}
+#discoverDialog svg{width:37px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
+#discoverDialog button small{margin:2px 0 0;font-size:12px}
+#discoverDialog>button[aria-pressed=true] span,#timeTour[aria-expanded=true] span{color:var(--accent)}
+#yearForm{padding:0 6px 15px}
+#lightYear{border:1px solid var(--line);border-radius:10px;width:70%;padding:10px 12px;background:#050e1d88;cursor:text;font-size:16px}
+#yearForm div{display:flex;padding:3px;background:var(--surface);margin-top:10px;border-radius:12px}
+#yearForm div label{position:relative;flex:1;justify-content:center;cursor:pointer;min-height:40px;border-radius:9px;font-size:13px}
+#yearForm div input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%}
+#yearForm label:has(:checked){background:#ffc36c22;color:#ffcf87}
+#yearForm div label:focus-within{outline:2px solid #ffcf87}
+#exploreYear{width:100%;background:#ffcf87;color:#1b1721;margin-top:12px;font-weight:600}
+#tourError{color:#ffd39e}
+#tourError:empty{display:none}
+#tour{gap:0;max-width:100%;padding:3px 4px}
+#tour button{min-height:44px;padding-inline:9px}
+#tourFilter{text-align:left;min-width:0}
+#tourFilter strong,#tourFilter small{display:block;overflow:hidden;text-overflow:ellipsis}
+#tourFilter small{font-size:11px;margin:0}
+#nextStar{background:var(--surface)}
+#endTour{width:44px;font-size:20px}
+#arrival.touring span{white-space:pre-line}
+#arrival.touring small{color:var(--ink);margin:2px 0;font-weight:400}
+body:has(#panel:not([hidden])) #tour{display:none}
+@media(max-width:380px){
+  #tour button{padding-inline:6px;font-size:12px}
+  #tour #endTour{font-size:20px}
+}
+@media(min-width:601px) and (max-width:655px){
+  nav.bar{gap:2px}
+  nav.bar>div{gap:0}
+  nav.bar>div+div{padding-left:2px}
+}
+#activeTour{margin:8px 0;padding-left:6px;color:var(--accent);font-size:13px}
+#leaveTour{background:var(--surface);color:var(--ink)}
+#tourError:not(:empty){margin:0 6px 12px}
+@media(max-height:650px){
+  #discoverDialog{padding-block:12px}
+  #discoverDialog>button:not(#closeDiscover){padding-block:9px}
+  #discoverDialog p{margin-bottom:8px}
+}

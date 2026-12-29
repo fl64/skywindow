@@ -13,6 +13,7 @@ import {region,buildings,groundData} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
 import {selection,prediction} from './trajectory.js';
 import {skyCode,readCode,distanceKm,zenith,elevationSine,commonStars,remainingMinutes} from './shared-sky.js';
+import {tours,story,orderStars,candidates,nextStar} from './discover.js';
 const trajectory=selection(),pathCache=prediction();
 const $=id=>document.getElementById(id);
 const pages=location.hostname.endsWith('.github.io');
@@ -220,6 +221,8 @@ const arrival=$('arrival');
 let marked,arrivalTimer;
 function clearArrival() {
   clearTimeout(arrivalTimer);
+  if(marked && tour) pending=true;
+  arrival.classList.remove('touring');
   marked=null;
   arrival.hidden=true;
 }
@@ -230,6 +233,12 @@ function obstructed(status) {
 function arrivalLabel(item,status,date) {
   const label=arrival.firstElementChild;
   label.textContent=item.name;
+  if(!status && tour && marked===tour.star) {
+    arrival.classList.add('touring');
+    const note=document.createElement('small');
+    note.textContent=story(item,date,tour.mode);
+    label.append(note);
+  }
   if(!status) return;
   const note=document.createElement('small');
   const below=status===belowHorizon;
@@ -307,7 +316,8 @@ function notice(text) {
   $('notice').textContent=text;$('notice').hidden=!text;
 }
 function persist() {
-  const saved=save(shared?{...view,...shared.before}:view);
+  const before=tour?.before || shared?.before;
+  const saved=save(before?{...view,...before}:view);
   if(!saved) notice('Storage unavailable. Settings last until you reload.');
   return saved;
 }
@@ -463,6 +473,7 @@ function select(row) {
 function map(inspect=false,focus=null) {
   stopMotion();
   leaveShared(false);
+  endTour(false);
   $('setupBuildings').checked=view.city;
   $('setupRoads').checked=view.ground && view.roads;
   $('setup').hidden=false;$('night').hidden=true;
@@ -702,6 +713,136 @@ for(const dialog of document.querySelectorAll('dialog')) {
     dialog.close();
   };
 }
+let tour;
+const discoverDialog=$('discoverDialog');
+for(const [mode,config] of Object.entries(tours)) $(mode+'Tour').style.setProperty('--accent',config.color);
+
+function yearHint() {
+  const relation=$('yearForm').elements.relation.value.toLowerCase();
+  const field=$('lightYear');
+  const year=field.validity.valid?field.value:'that year';
+  $('yearHint').textContent='Highlight stars whose light left '+relation+' '+year+'. Fly to the brightest match. Dates are approximate.';
+}
+function yearPanel(open) {
+  if(open) yearHint();
+  $('timeTour').setAttribute('aria-expanded',open);
+  $('yearForm').hidden=!open;
+  $('tourError').textContent='';
+}
+$('tourFilter').onclick=$('discover').onclick=()=>{
+  if(!panel.hidden) closePanel();
+  pointer=null;tooltip();endIntro();
+  $('lightYear').max=new Date(skyTime()).getUTCFullYear();
+  for(const mode of Object.keys(tours)) $(mode+'Tour').setAttribute('aria-pressed',mode===tour?.mode);
+  $('discoverHint').hidden=!!tour;
+  $('activeTour').hidden=!tour;
+  if(tour) {
+    $('activeTour').style.setProperty('--accent',tour.color);
+    $('activeFilter').textContent=$('tourName').textContent;
+    if(tour.mode==='time') {
+      $('lightYear').value=tour.year;
+      $('yearForm').elements.relation.value=tour.relation;
+    }
+  }
+  yearPanel(tour?.mode==='time');
+  discoverDialog.showModal();
+  $('timeTour').focus();
+};
+$('timeTour').onclick=()=>{
+  yearPanel($('yearForm').hidden);
+  if(!$('yearForm').hidden) $('lightYear').focus();
+};
+$('closeDiscover').onclick=()=>discoverDialog.close();
+discoverDialog.onclose=wake;
+$('yearForm').oninput=()=>{$('tourError').textContent='';yearHint();};
+$('yearForm').onsubmit=e=>{
+  e.preventDefault();
+  visit({mode:'time',year:$('lightYear').valueAsNumber,relation:e.target.elements.relation.value});
+};
+$('nearTour').onclick=()=>visit({mode:'near'});
+$('farTour').onclick=()=>visit({mode:'far'});
+$('nextStar').onclick=()=>visit(tour,true);
+$('endTour').onclick=()=>endTour();
+$('leaveTour').onclick=()=>{discoverDialog.close();endTour();};
+
+function endTour(restore=true) {
+  if(!tour) return;
+  const {before}=tour;
+  tour=null;
+  $('tour').hidden=true;
+  $('discover').setAttribute('aria-pressed','false');
+  $('lightYear').value='';
+  if(restore) fly(before);
+  else Object.assign(view,before);
+}
+
+function tourList(state,date,chart) {
+  const up=zenith(Astronomy,view,date),light=atmosphere(view,chart);
+  const clear=p=>{
+    const at=chart.horizontal(p.v);
+    return visibility(light,{...p,at})>=.01 && !obstruction(at,view.city?blocks:[],current);
+  };
+  if(state.catalog!==data) {
+    state.order=orderStars(data[0],state.mode);
+    state.catalog=data;
+  }
+  state.list=candidates(state.order,state,date,view,p=>elevationSine(up,p.v)>=0,clear);
+  state.ids=new Set(state.list.map(p=>p.seed));
+  state.minute=Math.floor(+date/60000);
+  return clear;
+}
+function tourStatus() {
+  const count=tour.list.length;
+  $('tourCount').textContent=count.toLocaleString('en-GB')+(tour.mode==='time'?' above horizon':count===1?' star':' stars');
+  $('nextStar').disabled=count<2 && (!count || tour.ids.has(tour.star.seed));
+}
+function visit(filter,advance=false) {
+  const error=text=>{
+    if(advance) {tourStatus();notice(text);setTimeout(()=>notice(''),3500);}
+    else {
+      $('tourError').textContent=text;
+      $('tourError').scrollIntoView({block:'nearest'});
+    }
+  };
+  if(view.cleanSky || !view.showStars) return error(view.cleanSky?'Restore overlays in Settings first.':'Turn on Stars in Layers first.');
+  const date=new Date(skyTime()),chart=sky(data,current,date);
+  const state=advance?tour:{...filter,...tours[filter.mode]};
+  const clear=tourList(state,date,chart);
+  const target=nextStar(state.list,state.star,clear);
+  if(!target) return error('No clear match in this sky. Try another year, time or star setting.');
+  if(advance && target.seed===state.star.seed) return error('No other clear match right now.');
+  stopMotion();
+  leaveShared(false);
+  state.before=tour?.before || viewpoint(view);
+  state.star=target;
+  tour=state;
+  $('night').style.setProperty('--accent',tour.color);
+  $('discover').setAttribute('aria-pressed','true');
+  $('tourName').textContent=tour.mode==='time'?tour.relation+' '+tour.year:tour.name;
+  tourStatus();
+  $('tour').hidden=false;
+  if(discoverDialog.open) discoverDialog.close();
+  const [az,alt]=chart.horizontal(target.v);
+  fly({az,alt:Math.min(89.99,alt),autoAlt:false,windowMode:false,fov:clamp(current.fov,24,52)},target);
+  wake();
+}
+
+function tourScene(scene,date,chart) {
+  if(!tour) return;
+  if(scene.cleanSky || !scene.showStars) {
+    $('tour').hidden=true;
+    if(marked===tour.star) clearArrival();
+    return;
+  }
+  if($('tour').hidden) $('tour').hidden=false;
+  if(tour.minute!==Math.floor(+date/60000) || tour.catalog!==data) {
+    tourList(tour,date,chart);
+    tourStatus();
+  }
+  scene.tour=tour;
+  scene.arriving=!arrival.hidden;
+}
+
 let shared;
 const sharedDialog=$('sharedDialog');
 function endIntro() {
@@ -787,6 +928,7 @@ function meet(other) {
     return;
   }
   stopMotion();
+  endTour(false);
   const [az,alt]=chart.horizontal(best.v);
   shared={other,star:best,before:shared?.before || viewpoint(view),mode:'star',start:performance.now(),intro:true};
   $('sharedSky').setAttribute('aria-pressed','true');
@@ -936,6 +1078,7 @@ function paint() {
   if(!panel.hidden && !$('site').hidden && (flight || tracking)) updateViewPreview();
   blendFigures(scene);
   sharedScene(scene,date,chart);
+  tourScene(scene,date,chart);
   draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
   scene.hoverOrbit=pointer && scene.info && scene.satInfo?hoverOrbit:null;
   const snapshot=satelliteFrame(scene,date);
@@ -982,6 +1125,7 @@ function syncLayers() {
   $('lineState').textContent={always:'Always',hover:'On hover',off:'Off'}[visible.lines];
 }
 function sync() {
+  if(tour) tour.minute=null;
   if(!flight) current=framing(view,innerWidth,innerHeight);
   $('groundOptions').inert=!view.ground || !surfaces.length;
   $('streetLights').disabled=!view.roads;
@@ -1175,6 +1319,7 @@ window.onkeydown=e=>{
   }
   if(e.key==='/' && !e.target.matches('input,select')) {e.preventDefault();$('find').click();return;}
   if(e.key==='Escape' && !panel.hidden) closePanel();
+  else if(e.key==='Escape' && tour) endTour();
   else if(e.key==='Escape' && shared) leaveShared();
 };
 $('fullscreen').hidden=!document.fullscreenEnabled;
@@ -1406,7 +1551,7 @@ refresh();
 if(view.lat===null) map();else {$('night').hidden=false;sync();city();}
 function applyCatalog(result) {
   figureMembers.clear();
-  data=result;$('sharedSky').disabled=$('find').disabled=false;$('milkyWay').disabled=!data[2];
+  data=result;$('discover').disabled=$('sharedSky').disabled=$('find').disabled=false;$('milkyWay').disabled=!data[2];
   for(const key of ['milkyWay','blackHoles']) {
     const missing=key==='milkyWay'?!data[2]:!data.blackHoles.length;
     $(key).closest('label').hidden=missing;
