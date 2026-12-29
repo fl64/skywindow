@@ -249,6 +249,32 @@ export function renderer(canvas) {
       }
       b.restore();
     }
+    if(view.worlds) {
+      b.save();b.font='500 12px system-ui';
+      view.worldCount=0;
+      for(const host of view.worlds) {
+        const pos=project(...host.at);
+        if(!pos) continue;
+        const [x,y]=pos;
+        if(x<0 || y<0 || x>w || y>h || covered(x,y)) continue;
+        view.worldCount++;
+        objects.push({...host,x,y});
+        glow(b,x,y,19,'#2cbad399');
+        dot(b,x,y,4,'#0a384f');dot(b,x,y,2.7,'#c7fffc');
+        b.strokeStyle='#7bf9ef';b.lineWidth=1.3;
+        b.beginPath();b.arc(x,y,8,0,tau);b.stroke();
+        // Reserve every marker before fitting names in crowded fields.
+        labels.push([x-9,x+9,y+4]);
+      }
+      const ink=darkInk?'#08213d':'#befaf7';
+      for(const {name,planets,x,y} of objects) {
+        const text=name+(planets.length>1?' · '+planets.length:'');
+        const width=b.measureText(text).width;
+        label(text,x+16,y-4,ink) || label(text,x-16-width,y-4,ink) ||
+          label(text,x-width/2,y-16,ink) || label(text,x-width/2,y+25,ink);
+      }
+      b.restore();
+    }
     const holeCells=new Set();
     for(const p of sky.markers(view)) {
       const pos=project(...p.at);

@@ -43,3 +43,11 @@ body:has(#panel:not([hidden])) #tour{display:none}
   nav.bar>div{gap:0}
   nav.bar>div+div{padding-left:2px}
 }
+#worldCard{max-height:90dvh;width:min(368px,94vw);padding:16px 20px;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#132c41,#0a1729);color:var(--ink)}
+#worldTitle{font:normal 24px Georgia,serif;color:#a6fff5}
+#worldDistance{color:var(--dim);font-size:13px;margin:0 0 15px}
+#worldPlanets section{padding:12px 0;border-top:1px solid var(--line);font-size:13px}
+#worldPlanets strong{color:#aff9f2;font-size:16px}
+#worldPlanets small{margin:0 0 6px}
+#worldCard a{color:var(--mint)}
+#tourFilter small{font-variant-numeric:tabular-nums}

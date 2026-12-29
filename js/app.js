@@ -13,6 +13,7 @@ import {region,buildings,groundData} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
 import {selection,prediction} from './trajectory.js';
 import {skyCode,readCode,distanceKm,zenith,elevationSine,commonStars,remainingMinutes} from './shared-sky.js';
+import {worldHosts,visibleHosts,worldStory} from './worlds.js';
 import {tours,story,orderStars,candidates,nextStar} from './discover.js';
 const trajectory=selection(),pathCache=prediction();
 const $=id=>document.getElementById(id);
@@ -627,6 +628,7 @@ function revealAction(item,hidden) {
   return ['Use full star catalog',{fullCatalog:true}];
 }
 function inspectObject(target) {
+  if(target.planets) return inspectWorld(target);
   clearArrival();
   const date=new Date(skyTime()),chart=sky(data,current,date),item=locate(target,chart,date);
   if(!item) {notice(reason(item,chart));setTimeout(()=>notice(''),3500);return;}
@@ -718,7 +720,60 @@ for(const dialog of document.querySelectorAll('dialog')) {
 let tour;
 const form=$('tourForm');
 let flareJob;
+let worldsRequest,worldCatalog;
+async function showWorlds() {
+  if(view.cleanSky) return tourMessage('Restore overlays in Settings first.');
+  if(!worldCatalog) {
+    const request=worldsRequest=new AbortController();
+    $('applyTour').disabled=true;
+    tourMessage('Loading the Habitable Worlds Catalog…');
+    try {
+      const response=await fetch('data/worlds.json',{signal:request.signal});
+      if(!response.ok) throw Error('Catalog unavailable');
+      const snapshot=await response.json();
+      if(request!==worldsRequest) return;
+      worldCatalog=worldHosts(snapshot);
+    } catch {
+      if(request===worldsRequest) tourMessage('World catalog unavailable. Try again.');
+      return;
+    } finally {
+      if(request===worldsRequest) {
+        worldsRequest=null;
+        $('applyTour').disabled=false;
+      }
+    }
+  }
+  stopMotion();
+  const here=viewpoint(view),before=tour?.before || shared?.before || here;
+  leaveShared(false);
+  endTour(false);
+  Object.assign(view,here);
+  tour={mode:'worlds',color:'#76f5ec',before};
+  $('tourName').textContent='Other Earths';
+  activateTour();
+  sync();
+}
+function inspectWorld(host) {
+  $('worldTitle').textContent=host.name;
+  $('worldDistance').textContent=worldStory(host,new Date(skyTime()));
+  $('worldPlanets').replaceChildren(...host.planets.map(planet=>{
+    const row=element('section'),title=element('strong',planet.name);
+    const group=planet.sample===1?'Conservative':'Optimistic';
+    const radius=planet.radius.toLocaleString('en-GB',{maximumFractionDigits:2});
+    const period=planet.days.toLocaleString('en-GB',{maximumFractionDigits:2});
+    row.append(title,element('small',group+' sample'),
+      element('div',radius+' Earth radii'+(planet.estimated?' · estimated from mass':'')),
+      element('div','Orbit · '+period+' Earth days'));
+    return row;
+  }));
+  pointer=null;tooltip();
+  $('worldCard').showModal();
+  $('worldCard').scrollTop=0;
+}
+$('closeWorld').onclick=()=>$('worldCard').close();
 function cancelScan() {
+  worldsRequest?.abort();
+  worldsRequest=null;
   flareJob?.terminate();
   flareJob=null;
   $('applyTour').disabled=false;
@@ -729,9 +784,10 @@ function draftTour() {
   $('yearForm').hidden=mode!=='time';
   $('lightYear').disabled=mode!=='time';
   $('flareHint').hidden=mode!=='flare';
+  $('worldsHint').hidden=mode!=='worlds';
   $('tourError').textContent='';
   $('applyTour').textContent={time:'Show matching stars',near:'Show nearby stars',far:'Show distant stars',
-    flare:'Find possible flares',off:tour?'End tour':'Done'}[mode];
+    worlds:'Show all systems',flare:'Find possible flares',off:tour?'End tour':'Done'}[mode];
   if(mode==='time') {
     const field=$('lightYear');
     const relation=form.elements.relation.value.toLowerCase();
@@ -756,6 +812,7 @@ form.onsubmit=e=>{
   const mode=form.elements.tourMode.value;
   if(mode==='off') {closePanel();endTour();}
   else if(mode==='flare') findFlares();
+  else if(mode==='worlds') showWorlds();
   else visit({mode,year:$('lightYear').valueAsNumber,relation:form.elements.relation.value});
 };
 $('nextStar').onclick=()=>tour.mode==='flare'?showFlare((tour.index+1)%tour.events.length):visit(tour,true);
@@ -795,7 +852,7 @@ function findFlares() {
     if(!events?.length) return tourMessage(events?'No clear reflection window found in the next 24 hours.':'No valid Starlink orbits for this time.');
     stopMotion();leaveShared(false);
     const clock=tour?.clock || {rate,time:skyTime(),isLive,preview};
-    tour={mode:'flare',color:'#ffca83',before:tour?.before || viewpoint(view),clock,events};
+    tour={mode:'flare',seen:new Set(),color:'#ffca83',before:tour?.before || viewpoint(view),clock,events};
     closePanel();
     showFlare(0);
   };
@@ -805,10 +862,11 @@ function findFlares() {
 }
 function showFlare(index) {
   tour.index=index;
+  tour.seen.add(index);
   const event=tour.events[index];
   const {at}=event.points.find(p=>p.time===event.peak);
   $('tourName').textContent=event.name;
-  $('tourCount').textContent='Possible · '+new Date(event.peak).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  $('tourCount').textContent=tour.seen.size+'/'+tour.events.length+' · ≈ '+new Date(event.peak).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   $('nextStar').disabled=tour.events.length<2;
   activateTour();
   playback(0,event.peak,false,null,true);
@@ -824,6 +882,7 @@ function activateTour() {
   $('night').style.setProperty('--accent',tour.color);
   $('discover').setAttribute('aria-pressed','true');
   $('replayFlare').hidden=tour.mode!=='flare';
+  $('nextStar').hidden=tour.mode==='worlds';
   $('nextStar').textContent=tour.mode==='flare'?'Next →':'Next star →';
   $('tour').hidden=false;
   if(!panel.hidden) closePanel();
@@ -858,7 +917,8 @@ function tourList(state,date,chart) {
 }
 function tourStatus() {
   const count=tour.list.length;
-  $('tourCount').textContent=count.toLocaleString('en-GB')+(tour.mode==='time'?' above horizon':count===1?' star':' stars');
+  const seen=[...tour.seen].filter(id=>tour.ids.has(id)).length;
+  $('tourCount').textContent=seen+'/'+count.toLocaleString('en-GB')+(tour.mode==='time'?' above horizon':' stars');
   $('nextStar').disabled=count<2 && (!count || tour.ids.has(tour.star.seed));
 }
 function visit(filter,advance=false) {
@@ -868,7 +928,7 @@ function visit(filter,advance=false) {
   };
   if(view.cleanSky || !view.showStars) return error(view.cleanSky?'Restore overlays in Settings first.':'Turn on Stars in Layers first.');
   const date=new Date(tour?.clock?(tour.clock.isLive?Date.now():tour.clock.time):skyTime()),chart=sky(data,current,date);
-  const state=advance?tour:{...filter,...tours[filter.mode]};
+  const state=advance?tour:{...filter,...tours[filter.mode],seen:new Set()};
   const clear=tourList(state,date,chart);
   const target=nextStar(state.list,state.star,clear);
   if(!target) return error('No clear match in this sky. Try another year, time or star setting.');
@@ -878,6 +938,7 @@ function visit(filter,advance=false) {
   if(tour?.clock) endTour(false);
   state.before=tour?.before || viewpoint(view);
   state.star=target;
+  state.seen.add(target.seed);
   tour=state;
   $('tourName').textContent=tour.mode==='time'?tour.relation+' '+tour.year:tour.name;
   tourStatus();
@@ -889,6 +950,13 @@ function visit(filter,advance=false) {
 
 function tourScene(scene,date,chart) {
   if(!tour) return;
+  if(tour.mode==='worlds') {
+    $('tour').hidden=scene.cleanSky;
+    if(scene.cleanSky) return;
+    Object.assign(scene,{worlds:visibleHosts(worldCatalog,chart),showStars:false,planets:false,
+      lines:'off',grid:false,galaxies:false,blackHoles:false,milkyWay:false,satellites:false});
+    return;
+  }
   if(tour.clock) {
     $('tour').hidden=scene.cleanSky || !scene.satellites;
     if(!$('tour').hidden) scene.flare={...tour.events[tour.index],now:+date};
@@ -1095,7 +1163,10 @@ function tooltip(redraw=false) {
     item.body && Math.round(item.distance),item.body && Math.round(item.phase*100),date.getUTCFullYear()].join('|');
   if(key!==hintKey) {
     hintKey=key;
-    if(view.cleanSky) tip.textContent=[item.name,item.figure].filter(Boolean).join(' · ');
+    if(item.planets) {
+      tip.replaceChildren(element('strong',item.name),element('small',worldStory(item,date)),
+        element('small',item.planets.map(p=>p.name).join(' · ')));
+    } else if(view.cleanSky) tip.textContent=[item.name,item.figure].filter(Boolean).join(' · ');
     else {
       illustrate(tip,building?{...item,...facade(building)}:item,date,true);
       const text=[common && 'Above both horizons',scienceStar && item.name!==`HIP ${item.seed}` && `HIP ${item.seed}`,item.figure,
@@ -1151,13 +1222,13 @@ function paint() {
   scene.hoverOrbit=pointer && scene.info && scene.satInfo?hoverOrbit:null;
   const snapshot=satelliteFrame(scene,date);
   let sats=snapshot?.sats || [];
-  if(tracked?.id) {
+  if(tracked?.id && !scene.worlds) {
     scene.tracked=tracked.id;
     const previous=sats.find(p=>p.id===tracked.id);
     tracked.trail=previous?.trail || [];
     sats=[tracked,...sats.filter(p=>p.id!==tracked.id)];
   }
-  const focus=trajectory.update(performance.now(),tracked,scene.cleanSky,reducedMotion.matches);
+  const focus=trajectory.update(performance.now(),tracked,scene.cleanSky || !!scene.worlds,reducedMotion.matches);
   if(focus.animating) pending=true;
   const target=focus.item;
   if(!target || tracking || scene.cleanSky) movingName=false;
@@ -1172,6 +1243,10 @@ function paint() {
   }
   if(hint) hint.box=null;
   const count=draw.frame(scene,sats);tooltip(true);
+  if(scene.worlds) {
+    const status=scene.worldCount+' in view · '+scene.worlds.length+' above horizon';
+    if($('tourCount').textContent!==status) $('tourCount').textContent=status;
+  }
   $('status').textContent=!view.satellites?'Satellites hidden':orbitRequest && !records.length?'Loading orbits…':orbitError && !snapshot?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
     `${orbitError?'Refresh failed. Using previous data. ':''}CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;

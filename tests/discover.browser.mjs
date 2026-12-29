@@ -31,10 +31,12 @@ for(const width of [320,1280]) test('Discover, switch tours and leave at '+width
   await page.waitForSelector('#arrival span');
   assert.match(await page.innerText('#arrival'),/Denebola.*1990/s);
   assert.match(await page.innerText('#tour'),/Around 1990/);
+  assert.match(await page.innerText('#tourCount'),/^1\/11 /);
   assert.ok(await page.locator('#tour').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await press('#nextStar');
   await page.waitForSelector('#arrival span');
   assert.doesNotMatch(await page.innerText('#arrival'),/Denebola/);
+  assert.match(await page.innerText('#tourCount'),/^2\/11 /);
   await press('#tourFilter');
   assert.ok(await page.isChecked('#timeTour'));
   await press('#offTour');
@@ -46,7 +48,11 @@ for(const width of [320,1280]) test('Discover, switch tours and leave at '+width
   assert.match(await page.innerText('#tourError'),/No clear/);
   assert.equal(await page.innerText('#tourName'),'Around 1990');
   await press('#nearTour');await press('#applyTour');
-  assert.equal(await page.innerText('#tourCount'),'10 stars');
+  assert.equal(await page.innerText('#tourCount'),'1/10 stars');
+  if(mobile) {
+    for(let i=0;i<10;i++) await press('#nextStar');
+    assert.equal(await page.innerText('#tourCount'),'10/10 stars');
+  }
   await press('#discover');
   await press('#farTour');await press('#applyTour');
   assert.equal(await page.innerText('#tourName'),'Deep Time');

@@ -35,12 +35,20 @@ for(const width of [320,1280]) test('search, cancel, replay and restore a flare 
   await page.waitForSelector('#replayFlare');
   assert.equal(await page.innerText('#tourName'),'STARLINK-4339');
   assert.equal(await page.innerText('#clockTime'),'18:58:04 Ⅱ');
+  assert.match(await page.innerText('#tourCount'),/^1\/6 .*27 Dec/);
+  assert.ok(await page.locator('#tourCount').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await press('#replayFlare');
   assert.equal(await page.innerText('#replayFlare'),'Pause');
   await press('#replayFlare');
   assert.equal(await page.innerText('#replayFlare'),'Replay');
   await press('#nextStar');
   assert.notEqual(await page.innerText('#tourName'),'STARLINK-4339');
+  assert.match(await page.innerText('#tourCount'),/^2\/6 /);
+  if(mobile) {
+    for(let i=0;i<5;i++) await press('#nextStar');
+    assert.equal(await page.innerText('#tourName'),'STARLINK-4339');
+    assert.match(await page.innerText('#tourCount'),/^6\/6 /);
+  }
   await press('#endTour');
   await page.waitForFunction(()=>document.querySelector('#clockTime').textContent==='15:00:00');
   assert.equal(await page.getAttribute('#now','aria-pressed'),'true');

@@ -1,0 +1,962 @@
+{
+  "credit": "PHL @ UPR Arecibo. Habitable Worlds Catalog. Selected fields grouped by host.",
+  "release": "2024-03-21",
+  "source": "https://phl.upr.edu/hwc/data",
+  "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+  "hosts": [
+    {
+      "name": "Proxima Cen",
+      "ra": 217.39347,
+      "dec": -62.676182,
+      "pc": 1.30119,
+      "planets": [
+        {
+          "name": "Proxima Cen b",
+          "sample": 1,
+          "days": 11.1868,
+          "radius": 1.03,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "Ross 128",
+      "ra": 176.9376,
+      "dec": 0.7992898,
+      "pc": 3.37454,
+      "planets": [
+        {
+          "name": "Ross 128 b",
+          "sample": 1,
+          "days": 9.8658,
+          "radius": 1.11,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 1061",
+      "ra": 54.003249,
+      "dec": -44.51431,
+      "pc": 3.67278,
+      "planets": [
+        {
+          "name": "GJ 1061 c",
+          "sample": 1,
+          "days": 6.689,
+          "radius": 1.18,
+          "estimated": true
+        },
+        {
+          "name": "GJ 1061 d",
+          "sample": 1,
+          "days": 13.031,
+          "radius": 1.16,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 273",
+      "ra": 111.85209,
+      "dec": 5.225807,
+      "pc": 3.7860601,
+      "planets": [
+        {
+          "name": "GJ 273 b",
+          "sample": 1,
+          "days": 18.6498,
+          "radius": 1.51,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "Teegarden's Star",
+      "ra": 43.269145,
+      "dec": 16.864902,
+      "pc": 3.83078,
+      "planets": [
+        {
+          "name": "Teegarden's Star b",
+          "sample": 1,
+          "days": 4.90634,
+          "radius": 1.05,
+          "estimated": true
+        },
+        {
+          "name": "Teegarden's Star c",
+          "sample": 1,
+          "days": 11.416,
+          "radius": 1.02,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "Wolf 1061",
+      "ra": 247.57483,
+      "dec": -12.667687,
+      "pc": 4.30592,
+      "planets": [
+        {
+          "name": "Wolf 1061 c",
+          "sample": 2,
+          "days": 17.8719,
+          "radius": 1.66,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 1002",
+      "ra": 1.6764641,
+      "dec": -7.5462123,
+      "pc": 4.84867,
+      "planets": [
+        {
+          "name": "GJ 1002 b",
+          "sample": 1,
+          "days": 10.3465,
+          "radius": 1.03,
+          "estimated": true
+        },
+        {
+          "name": "GJ 1002 c",
+          "sample": 1,
+          "days": 21.202,
+          "radius": 1.1,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 682",
+      "ra": 264.26102,
+      "dec": -44.323252,
+      "pc": 5.00671,
+      "planets": [
+        {
+          "name": "GJ 682 b",
+          "sample": 2,
+          "days": 17.478,
+          "radius": 1.93,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 229",
+      "ra": 92.643599,
+      "dec": -21.867723,
+      "pc": 5.75624,
+      "planets": [
+        {
+          "name": "GJ 229 A c",
+          "sample": 2,
+          "days": 121.93268,
+          "radius": 2.87,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "HN Lib",
+      "ra": 218.56848,
+      "dec": -12.517006,
+      "pc": 6.24442,
+      "planets": [
+        {
+          "name": "HN Lib b",
+          "sample": 2,
+          "days": 36.116,
+          "radius": 2.2,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 667 C",
+      "ra": 259.75106,
+      "dec": -34.997765,
+      "pc": 7.24396,
+      "planets": [
+        {
+          "name": "GJ 667 C c",
+          "sample": 2,
+          "days": 28.14,
+          "radius": 1.77,
+          "estimated": true
+        },
+        {
+          "name": "GJ 667 C e",
+          "sample": 1,
+          "days": 62.24,
+          "radius": 1.45,
+          "estimated": true
+        },
+        {
+          "name": "GJ 667 C f",
+          "sample": 1,
+          "days": 39.026,
+          "radius": 1.45,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 514",
+      "ra": 202.50404,
+      "dec": 10.372539,
+      "pc": 7.61778,
+      "planets": [
+        {
+          "name": "GJ 514 b",
+          "sample": 2,
+          "days": 140.43,
+          "radius": 2.13,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 433",
+      "ra": 173.86192,
+      "dec": -32.54363,
+      "pc": 9.06456,
+      "planets": [
+        {
+          "name": "GJ 433 d",
+          "sample": 2,
+          "days": 36.059,
+          "radius": 2.14,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 367",
+      "ra": 146.12146,
+      "dec": -45.779016,
+      "pc": 9.41263,
+      "planets": [
+        {
+          "name": "GJ 367 d",
+          "sample": 2,
+          "days": 34.369,
+          "radius": 2.33,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 357",
+      "ra": 144.00746,
+      "dec": -21.665063,
+      "pc": 9.44181,
+      "planets": [
+        {
+          "name": "GJ 357 d",
+          "sample": 2,
+          "days": 55.661,
+          "radius": 2.34,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "Wolf 1069",
+      "ra": 306.52425,
+      "dec": 58.575304,
+      "pc": 9.58341,
+      "planets": [
+        {
+          "name": "Wolf 1069 b",
+          "sample": 1,
+          "days": 15.564,
+          "radius": 1.08,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "Ross 508",
+      "ra": 230.9613,
+      "dec": 17.460535,
+      "pc": 11.2103,
+      "planets": [
+        {
+          "name": "Ross 508 b",
+          "sample": 2,
+          "days": 10.77,
+          "radius": 1.83,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 180",
+      "ra": 73.460097,
+      "dec": -17.776194,
+      "pc": 11.9407,
+      "planets": [
+        {
+          "name": "GJ 180 c",
+          "sample": 2,
+          "days": 24.329,
+          "radius": 2.41,
+          "estimated": true
+        },
+        {
+          "name": "GJ 180 d",
+          "sample": 2,
+          "days": 106.3,
+          "radius": 2.66,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "TRAPPIST-1",
+      "ra": 346.62639,
+      "dec": -5.0434618,
+      "pc": 12.429889,
+      "planets": [
+        {
+          "name": "TRAPPIST-1 d",
+          "sample": 1,
+          "days": 4.049219,
+          "radius": 0.788,
+          "estimated": false
+        },
+        {
+          "name": "TRAPPIST-1 e",
+          "sample": 1,
+          "days": 6.101013,
+          "radius": 0.92,
+          "estimated": false
+        },
+        {
+          "name": "TRAPPIST-1 f",
+          "sample": 1,
+          "days": 9.20754,
+          "radius": 1.045,
+          "estimated": false
+        },
+        {
+          "name": "TRAPPIST-1 g",
+          "sample": 1,
+          "days": 12.352446,
+          "radius": 1.129,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "HD 40307",
+      "ra": 88.517219,
+      "dec": -60.023729,
+      "pc": 12.9363,
+      "planets": [
+        {
+          "name": "HD 40307 g",
+          "sample": 2,
+          "days": 197.8,
+          "radius": 2.56,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "LHS 1140",
+      "ra": 11.248632,
+      "dec": -15.274109,
+      "pc": 14.9861,
+      "planets": [
+        {
+          "name": "LHS 1140 b",
+          "sample": 2,
+          "days": 24.73723,
+          "radius": 1.73,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "GJ 163",
+      "ra": 62.322835,
+      "dec": -53.371177,
+      "pc": 15.1285,
+      "planets": [
+        {
+          "name": "GJ 163 c",
+          "sample": 2,
+          "days": 25.63058,
+          "radius": 2.5,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "HIP 38594",
+      "ra": 118.54391,
+      "dec": -25.302307,
+      "pc": 17.7886,
+      "planets": [
+        {
+          "name": "HIP 38594 b",
+          "sample": 2,
+          "days": 60.722,
+          "radius": 2.77,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "HD 216520",
+      "ra": 341.87687,
+      "dec": 83.697531,
+      "pc": 19.552,
+      "planets": [
+        {
+          "name": "HD 216520 c",
+          "sample": 2,
+          "days": 154.43,
+          "radius": 3.03,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "GJ 3293",
+      "ra": 67.148443,
+      "dec": -25.17134,
+      "pc": 20.1903,
+      "planets": [
+        {
+          "name": "GJ 3293 d",
+          "sample": 2,
+          "days": 48.1345,
+          "radius": 2.67,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "name": "TOI-700",
+      "ra": 97.095716,
+      "dec": -65.578615,
+      "pc": 31.1265,
+      "planets": [
+        {
+          "name": "TOI-700 d",
+          "sample": 1,
+          "days": 37.42396,
+          "radius": 1.073,
+          "estimated": false
+        },
+        {
+          "name": "TOI-700 e",
+          "sample": 1,
+          "days": 27.80978,
+          "radius": 0.953,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "LP 890-9",
+      "ra": 64.13091,
+      "dec": -28.315791,
+      "pc": 32.4298,
+      "planets": [
+        {
+          "name": "LP 890-9 c",
+          "sample": 1,
+          "days": 8.457463,
+          "radius": 1.367,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "K2-18",
+      "ra": 172.56014,
+      "dec": 7.5878315,
+      "pc": 38.0266,
+      "planets": [
+        {
+          "name": "K2-18 b",
+          "sample": 2,
+          "days": 32.939623,
+          "radius": 2.37,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "TOI-715",
+      "ra": 113.85233,
+      "dec": -73.577409,
+      "pc": 42.4048,
+      "planets": [
+        {
+          "name": "TOI-715 b",
+          "sample": 1,
+          "days": 19.288004,
+          "radius": 1.55,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "K2-3",
+      "ra": 172.33537,
+      "dec": -1.4551364,
+      "pc": 44.0727,
+      "planets": [
+        {
+          "name": "K2-3 d",
+          "sample": 1,
+          "days": 44.55603,
+          "radius": 1.458,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "TOI-904",
+      "ra": 89.371273,
+      "dec": -83.129726,
+      "pc": 46.0891,
+      "planets": [
+        {
+          "name": "TOI-904 c",
+          "sample": 2,
+          "days": 83.9997,
+          "radius": 2.167,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "TOI-2257",
+      "ra": 194.73961,
+      "dec": 77.661716,
+      "pc": 57.7911,
+      "planets": [
+        {
+          "name": "TOI-2257 b",
+          "sample": 2,
+          "days": 35.189346,
+          "radius": 2.194,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "K2-288 B",
+      "ra": 55.444286,
+      "dec": 18.268491,
+      "pc": 65.6138,
+      "planets": [
+        {
+          "name": "K2-288 B b",
+          "sample": 2,
+          "days": 31.393463,
+          "radius": 1.9,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "K2-72",
+      "ra": 334.62275,
+      "dec": -9.6120084,
+      "pc": 66.4321,
+      "planets": [
+        {
+          "name": "K2-72 e",
+          "sample": 1,
+          "days": 24.158868,
+          "radius": 1.29,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "K2-9",
+      "ra": 176.26372,
+      "dec": 0.0054085,
+      "pc": 82.9631,
+      "planets": [
+        {
+          "name": "K2-9 b",
+          "sample": 2,
+          "days": 18.4498,
+          "radius": 2.25,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1649",
+      "ra": 292.50297,
+      "dec": 41.829993,
+      "pc": 92.1913,
+      "planets": [
+        {
+          "name": "Kepler-1649 c",
+          "sample": 1,
+          "days": 19.53527,
+          "radius": 1.06,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "K2-332",
+      "ra": 135.88327,
+      "dec": 14.250499,
+      "pc": 123.202,
+      "planets": [
+        {
+          "name": "K2-332 b",
+          "sample": 2,
+          "days": 17.70632,
+          "radius": 2.2,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-296",
+      "ra": 286.54003,
+      "dec": 49.437261,
+      "pc": 167.0,
+      "planets": [
+        {
+          "name": "Kepler-296 e",
+          "sample": 1,
+          "days": 34.14211,
+          "radius": 1.53,
+          "estimated": false
+        },
+        {
+          "name": "Kepler-296 f",
+          "sample": 2,
+          "days": 63.33627,
+          "radius": 1.8,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-186",
+      "ra": 298.65274,
+      "dec": 43.954988,
+      "pc": 177.594,
+      "planets": [
+        {
+          "name": "Kepler-186 f",
+          "sample": 1,
+          "days": 129.9441,
+          "radius": 1.17,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-22",
+      "ra": 289.21721,
+      "dec": 47.884143,
+      "pc": 194.642,
+      "planets": [
+        {
+          "name": "Kepler-22 b",
+          "sample": 2,
+          "days": 289.86388,
+          "radius": 2.1,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1540",
+      "ra": 283.34456,
+      "dec": 41.201754,
+      "pc": 244.96,
+      "planets": [
+        {
+          "name": "Kepler-1540 b",
+          "sample": 2,
+          "days": 125.41312,
+          "radius": 2.49,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1652",
+      "ra": 294.36603,
+      "dec": 49.915022,
+      "pc": 252.0,
+      "planets": [
+        {
+          "name": "Kepler-1652 b",
+          "sample": 1,
+          "days": 38.09722,
+          "radius": 1.6,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1229",
+      "ra": 297.48683,
+      "dec": 46.996678,
+      "pc": 265.482,
+      "planets": [
+        {
+          "name": "Kepler-1229 b",
+          "sample": 1,
+          "days": 86.828989,
+          "radius": 1.4,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-705",
+      "ra": 289.50856,
+      "dec": 41.812023,
+      "pc": 276.881,
+      "planets": [
+        {
+          "name": "Kepler-705 b",
+          "sample": 2,
+          "days": 56.056054,
+          "radius": 2.11,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-155",
+      "ra": 288.49578,
+      "dec": 51.081929,
+      "pc": 293.499,
+      "planets": [
+        {
+          "name": "Kepler-155 c",
+          "sample": 2,
+          "days": 52.661793,
+          "radius": 2.24,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-62",
+      "ra": 283.21256,
+      "dec": 45.349699,
+      "pc": 300.874,
+      "planets": [
+        {
+          "name": "Kepler-62 e",
+          "sample": 2,
+          "days": 122.3874,
+          "radius": 1.61,
+          "estimated": false
+        },
+        {
+          "name": "Kepler-62 f",
+          "sample": 1,
+          "days": 267.291,
+          "radius": 1.41,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-440",
+      "ra": 285.35007,
+      "dec": 41.45237,
+      "pc": 301.03,
+      "planets": [
+        {
+          "name": "Kepler-440 b",
+          "sample": 2,
+          "days": 101.11141,
+          "radius": 1.86,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1544",
+      "ra": 297.28522,
+      "dec": 49.212453,
+      "pc": 335.09,
+      "planets": [
+        {
+          "name": "Kepler-1544 b",
+          "sample": 2,
+          "days": 168.81117,
+          "radius": 1.78,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-442",
+      "ra": 285.3666,
+      "dec": 39.28007,
+      "pc": 365.965,
+      "planets": [
+        {
+          "name": "Kepler-442 b",
+          "sample": 1,
+          "days": 112.3053,
+          "radius": 1.34,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1410",
+      "ra": 290.51029,
+      "dec": 38.743501,
+      "pc": 367.0,
+      "planets": [
+        {
+          "name": "Kepler-1410 b",
+          "sample": 2,
+          "days": 60.866168,
+          "radius": 1.78,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-174",
+      "ra": 287.43895,
+      "dec": 43.832005,
+      "pc": 384.757,
+      "planets": [
+        {
+          "name": "Kepler-174 d",
+          "sample": 2,
+          "days": 247.35373,
+          "radius": 2.19,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-283",
+      "ra": 293.61374,
+      "dec": 47.838938,
+      "pc": 468.094,
+      "planets": [
+        {
+          "name": "Kepler-283 c",
+          "sample": 2,
+          "days": 92.743711,
+          "radius": 1.82,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-452",
+      "ra": 296.00375,
+      "dec": 44.277586,
+      "pc": 551.727,
+      "planets": [
+        {
+          "name": "Kepler-452 b",
+          "sample": 2,
+          "days": 384.843,
+          "radius": 1.63,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1701",
+      "ra": 286.60886,
+      "dec": 41.889299,
+      "pc": 584.142,
+      "planets": [
+        {
+          "name": "Kepler-1701 b",
+          "sample": 2,
+          "days": 169.134,
+          "radius": 2.222,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1653",
+      "ra": 296.4577,
+      "dec": 41.266021,
+      "pc": 755.0,
+      "planets": [
+        {
+          "name": "Kepler-1653 b",
+          "sample": 2,
+          "days": 140.2524,
+          "radius": 2.17,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-443",
+      "ra": 288.61048,
+      "dec": 49.968546,
+      "pc": 802.271,
+      "planets": [
+        {
+          "name": "Kepler-443 b",
+          "sample": 2,
+          "days": 177.6693,
+          "radius": 2.33,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1606",
+      "ra": 286.3783,
+      "dec": 43.073229,
+      "pc": 831.287,
+      "planets": [
+        {
+          "name": "Kepler-1606 b",
+          "sample": 2,
+          "days": 196.43522,
+          "radius": 2.07,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "name": "Kepler-1638",
+      "ra": 295.48233,
+      "dec": 48.52447,
+      "pc": 1525.52,
+      "planets": [
+        {
+          "name": "Kepler-1638 b",
+          "sample": 2,
+          "days": 259.33683,
+          "radius": 1.87,
+          "estimated": false
+        }
+      ]
+    }
+  ]
+}
