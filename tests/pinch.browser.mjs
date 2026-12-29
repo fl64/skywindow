@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -12,7 +13,8 @@ test('pinch zoom survives partial release, cancellation and reload',async t=>{
     const url=new URL(r.request().url());
     if(url.host!=='localhost' || url.pathname.includes('satellites.json')) return r.abort();
     if(url.pathname==='/data/star-catalog.json') return r.fulfill({status:204});
-    return r.fulfill({path:fileURLToPath(new URL('..'+url.pathname,import.meta.url))});
+    const file=fileURLToPath(new URL('..'+url.pathname,import.meta.url));
+    return existsSync(file)?r.fulfill({path:file}):r.fulfill({status:404});
   });
   await page.addInitScript(()=>{
     if(!localStorage.getItem('skywindow.v1')) localStorage.setItem('skywindow.v1',JSON.stringify({

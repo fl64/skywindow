@@ -69,7 +69,7 @@
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 19C9 6 15 14 21 3M5 22C12 10 17 18 22 7M4 8h.1M7 5h.1M17 20h.1M13 3h.1"/></svg><span>Milky Way</span><input type="checkbox" data-layer="milkyWay"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="5.5" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="5" ry="2" transform="rotate(-35 12 12)"/></svg><span>Galaxies</span><input type="checkbox" data-layer="galaxies"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M3 14a9.2 9.2 0 0 1 17-6M21 10a9.2 9.2 0 0 1-17 6"/></svg><span>Black holes</span><input type="checkbox" data-layer="blackHoles"></label>
-      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 11 5-5 5 5-5 5zM10 9 5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites</span><input type="checkbox" data-layer="satellites"></label>
+      <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 11 5-5 5 5-5 5zM10 9 5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites<small id="orbitState" role="status"></small></span><input type="checkbox" data-layer="satellites"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5h14M5 17.5h14"/></svg><span>Coordinate grid</span><input type="checkbox" data-layer="grid"></label>
       <b>Surroundings</b>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 4v1"/></svg><span>Buildings<small id="cityState" role="status"></small></span><input type="checkbox" data-layer="city"></label>
@@ -77,8 +77,8 @@
       <small id="layerPrivacy">Loading sends rounded coordinates to Overpass.</small>
     </section>
     <div id="menu">
-      <button id="toggle-stars" aria-controls="stars" data-topic="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky objects<small>Stars, planets, galaxies, black holes</small></span></button>
-      <button id="toggle-visual" aria-controls="visual" data-topic="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Appearance<small>Daylight, Milky Way, haze and glow</small></span></button>
+      <button id="toggle-stars" aria-controls="stars" data-topic="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky objects<small>Stars, planets and galaxies</small></span></button>
+      <button id="toggle-visual" aria-controls="visual" data-topic="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Appearance<small>Daylight, haze and glow</small></span></button>
       <button id="toggle-information" aria-controls="information" data-topic="information"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v1"/></svg><span>Information<small>Hints and labels</small></span></button>
       <button id="toggle-orbits" aria-controls="orbits" data-topic="orbits"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 11l5-5 5 5-5 5zM10 9L5 4 2 7l5 5m7 3 5 5 3-3-5-5M3 16a5 5 0 0 1 5 5"/></svg><span>Satellites<small>Visibility, paths and next pass</small></span></button>
       <button id="toggle-town" aria-controls="town" data-topic="town"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 3v1"/></svg><span>Surroundings<small>Buildings, roads and ground map</small></span></button>
@@ -160,7 +160,7 @@
       </select></label>
       <small>Ring size represents mass, not apparent size. Dashed rings mark candidates. A minimum excludes unknown masses. M☉ means solar masses.</small>
     </details>
-    <small>Blue ellipses show galaxies. Copper rings mark black hole systems. Zoom in for more objects.</small>
+    <small>Blue ellipses show galaxies. <span id="holeHint">Copper rings mark black hole systems. </span>Zoom in for more objects.</small>
     <label>Coordinate grid<input type="checkbox" id="grid"></label>
       <details id="starOptions"><summary>Star catalog &amp; brightness</summary><label>Full catalog<input type="checkbox" id="fullCatalog"></label>
     <label id="cutoff">Magnitude limit <output id="magnitude"></output><input type="range" id="limit" min="1" step="0.5"></label>
@@ -171,10 +171,12 @@
     <details><summary>Local catalogs</summary>
       <small id="starStatus"></small>
       <small id="galaxyStatus"></small>
+      <small><a href="sources.html" target="_blank" rel="noopener">Data and licenses ↗</a></small>
       <small id="blackHoleStatus"></small>
     </details>
     </section>
       <section id="orbits" aria-labelledby="toggle-orbits" hidden>
+    <small hidden id="orbitPrivacy">Orbit Data receives your IP address. Coordinates stay here.</small>
     <label>Satellites<input type="checkbox" id="satellites"></label>
     <small class="cleanHint" hidden>Clean sky hides paths and tails. Return to Settings and select Restore overlays.</small>
       <div id="satOptions">
@@ -326,8 +328,8 @@
     <button id="start" disabled>View sky　↗</button>
     <div class="row"><button id="reset">Start over</button><button id="cancel">Back</button></div>
     <details id="privacy">
-      <summary>Map data and privacy</summary>
-      <small>Avoid private details in searches. This browser saves your settings. OpenStreetMap receives map requests for this area. © OpenStreetMap contributors</small>
+      <summary>Map, privacy and sources</summary>
+      <small>Avoid private details in searches. This browser saves your settings. OpenStreetMap receives map requests for this area. © OpenStreetMap contributors · <a href="sources.html" target="_blank" rel="noopener">Data and licenses ↗</a></small>
     </details>
     </div>
     <p id="tileError" hidden>Some map tiles did not load. Check your connection.</p>

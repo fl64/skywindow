@@ -1,6 +1,6 @@
 FROM nginx:stable-alpine
 WORKDIR /usr/share/nginx/html
-COPY index.html ./
+COPY index.html sources.html ./
 COPY css/ css/
 COPY js/ js/
 COPY vendor/ vendor/

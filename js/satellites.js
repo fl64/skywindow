@@ -7,6 +7,64 @@ export async function orbits() {
   return (await res.json()).map(row=>({name:row.OBJECT_NAME, id:row.NORAD_CAT_ID,
     epoch:Date.parse(row.EPOCH.replace(/Z?$/,'Z')), row}));
 }
+const source='https://orbit-data.mikepreston.org/v1/';
+const interval=6*3600000;
+async function checked(bytes,status) {
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  const digest=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+  if(digest!==status.sha256 || status.dataset!=='active') throw Error('Orbit checksum');
+  const rows=JSON.parse(new TextDecoder().decode(bytes));
+  if(!Array.isArray(rows) || rows.length!==status.record_count || rows.length<10000) throw Error('Incomplete orbits');
+  const ids=new Set();
+  const records=rows.map(row=>{
+    const id=row.NORAD_CAT_ID,epoch=Date.parse(row.EPOCH.replace(/Z?$/,'Z'));
+    if(!Number.isSafeInteger(id) || id<1 || ids.has(id) || typeof row.OBJECT_NAME!=='string' ||
+      ![epoch,row.MEAN_MOTION,row.ECCENTRICITY,row.INCLINATION,row.RA_OF_ASC_NODE,row.ARG_OF_PERICENTER,
+        row.MEAN_ANOMALY,row.BSTAR,row.MEAN_MOTION_DOT,row.MEAN_MOTION_DDOT].every(Number.isFinite) ||
+      row.MEAN_MOTION<=0 || row.ECCENTRICITY<0 || row.ECCENTRICITY>=1) throw Error('Invalid orbit');
+    ids.add(id);
+    return {name:row.OBJECT_NAME,id,epoch,row};
+  });
+  const now=Date.now();
+  if(!ids.has(25544) || records.filter(r=>Math.abs(now-r.epoch)<lifetime).length<records.length/2) throw Error('Stale orbits');
+  return records;
+}
+
+export async function remoteOrbits(signal) {
+  const url=source+'gp/active.json';
+  let cache,previous;
+  try {
+    cache=await caches.open('skywindow-orbits-v1');
+    const entry=await cache.match(url);
+    if(entry) {
+      const status=JSON.parse(entry.headers.get('x-snapshot'));
+      const records=await checked(await entry.arrayBuffer(),status);
+      const age=Date.now()-status.saved;
+      if(age>=0 && age<interval) return {records,delay:interval-age};
+      previous=records;
+    }
+  } catch { /* Private browsing and stale snapshots can bypass the cache. */ }
+  async function get(path) {
+    const response=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal});
+    if(!response.ok) throw Error('Orbit download');
+    return response;
+  }
+  try {
+    const {sha256,record_count,dataset}=await (await get(source+'status/gp/active.json')).json();
+    const status={sha256,record_count,dataset,saved:Date.now()};
+    const bytes=await (await get(url)).arrayBuffer();
+    const records=await checked(bytes,status);
+    if(cache && !signal.aborted) {
+      try {await cache.put(url,new Response(bytes,{headers:{'x-snapshot':JSON.stringify(status)}}));}
+      catch { /* Keep the validated in-memory copy if storage is full. */ }
+    }
+    return {records,delay:interval};
+  } catch(error) {
+    if(!previous) throw error;
+    return {records:previous,delay:interval,stale:true};
+  }
+}
+
 export function positions(records,view,date,includeBelow=false) {
   const site={longitude:view.lng*rad,latitude:view.lat*rad,height:((view.floor-1)*3+1.5)/1000};
   const solar=A.RotateVector(A.Rotation_EQJ_EQD(date),A.GeoVector('Sun',date,false));

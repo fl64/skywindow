@@ -7,7 +7,7 @@ const viewer=process.env.SKYWINDOW_URL || 'http://127.0.0.1:8787';
 
 test('a normal reload replaces cached menu assets without clearing preferences',async t=>{
   // Playwright routing disables HTTP caching. Switch releases on a real local origin instead.
-  let legacy=true;
+  let legacy=true,orbitStatus;
   const requests=[];
   const server=createServer((req,res)=>{
     const path=req.url;
@@ -24,6 +24,7 @@ test('a normal reload replaces cached menu assets without clearing preferences',
     }
     requests.push(path);
     get(viewer+path,response=>{
+      if(path==='/data/satellites.json') orbitStatus=response.statusCode;
       res.writeHead(response.statusCode,response.headers);
       response.pipe(res);
     }).on('error',()=>res.writeHead(502).end());
@@ -48,8 +49,18 @@ test('a normal reload replaces cached menu assets without clearing preferences',
   assert.equal(await page.locator('#menu button').count(),6);
   assert.equal(await page.locator('#menu svg').first().evaluate(svg=>svg.getBoundingClientRect().width),21);
   assert.ok(await page.isChecked('#galaxies'));
-  await page.waitForFunction(()=>document.querySelector('#status').textContent!=='Calculating orbits…');
+  await page.waitForFunction(()=>/valid orbits|Orbit update failed/.test(document.querySelector('#status').textContent));
   assert.ok(requests.includes('/data/satellites.json'));
+  if(orbitStatus===404) {
+    // A clean image can start before the orbit updater has a snapshot.
+    assert.equal(await page.textContent('#status'),'Orbit update failed.');
+    assert.ok(!requests.some(path=>path.endsWith('/js/orbit-worker.js')));
+    const worker=await page.evaluate(async()=>{
+      const entry=document.querySelector('script[type=module]').src;
+      return (await fetch(new URL('./orbit-worker.js',entry))).status;
+    });
+    assert.equal(worker,200);
+  } else assert.equal(orbitStatus,200);
   const files=requests.filter(path=>/\.(css|js)$/.test(path));
   const prefix=files.find(path=>path.endsWith('/js/app.js')).slice(0,-'js/app.js'.length);
   assert.match(prefix,/^\/assets\/[a-f0-9]+\/$/);

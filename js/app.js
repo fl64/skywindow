@@ -5,14 +5,27 @@ import {details,profile} from './details.js';
 import {load,save,viewpoint,presentation} from './settings.js';
 import {setup} from './map.js';
 import {catalog,catalogsChanged,holeFilter,markerVisible,sky} from './astronomy.js';
-import {orbits,positions} from './satellites.js';
+import {orbits,remoteOrbits,positions} from './satellites.js';
 import {renderer} from './renderer.js';
 import {camera,wrap,clamp,framing,homeFrame,zoomLevel,zoomAngle,zoomAt,wheelMotion} from './projection.js';
 import {layers,localSurfaces} from './surfaces.js';
 import {region,buildings,groundData} from './geodata.js';
 import {footprints,heightSource} from './horizon.js';
 const $=id=>document.getElementById(id);
+const pages=location.hostname.endsWith('.github.io');
 const view=load(), draw=renderer($('sky'));
+if(pages) {
+  view.blackHoles=view.milkyWay=false;
+  // Only an explicit saved choice enables remote orbits on Pages.
+  view.satellites=false;
+  try {view.satellites=JSON.parse(localStorage.getItem('skywindow.v1'))?.satellites===true;}
+  catch { /* Storage is optional. */ }
+  $('orbitPrivacy').hidden=false;
+  $('placeSearch').removeAttribute('data-endpoint');
+  $('place').placeholder='City, street or lat, lon';
+  $('place').setAttribute('aria-label','City, street or coordinates');
+  $('placePrivacy').textContent='Cities and coordinates first. Other text goes to Photon on Search.';
+}
 let data,records=[],showMap,drag,idle,pointer,orbitError=false;
 let current,blocks=[],ownBlocks=[],request;
 let surfaces=[],groundRequest,groundLoading=false,cityLoading=false;
@@ -601,7 +614,7 @@ function inspectObject(target) {
     const [label,changes]=recovery;
     $('reveal').textContent=label;
     $('reveal').onclick=()=>{
-      Object.assign(view,changes);persist();sync();inspectObject(target);
+      Object.assign(view,changes);if(pages && changes.satellites) refresh();persist();sync();inspectObject(target);
     };
   }
   $('jumpClear').hidden=true;
@@ -747,7 +760,7 @@ function paint() {
     sats=[tracked,...sats.filter(p=>p.id!==tracked.id)];
   }
   const count=draw.frame(scene,sats);tooltip();
-  $('status').textContent=!view.satellites?'Satellites hidden':orbitError && !snapshot?'Orbit update failed.':
+  $('status').textContent=!view.satellites?'Satellites hidden':orbitRequest && !records.length?'Loading orbits…':orbitError && !snapshot?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
     `${orbitError?'Refresh failed. Using previous data. ':''}CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
   showTime(date);
@@ -857,6 +870,7 @@ for(const input of layerInputs) input.oninput=()=>{
   applyControl(key);
 };
 function applyControl(key) {
+  if(pages && key==='satellites') refresh();
   if(view.cleanSky && (key==='lines'?view.lines!=='off':['grid','own','galaxies','blackHoles','tails','trails'].includes(key) && view[key])) view.cleanSky=false;
   if(key==='roads' && view.roads) view.ground=true;
   persist();
@@ -1141,24 +1155,58 @@ $('pass').onclick=()=>{
   const walls=view.city?blocks.map(({id,inside,height,nearest,ring})=>({id,inside,height,nearest,ring})):[];
   worker.postMessage({type:'pass',time:Date.now(),key:siteKey(),site,blocks:walls});
 };
+let orbitRequest,orbitTimer,refreshAfter=0;
+function orbitMessage() {
+  if(!pages) return;
+  $('orbitState').textContent=!view.satellites?'Loads from Orbit Data':orbitRequest?'Loading…':
+    orbitError?(records.length?'Using saved orbits':'Unavailable · turn off and on to retry'):'';
+}
 async function refresh() {
+  clearTimeout(orbitTimer);
+  orbitRequest?.abort();
+  orbitRequest=null;
+  if(pages && !view.satellites) {orbitMessage();return;}
+  if(worker && Date.now()<refreshAfter) {
+    orbitTimer=setTimeout(refresh,refreshAfter-Date.now());orbitMessage();return;
+  }
+  loadMissions();
+  const controller=orbitRequest=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),45000);
+  orbitError=false;orbitMessage();
+  let delay=pages?6*3600000:3600000;
   try {
-    const next=await orbits();
+    const next=pages?await remoteOrbits(controller.signal):{records:await orbits(),delay};
+    if(orbitRequest!==controller) return;
     if(!worker) {
       worker=new Worker(new URL('./orbit-worker.js',import.meta.url),{type:'module'});
       worker.onmessage=receive;
-      worker.onerror=()=>{worker.terminate();worker=null;busy=passPending=false;orbitError=true;$('pass').disabled=false;paint();};
+      worker.onerror=()=>{worker.terminate();worker=null;busy=passPending=false;orbitError=true;$('pass').disabled=false;orbitMessage();paint();};
     }
-    worker.postMessage({type:'catalog',records:next});
-    records=next;orbitRevision++;orbitError=false;loadMissions();
-  } catch {orbitError=true;}
-  paint();setTimeout(refresh,3600000);
+    worker.postMessage({type:'catalog',records:next.records});
+    records=next.records;orbitRevision++;orbitError=!!next.stale;
+    delay=next.delay;
+    refreshAfter=next.stale?0:Date.now()+delay;
+  } catch {
+    if(orbitRequest===controller) orbitError=true;
+    if(!pages && !records.length) delay=60000;
+  }
+  finally {clearTimeout(timeout);}
+  if(orbitRequest!==controller) return;
+  orbitRequest=null;orbitMessage();paint();
+  orbitTimer=setTimeout(refresh,delay);
 }
 playback(1,Date.now(),true);
+refresh();
 if(view.lat===null) map();else {$('night').hidden=false;sync();city();}
 function applyCatalog(result) {
   figureMembers.clear();
   data=result;$('find').disabled=false;$('milkyWay').disabled=!data[2];
+  for(const key of ['milkyWay','blackHoles']) {
+    const missing=key==='milkyWay'?!data[2]:!data.blackHoles.length;
+    $(key).closest('label').hidden=missing;
+    document.querySelector('[data-layer="'+key+'"]').closest('label').hidden=missing;
+  }
+  $('holeOptions').hidden=$('holeHint').hidden=$('blackHoleStatus').hidden=!data.blackHoles.length;
   // Build once instead of scanning the entire catalog for each figure on every search.
   for(const star of [...data[0]].sort((a,b)=>a.mag-b.mag)) {
     if(!figureMembers.has(star.figure)) figureMembers.set(star.figure,[]);
@@ -1180,7 +1228,7 @@ function applyCatalog(result) {
 async function refreshCatalogs() {
   try {
     if(data && !await catalogsChanged(data)) return;
-    const next=await catalog();
+    const next=await catalog(!pages);
     if(data) {
       if(next[0].length<data[0].length || next.starDate<data.starDate) return;
       for(const layer of ['galaxies','blackHoles']) {
@@ -1193,11 +1241,10 @@ async function refreshCatalogs() {
   } catch {
     if(!data) notice('The sky map did not load. Reload the page.');
   } finally {
-    setTimeout(refreshCatalogs,60000);
+    if(!pages) setTimeout(refreshCatalogs,60000);
   }
 }
 refreshCatalogs();
-refresh();
 let last=0,pending=false;
 function animate(now) {
   const interval=rate>1 || view.effects?45:view.satellites?100:1000;

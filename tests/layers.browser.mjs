@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -15,7 +16,8 @@ test('surroundings share loaded layers with Settings and recover from failed req
       const u=new URL(r.request().url());
       if(u.host==='localhost') {
         if(u.pathname==='/data/star-catalog.json') return r.fulfill({status:204});
-        return r.fulfill({path:fileURLToPath(new URL('..'+u.pathname,import.meta.url))});
+        const file=fileURLToPath(new URL('..'+u.pathname,import.meta.url));
+        return existsSync(file)?r.fulfill({path:file}):r.fulfill({status:404});
       }
       if(u.host!=='overpass-api.de') return r.abort();
       const road=u.searchParams.get('data').includes('highway');

@@ -2,7 +2,24 @@ import {bearing,rad,clamp,zoomAngle,zoomLevel,framing} from './projection.js';
 const $=id=>document.getElementById(id);
 function placeSearch(move) {
   const form=$('placeSearch'),input=$('place'),status=$('placeStatus'),list=$('places');
+  const fold=text=>text.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const countries=new Intl.DisplayNames(['en'],{type:'region'});
   const cache=new Map();
+  let cities;
+  async function cityIndex() {
+    const response=await fetch('data/cities.json',{signal:AbortSignal.timeout(10000)});
+    if(!response.ok) throw Error('City list unavailable');
+    const index=new Map();
+    for(const [names,country,lat,lon] of await response.json()) {
+      const city={name:names[0],country,lat,lon};
+      for(const key of new Set(names.map(fold))) {
+        if(!key) continue;
+        if(!index.has(key)) index.set(key,[]);
+        index.get(key).push(city);
+      }
+    }
+    return index;
+  }
   let request;
   const coordinate=(value,max)=>/^[+-]?\d+(?:\.\d+)?$/.test(String(value)) && Math.abs(+value)<=max;
   function clear() {
@@ -36,11 +53,23 @@ function placeSearch(move) {
       return rows;
     });
   }
+  async function streets(query,job) {
+    if(cache.has(query)) return cache.get(query);
+    const url=new URL('https://photon.komoot.io/api/');
+    url.search=new URLSearchParams({q:query,limit:5});
+    const response=await fetch(url,{signal:job.signal,credentials:'omit',referrerPolicy:'origin'});
+    if(!response.ok) throw Error('Address search unavailable');
+    const {features}=await response.json();
+    if(!Array.isArray(features)) throw Error('Invalid response');
+    if(cache.size>=30) cache.delete(cache.keys().next().value);
+    cache.set(query,features);
+    return features;
+  }
   form.onsubmit=async event=>{
     event.preventDefault();clear();
     const query=input.value.trim();
     if(!query) return;
-    if(/^[\d\s.,+−°;:-]+$/.test(query)) {
+    if(!/\p{L}/u.test(query) || /^[+\-−\d.,;°\s′″'":NSEW]+$/i.test(query) && /\d/.test(query)) {
       const pair=query.match(/^([+-]?\d+(?:\.\d+)?)\s*[,; ]\s*([+-]?\d+(?:\.\d+)?)$/);
       if(!pair || Math.abs(+pair[1])>85 || Math.abs(+pair[2])>180) {
         status.textContent='Use latitude (−85 to 85), longitude (−180 to 180).';return;
@@ -48,9 +77,43 @@ function placeSearch(move) {
       offer(query,+pair[1],+pair[2],18);return;
     }
     const job=request=new AbortController();
-    const timeout=setTimeout(()=>job.abort(),10000);
+    const local=!!form.dataset.endpoint;
+    let timeout;
     status.textContent='Searching…';
     try {
+      if(!local) {
+        cities??=cityIndex().catch(()=>{cities=null;return null;});
+        const index=await cities;
+        if(request!==job) return;
+        if(!index) {
+          status.textContent='City list unavailable. Try again or select a point on the map.';return;
+        }
+        const matches=index.get(fold(query));
+        if(matches) {
+          for(const {name,country,lat,lon} of matches.slice(0,5)) {
+            offer(name+', '+countries.of(country),lat,lon,12);
+          }
+        } else {
+          timeout=setTimeout(()=>job.abort(),10000);
+          const results=await streets(query,job);
+          if(request!==job) return;
+          const seen=new Set();
+          for(const feature of results) {
+            const [lon,lat]=feature?.geometry?.coordinates || [];
+            if(!Number.isFinite(lat) || Math.abs(lat)>85 || !Number.isFinite(lon) || Math.abs(lon)>180) continue;
+            const p=feature.properties || {};
+            const street=[p.street,p.housenumber].filter(Boolean).join(' ');
+            const label=[...new Set([p.name,street,p.district,p.city,p.state,p.country].filter(Boolean))].join(', ');
+            if(!label || seen.has(label)) continue;
+            seen.add(label);
+            offer(label,lat,lon,p.housenumber?18:p.type==='city'?12:16);
+          }
+        }
+        status.textContent=list.childElementCount?'Select a result.':'No matches. Try adding the city or country.';
+        if(list.firstElementChild) list.firstElementChild.scrollIntoView({block:'nearest'});
+        return;
+      }
+      timeout=setTimeout(()=>job.abort(),10000);
       const rows=cache.get(query) || await lookup(query,job);
       if(job!==request || !rows) return;
       cache.set(query,rows);
@@ -61,7 +124,7 @@ function placeSearch(move) {
       }
       status.textContent=list.childElementCount?'Select a result.':'No matches. Try another place.';
     } catch {
-      if(job===request) status.textContent='Search unavailable. Select a point on the map.';
+      if(job===request) status.textContent=local?'Search unavailable. Select a point on the map.':'Search unavailable. Try a city, coordinates or the map.';
     } finally {
       clearTimeout(timeout);
       if(job===request) request=null;

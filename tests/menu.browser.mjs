@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -16,7 +17,8 @@ async function open(browser,width,height) {
     if(url.origin!==origin) {external.push(url.hostname);return route.abort();}
     if(url.pathname==='/data/star-catalog.json') return route.fulfill({status:204});
     if(url.pathname==='/data/satellites.json') return route.abort();
-    return route.fulfill({path:fileURLToPath(new URL('..'+url.pathname,import.meta.url))});
+    const file=fileURLToPath(new URL('..'+url.pathname,import.meta.url));
+    return existsSync(file)?route.fulfill({path:file}):route.fulfill({status:404});
   });
   await page.addInitScript(()=>{
     if(!localStorage.getItem('skywindow.v1')) localStorage.setItem('skywindow.v1',JSON.stringify({

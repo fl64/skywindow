@@ -18,6 +18,12 @@ Use `docker compose stop` and `docker compose start` to stop and start the servi
 
 In Layers, use **Surroundings** to turn **Buildings** or **Streets and land cover** on or off. If data is missing, enabling a layer requests it from Overpass using rounded coordinates. The switches share the settings in **Settings → Surroundings**.
 
+## GitHub Pages and Docker
+
+The same source serves both targets. On `*.github.io`, Skywindow searches a bundled [GeoNames](https://www.geonames.org/) city index first. Submitting other names or addresses sends the query to [Photon](https://photon.komoot.io/). Coordinates stay local. The satellite layer is off by default. Enabling it allows the browser to request orbits from Orbit Data without coordinates and cache verified data for six hours. See [sources and licenses](sources.html).
+
+Other hosts use the local configuration described below. Docker uses Nominatim for text search and background services for catalogs. The sky opens before those services finish. The Milky Way texture and black hole mass table are optional local files. Keep them out of Git. The updater can load the base black hole catalog. Controls for missing catalogs stay hidden.
+
 ## View
 
 Open Settings and select a topic. Select ‹ Settings to return to the same topic in the list. Select ×, press Escape or tap the sky to close the panel. This tap does not select an object or stop tracking.
@@ -119,9 +125,9 @@ Select Satellites → Show next pass to follow a predicted satellite. The search
 
 Run `python3 scripts/update-satellites.py` with Python 3.11 or later. The script checks the digest and count from [Orbit Data](https://orbit-data.mikepreston.org/v1/status/gp/active.json) for the [CelesTrak active catalog](https://orbit-data.mikepreston.org/v1/gp/active.json). It keeps the old file if validation fails. Use `--file` to import a complete active CSV or OMM JSON file. Use `--watch` for six-hour checks. The browser reads the local file at startup and once per hour.
 
-Compose starts the orbit updater with the viewer. It checks at startup and every six hours. The web server reads only `satellites.json` from the `skywindow-orbits` volume. An empty volume falls back to the bundled file. A failed download leaves the last validated file in place. Other catalog updates use the separate `catalogs` volume. Use `docker compose logs --tail 5 orbits` to check the updater.
+Compose starts the orbit updater with the viewer. It checks at startup and every six hours. The web server reads only `satellites.json` from the `skywindow-orbits` volume. An empty volume uses a local snapshot if present. Otherwise the viewer checks again each minute until the updater supplies one. A failed download leaves the last validated file in place. Other catalog updates use the separate `catalogs` volume. Use `docker compose logs --tail 5 orbits` to check the updater.
 
-The updater uses a bridge network by default. On Linux, set `SKYWINDOW_NETWORK=host` only if the bridge cannot reach the data sources and you accept host network access for both updaters. Keep the web service on localhost. To reuse an existing writable cache, set `SKYWINDOW_CACHE` to its volume name before running Compose.
+The services use a project bridge with an MTU of 1280 bytes for compatibility with tunnel networks. On Linux, set `SKYWINDOW_NETWORK=host` only if the bridge cannot reach the data sources and you accept host network access for both updaters. Keep the web service on localhost. To reuse an existing writable cache, set `SKYWINDOW_CACHE` to its volume name before running Compose.
 
 Planet positions use the bundled Astronomy Engine for the observer and simulation time. Star positions use local catalog coordinates. Neither model receives live measurements. Rebuild the image to install a new model or change the source versions.
 
@@ -155,13 +161,15 @@ python3 -B -m unittest discover -s tests -p test_catalogs.py
 OPENSPEC_TELEMETRY=0 openspec validate --all --strict
 ```
 
+Use `node --test tests/*.integration.mjs` for the additional data checks when local snapshots of satellites, black holes and masses are installed. Run `node --test tests/pages-map.browser.mjs tests/orbits.browser.mjs tests/constellation.browser.mjs` for the static providers and constellation preview.
+
 With Playwright and its Chromium browser available to Node, run `node --test tests/menu.browser.mjs`. The menu tests serve local files in an isolated browser and block requests to map providers.
 
 Against a running Docker web service, run `node --test tests/assets.browser.mjs`. Set `SKYWINDOW_URL` for a test instance on a different local HTTP port. The test primes an isolated browser cache with old assets and reloads the viewer through a local proxy.
 
 Run `node --test tests/map.browser.mjs` to check observer setup with simulated place responses and blocked map tiles.
 
-Run `node --test tests/black-holes.browser.mjs` to check marker coverage, inspection and settings on desktop and mobile.
+With the local black hole and mass snapshots, run `node --test tests/black-holes.browser.mjs` to check marker coverage, inspection and settings on desktop and mobile.
 
 Run `node --test tests/selection.browser.mjs` against the same service to compare star selection and labels at two zoom levels. It uses a fixed UTC time, an isolated profile and a 465-point pointer grid.
 

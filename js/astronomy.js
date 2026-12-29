@@ -79,18 +79,18 @@ async function snapshot(name,modified) {
   return file;
 }
 
-export async function catalog() {
+export async function catalog(local=true) {
   const modified={};
   async function stellar() {
-    const runtime=await snapshot('star-catalog',modified).catch(()=>null);
+    const runtime=local && await snapshot('star-catalog',modified).catch(()=>null);
     if(runtime) return [runtime.rows,runtime.properties,runtime.extra,runtime.updated];
     const bundled=await Promise.all([read('stars'),read('stellar').catch(()=>({})),read('hyg').catch(()=>[])]);
     return [...bundled,'2026-12-27'];
   }
   const [[stars,properties,extra,starDate],lines,texture,galaxies,holes,masses]=await Promise.all([
-    stellar(),read('constellations'),galaxy().catch(()=>null),
-    snapshot('galaxies',modified).catch(()=>null),snapshot('black-holes',modified).catch(()=>null),
-    read('black-hole-masses').catch(()=>null)]);
+    stellar(),read('constellations'),local?galaxy().catch(()=>null):null,
+    snapshot('galaxies',modified).catch(()=>null),local?snapshot('black-holes',modified).catch(()=>null):null,
+    local?read('black-hole-masses').catch(()=>null):null]);
 
   const figures=new Map(),tints=new Map();
   function star(row,alias,ly,spectrum,figure) {

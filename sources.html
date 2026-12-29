@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sources · Skywindow</title>
+<style>
+body{max-width:42rem;margin:0 auto;padding:2rem 1.4rem 5rem;background:#0a1525;color:#d4dfed;font:16px/1.65 system-ui,sans-serif}
+a{color:#99edda;text-underline-offset:.18em}h1,h2{color:#fff;font-family:Georgia,serif;font-weight:400;line-height:1.2}
+h2{margin-top:2rem}li{margin-block:1rem}ul{padding-left:1.1rem}blockquote{border-left:2px solid #99edda;padding-left:1rem;margin:1rem 0}
+</style>
+<main>
+<a href="./">← Skywindow</a>
+<h1>Where the sky comes from</h1>
+<p>Skywindow calculates the sky for your location and time in your browser. Catalogs give us positions and measurements. The light, color and glow are visual approximations.</p>
+<h2>Data in this viewer</h2>
+<ul>
+<li><a href="https://www.geonames.org/">GeoNames</a>, <a href="https://download.geonames.org/export/dump/">cities15000</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We selected city names, Cyrillic aliases and country codes, rounded coordinates and sorted by population. Street and other place searches use <a href="https://photon.komoot.io/">Photon by komoot</a> with data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</li>
+<li><a href="https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT">HYG 4.1</a> by David Nash. We matched stars by Hipparcos identifier and adapted names, distances, spectra and positions for <code>stellar.json</code> and <code>hyg.json</code>. These subsets retain <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/CURRENT/LICENSE">Original license</a>.</li>
+<li><a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga and contributors. We selected galaxies and groups, converted coordinates to degrees and packaged the fields in <code>galaxies.json</code>. The adapted data retains <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</li>
+<li><a href="https://github.com/ofrohn/d3-celestial">D3-Celestial</a> by Olaf Frohn. Star positions and constellation lines adapted for <code>stars.json</code> and <code>constellations.json</code>. Star data from <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D">XHIP, Anderson and Francis (2012)</a>. <a href="vendor/celestial-LICENSE.txt">BSD license</a>.</li>
+<li>Satellite missions from <a href="https://planet4589.org/space/gcat/">GCAT, J. McDowell</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We selected identifiers, launch dates and categories. Enabling Satellites requests CelesTrak elements from <a href="https://orbit-data.mikepreston.org/">Orbit Data</a>. The service sees your IP address. Your location stays in the browser. The browser caches the checked catalog for six hours and can reuse it during an outage.</li>
+<li>Map tiles and local geography © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. The map uses OpenStreetMap tiles. Optional building and street requests use Overpass.</li>
+</ul>
+<h2>Software</h2>
+<p><a href="https://github.com/fl64/skywindow/blob/main/LICENSE">Skywindow · MIT</a> covers our code and documentation. Third-party components retain their own licenses. See <a href="vendor/astronomy.js">Astronomy Engine · MIT</a>, <a href="vendor/leaflet-LICENSE.txt">Leaflet · BSD</a> and <a href="vendor/satellite-LICENSE.txt">satellite.js · MIT</a>.</p>
+<h2>Further reading</h2>
+<p>The following catalogs, measurements, contours and orbit snapshots are not bundled in this edition.</p>
+<ul>
+<li><a href="https://www.astro.puc.cl/BlackCAT/citation.php">BlackCAT</a>. Corral-Santana et al. (2016), <i>Astronomy &amp; Astrophysics</i> 587, A61. <a href="https://arxiv.org/abs/1510.08869">Stellar-mass black holes in X-ray transients</a>.</li>
+<li><a href="https://arxiv.org/abs/1211.2816">McConnell &amp; Ma (2013)</a>, <i>The Astrophysical Journal</i> 764, 184, Table A1. Black hole masses and their host galaxies.</li>
+<li><a href="https://arxiv.org/abs/1906.11243">Event Horizon Telescope Collaboration (2019), VI</a> on M87*, and <a href="https://arxiv.org/abs/2112.07478">GRAVITY Collaboration (2022)</a> on the Galactic Center.</li>
+<li>Jose R. Vieira, Milky Way Outline Catalog, credited by <a href="https://github.com/ofrohn/d3-celestial">D3-Celestial</a>. Satellite orbits from <a href="https://celestrak.org/NORAD/elements/">CelesTrak</a>.</li>
+</ul>
+</main>
+</html>

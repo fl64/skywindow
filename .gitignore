@@ -1,0 +1,8 @@
+/data/black-holes.json
+/data/black-hole-masses.json
+/data/milky-way.png
+/data/satellites.json
+/data/star-catalog.json
+/council-transcript-*.md
+.env
+__pycache__/
