@@ -7,9 +7,86 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="css/style.css?v=labels1">
-<link rel="stylesheet" href="css/shared-sky.css">
+<link rel="stylesheet" href="css/shared-sky.css?v=windows1">
 <link rel="stylesheet" href="css/discover.css?v=deep1">
-</head>
+<style>
+#panel#panel#panel{width:min(380px,100%);height:auto;max-height:min(548px,100svh - var(--dock) - 70px);scrollbar-gutter:stable;animation:none}
+#panel#panel .title{height:60px;padding:8px 8px 8px 22px;gap:4px}
+#panel#panel #panelTitle{font-size:15px;line-height:18px}
+#panel #back{width:44px;font-size:26px}
+#panel #menu{display:block}
+#panel section{animation:none}
+#panel #menu>button{padding:12px 8px;border-top:1px solid var(--line)}
+#panel #menu>button:first-child{border:0}
+#panel #menu>button svg{width:20px;height:20px}
+#panel #layerList label{min-height:46px;gap:10px}
+#panel #layerList select{margin-left:auto;width:auto}
+#panel .layerRow{display:grid;grid-template-columns:1fr 52px;align-items:center}
+#panel .layerRow>button{display:flex;align-items:center;gap:10px;text-align:left;padding:0 8px;min-height:46px;white-space:normal}
+#panel .layerRow>button:after{content:'›';font-size:21px;color:var(--dim);margin-left:auto}
+#panel .layerRow>button small{display:block}
+#panel .layerRow:has(:checked) svg{color:var(--mint)}
+#panel #layerList b{display:flex;align-items:center;justify-content:space-between}
+#panel #layerList #toggle-town{color:var(--mint);font-size:13px;font-weight:400;letter-spacing:0;padding:0 4px;min-height:44px}
+#panel #layerList #toggle-town:after{content:' ›';font-size:16px}
+#panel #layerList #toggle-town svg,#panel #toggle-town small{display:none}
+#panel label:has(>#showStars,>#planets,>#milkyWay,>#grid,>#galaxies,>#blackHoles,>#holeLabels,>#satellites,>#city,>#ground){display:none}
+#panel #satOptions[inert]:before{content:'Enable Satellites in Layers to use these controls.';display:block;margin:8px}
+#panel #starOptions[inert]:before{content:'Enable Stars in Layers to change brightness.';display:block;padding:8px}
+#panel #holeOptions[inert]:before{content:'Enable Black holes in Layers → Deep Space.';display:block;padding:8px}
+#panel #cleanSky{padding:0 6px;font-size:13px}
+@media(max-width:800px){
+#panel#panel#panel{max-height:min(540px,78svh);width:min(400px,100%)}
+}
+@media(max-height:460px){#panel#panel#panel{max-height:calc(100svh - 16px)}}
+#panel #deepToggle{gap:10px}
+#panel #deepToggle:before{display:none}
+#panel #deepToggle:after{content:'›';font-size:21px;margin-left:auto;color:var(--dim)}
+#panel #deepToggle[aria-expanded=true]:after{transform:rotate(90deg)}
+#panel #deepGroup>.row{gap:0}
+#panel #layerList>b{padding-block:0}
+#panel #back{margin-left:-14px}
+@media(max-width:360px){#panel#panel .title{padding-left:12px}#panel #cleanSky{font-size:12px;padding-inline:2px}}
+#panel .layerRow:has(>label[hidden]){display:none}
+#panel #starOptions,#panel #holeOptions,#panel #stars>details{background:transparent}
+#panel #infoGroups>details{margin:8px 0}
+#panel #infoGroups>details>summary{color:var(--ink);font-size:14px;min-height:48px}
+#panel #information>small{display:block;margin-bottom:16px}
+#panel #site #adjustView{margin:0 0 10px;min-height:44px}
+#panel#panel#panel.adjusting{height:auto;max-height:100svh;padding-bottom:0}
+#panel.adjusting .title,#panel.adjusting #site>:not(#viewPreview,#adjustView){display:none}
+#panel.adjusting #site{padding-bottom:0;border:0}
+#panel.adjusting #site #adjustView{margin:6px 0}
+#panel #buildingOptions #fetchCity{display:block;width:calc(100% - 16px);margin:8px}
+#panel #starOptions #cutoff{display:grid;grid-template-columns:1fr auto}
+#panel #cutoff input{grid-column:1/-1;width:100%;margin:0;height:26px}
+#panel #starOptions[inert]:before,#panel #holeOptions[inert]:before{display:none}
+#panel #starOptionsPage:has([inert]):before,#panel #holeOptionsPage:has([inert]):before{content:'Turn on this layer to edit its settings.';display:block;margin:8px;color:var(--dim)}
+#panel#panel#panel:not(.adjusting){padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#panel#panel:not(.adjusting) section{margin-bottom:0;padding-bottom:0;border-bottom:0}
+#panel#panel:not(.adjusting) section>:last-child{margin-bottom:0}
+#panel #starOptions,#panel #holeOptions,#panel #stars>details{padding-bottom:0;margin-bottom:0}
+#deepCard{width:min(390px,94vw);max-height:90svh;padding:14px 18px;font-size:14px}
+#deepCard .row button{min-width:44px;font-size:20px}
+#deepClass{margin:8px 0 14px}
+#deepClass .portrait strong{font-size:20px}
+#deepFacts{font-size:13px;margin:12px 0}
+#deepSource{color:var(--mint);font-size:13px}
+.altitudePlot{font-size:13px;background:#091628;border-radius:12px;padding:12px}
+.altitudePlot>div{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.altitudePlot output{color:var(--tone);font:500 14px/1.5 system-ui;font-variant-numeric:tabular-nums}
+.altitudePlot>div:first-child{display:grid;gap:3px;color:var(--dim)}
+.altitudePlot>div:nth-child(2){position:relative;margin:6px 0}
+.altitudePlot svg{width:100%;height:110px}
+.altitudePlot input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
+.altitudePlot div:has(input:focus-visible){outline:2px solid var(--tone)}
+.altitudePlot span{color:var(--dim);font-size:11px}
+.altitudePlot small{font-size:12px;margin:8px 0 0}
+.sizePair{margin:10px 0;font-size:12px;color:var(--dim)}
+.sizePair div{display:grid;grid-template-columns:104px 1fr;align-items:center;min-height:22px}
+.sizePair i{height:5px;border-radius:4px;background:#b9c9de}
+.sizePair div+div i{background:var(--mint)}
+</style></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -68,6 +145,22 @@
       <button id="cleanSky" aria-pressed="false" title="Temporarily hide overlays">Clean sky</button>
       <button id="close" aria-label="Close">×</button>
     </div>
+    <section id="sharedResult" aria-labelledby="panelTitle" hidden>
+      <div class="row"><span id="ourDistance"></span><button id="changeCode">Change code</button></div>
+      <form id="sharedModes" autocomplete="off">
+        <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg><span>Our star<small>One bright star you share</small></span><input type="radio" name="sharedMode" id="ourStar" value="star" checked></label>
+        <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19h20M3 16a9 9 0 0 1 18 0M9 10v4m-2-2h4m4-8V1m-1.5 1.5h3M15 14h.1"/></svg><span>Our sky<small>All stars above both horizons</small></span><input type="radio" name="sharedMode" id="ourSky" value="sky"></label>
+        <label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="14" height="12" rx="2"/><rect x="8" y="8" width="14" height="12" rx="2"/><path d="M12 10v4m-2-2h4"/></svg><span>In both views<small>Stars in both saved Home views</small></span><input type="radio" name="sharedMode" id="ourWindows" value="windows"></label>
+        <div id="sharedSummary" hidden>
+          <strong id="ourName"></strong>
+          <small id="ourTime"></small>
+          <small id="ourCount"></small>
+        </div>
+        <small id="sharedLimits">Visibility depends on local conditions.</small>
+        <small id="sharedMenuError" role="status"></small>
+        <div class="row"><button id="leaveShared" type="button">Leave</button><button id="applyShared">Done</button></div>
+      </form>
+    </section>
     <section id="discoverMenu" aria-labelledby="panelTitle" hidden>
       <form id="tourForm" autocomplete="off">
       <label><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15"/><path d="M10 30L30 10"/></svg><span>Off</span><input type="radio" name="tourMode" id="offTour" value="off" checked></label>
@@ -188,7 +281,8 @@
           <label>Zoom <output id="viewAngle" for="zoom"></output><input type="range" id="zoom" min="0" max="100" step="0.1" aria-label="Zoom"></label>
         </div>
       </div>
-      <small id="bearingHelp">Drag the compass to turn. Zoom changes the viewing angle.</small>
+      <small id="bearingHelp">Drag the compass to turn. The sector shows the width of your view.</small>
+<button id="adjustView">Adjust on sky</button>
       <div class="row" id="homeActions">
         <button id="saveView">Save this view as Home</button>
         <button id="restoreView">Return home</button>
@@ -205,7 +299,7 @@
       <label>Stars<input id="showStars" type="checkbox"></label>
     <label>Sun, Moon and planets<input type="checkbox" id="planets"></label>
     <label>Constellation lines<select id="lines"><option value="off">Off</option><option value="hover">On hover</option><option value="always">Always</option></select></label>
-    <small class="cleanHint" id="cleanHint" hidden>Clean sky hides markers, lines and the grid. Return to Settings and select Restore overlays.</small>
+    <small class="cleanHint" id="cleanHint" hidden>Clean sky hides markers, lines and the grid. Open Layers and select Restore overlays.</small>
     <label>Galaxies<input id="galaxies" type="checkbox"></label>
     <label>Black holes<input id="blackHoles" type="checkbox"></label>
     <details id="holeOptions"><summary>Black hole markers</summary>
@@ -237,7 +331,7 @@
       <section id="orbits" aria-labelledby="toggle-orbits" hidden>
     <small hidden id="orbitPrivacy">Orbit Data receives your IP address. Coordinates stay here.</small>
     <label>Satellites<input type="checkbox" id="satellites"></label>
-    <small class="cleanHint" hidden>Clean sky hides paths and tails. Return to Settings and select Restore overlays.</small>
+    <small class="cleanHint" hidden>Clean sky hides paths and tails. Open Layers and select Restore overlays.</small>
       <div id="satOptions">
     <button id="pass">Show next pass</button>
     <small id="passResult" role="status">Find a clear direction, change the clock and follow the satellite. LIVE returns to now.</small>
@@ -253,7 +347,7 @@
     <small>Satellite brightness is an estimate. Select an object for details.</small>
       </section>
       <section id="town" aria-labelledby="toggle-town" hidden>
-    <small class="cleanHint" hidden>Clean sky hides your building outline. Return to Settings and select Restore overlays.</small>
+    <small class="cleanHint" hidden>Clean sky hides your building outline. Open Layers and select Restore overlays.</small>
     <small>Map requests send coordinates rounded to 0.001° to Overpass.</small>
     <label>Buildings<input type="checkbox" id="city"></label>
     <label>Streets and land cover<input type="checkbox" id="ground"></label>
@@ -355,7 +449,7 @@
       <div>
         <button id="home" aria-label="Home" title="Return home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/></svg></button>
         <button id="find" aria-label="Search the sky" title="Search (/)" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg></button>
-        <button id="sharedSky" aria-label="Shared Sky" title="Shared Sky" aria-haspopup="dialog" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 13.6 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5.6-7 10-10 13Z"/></svg></button>
+        <button id="sharedSky" aria-label="Shared Sky" title="Shared Sky" aria-controls="sharedDialog" aria-expanded="false" aria-haspopup="dialog" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21C9 18 2 13.6 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5.6-7 10-10 13Z"/></svg></button>
       </div>
       <div id="dockTime">
         <button id="discover" aria-label="Discover" title="Discover" aria-controls="panel" aria-expanded="false" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3Z M19 2V8M16 5H22"/></svg></button>
@@ -430,24 +524,15 @@
   </svg>
   <h1 id="sharedTitle">Shared Sky</h1>
   <p>Under the same stars.</p>
-  <div id="sharedResult" hidden>
-    <strong id="ourName"></strong>
-    <div id="ourDistance"></div>
-    <small id="ourTime"></small>
-    <div class="row" id="sharedModes"><button id="ourStar">Our star</button><button id="ourSky">Our sky</button></div>
-    <small id="ourCount"></small>
-    <small>Based on both horizons at the displayed time. Weather and distant buildings are unknown.</small>
-    <div class="row"><button id="changeCode">Change code</button><button id="leaveShared">Leave</button></div>
-  </div>
   <form id="sharedForm" autocomplete="off">
     <label for="mySkyCode">Your sky code</label>
-    <div class="row"><input id="mySkyCode" readonly><button type="button" id="copySky">Copy</button></div>
-    <small>Anyone with this code can read your location rounded to 0.1°. Only share it with someone you trust.</small>
+    <div class="row"><input id="mySkyCode" readonly aria-describedby="codePrivacy"><button type="button" id="copySky">Copy</button></div>
+    <small id="codePrivacy">Includes your location rounded to 0.1° and your saved Home viewing angles.</small>
     <label for="otherSkyCode">Their sky code</label>
-    <input id="otherSkyCode" placeholder="Paste a code" maxlength="24" autocapitalize="characters" spellcheck="false" required aria-describedby="sharedError">
-    <button id="connectSky">Find our sky</button>
-    <small id="sharedError" role="status"></small>
+    <input id="otherSkyCode" placeholder="Paste a code" maxlength="40" autocapitalize="characters" spellcheck="false" required aria-describedby="sharedError">
+    <button id="connectSky">Continue</button>
   </form>
+  <small id="sharedError" role="status"></small>
 </dialog>
 <dialog id="search" aria-label="Search the sky">
   <div class="row"><input type="text" inputmode="search" id="query" autocomplete="off" aria-label="Search" placeholder="Name or catalog number" autofocus><button id="cancelSearch" aria-label="Close">×</button></div>
@@ -456,7 +541,7 @@
 </dialog>
 <dialog id="deepCard" aria-labelledby="deepTitle">
   <form method="dialog" class="row"><strong id="deepTitle"></strong><button aria-label="Close">×</button></form>
-  <p id="deepClass"></p>
+  <div id="deepClass"></div><div id="deepPlot"></div>
   <p id="deepFacts"></p>
   <a id="deepSource" target="_blank" rel="noreferrer"></a>
 </dialog>
@@ -490,6 +575,88 @@
   </form>
 </dialog>
 <div id="notice" role="status" hidden></div>
+<script>
+(()=>{
+const id=x=>document.getElementById(x);
+const layer=x=>document.querySelector('[data-layer="'+x+'"]');
+const panel=id('panel');
+const line=layer('lines');
+line.hidden=true;
+line.closest('label').htmlFor='lines';
+id('lineState').removeAttribute('role');
+id('lineState').hidden=true;
+id('lines').closest('label').hidden=true;
+line.after(id('lines'));
+id('toggle-information').hidden=true;
+id('information').setAttribute('aria-labelledby','panelTitle');
+id('toggle-stars').querySelector('span').innerHTML='Catalogs<small>Local data, versions and sources</small>';
+id('menu').prepend(id('toggle-site'),id('toggle-visual'));
+id('deepToggle').prepend(layer('galaxies').closest('label').querySelector('svg').cloneNode(true));
+id('back').textContent='‹';
+id('back').setAttribute('aria-label','Back');
+const sat=layer('satellites'), label=sat.closest('label');
+const row=document.createElement('div');
+row.className='layerRow';
+label.before(row);
+const button=id('toggle-orbits');
+button.replaceChildren(label.querySelector('svg'),label.querySelector('span'));
+sat.setAttribute('aria-label','Satellites');
+row.append(button,label);
+const town=id('toggle-town');
+town.querySelector('span').textContent='Map options';
+id('layerList').querySelector('b').append(town);
+const routes=[button,town];
+for(const [key,options] of [['showStars','starOptions'],['blackHoles','holeOptions']]){
+  const input=layer(key),wrap=input.closest('label');
+  const box=document.createElement('div'),action=document.createElement('button');
+  const page=document.createElement('section'),fields=id(options);
+  wrap.before(box);
+  box.className='layerRow';
+  page.id=options+'Page';
+  page.hidden=true;
+  page.setAttribute('aria-labelledby','panelTitle');
+  action.dataset.topic=page.id;
+  action.id='open-'+key;
+  action.setAttribute('aria-controls',page.id);
+  action.append(wrap.querySelector('svg'),wrap.querySelector('span'));
+  input.setAttribute('aria-label',action.textContent.trim());
+  box.append(action,wrap);
+  fields.open=true;
+  fields.querySelector('summary').hidden=true;
+  page.append(fields);
+  if(key==='blackHoles')page.prepend(id('holeHint').parentElement);
+  panel.append(page);
+  routes.push(action);
+}
+const catalogs=id('starStatus').closest('details');
+catalogs.open=true;
+catalogs.querySelector('summary').hidden=true;
+id('toggle-site').querySelector('small').textContent='Direction, zoom, floor and Home';
+const group=document.createElement('details');
+group.innerHTML='<summary>Sky objects</summary>';
+const skySwitch=id('skyInfo').closest('label');
+skySwitch.before(group);
+group.append(skySwitch,id('skyFields'));
+id('info').parentElement.firstChild.textContent='All hints and labels';
+id('scienceMode').parentElement.firstChild.textContent='Science mode';
+id('information').querySelector('small').textContent='Science mode adds labels as you zoom in. Tap an object to open its card.';
+id('skyInfo').parentElement.firstChild.textContent='Show sky labels and hints';
+id('buildingOptions').querySelector('summary').after(id('fetchCity'));
+id('buildingOptions').querySelector('summary').textContent='Buildings and lights';
+id('groundOptions').after(id('buildingOptions'));
+let fromLayer;
+for(const el of routes)el.addEventListener('click',()=>{fromLayer={el,scroll:panel.scrollTop}},true);
+id('back').addEventListener('click',e=>{
+  if(!fromLayer || id('skyLayers').getAttribute('aria-expanded')!=='true')return;
+  e.stopImmediatePropagation();
+  id('close').click();
+  id('skyLayers').click();
+  panel.scrollTop=fromLayer.scroll;
+  fromLayer.el.focus({preventScroll:true});
+  fromLayer=null;
+},true);
+})();
+</script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/astronomy.js"></script>
 <script src="vendor/satellite.js"></script>
@@ -498,12 +665,14 @@
 {
   "imports": {
     "./js/astronomy.js": "./js/astronomy.js?v=deep2",
-    "./js/settings.js": "./js/settings.js?v=labels1",
+    "./js/settings.js": "./js/settings.js?v=windows1",
+    "./js/satellites.js": "./js/satellites.js?v=windows1",
+    "./js/shared-sky.js": "./js/shared-sky.js?v=windows1",
     "./js/geodata.js": "./js/geodata.js?v=932379b",
-    "./js/renderer.js": "./js/renderer.js?v=labels1",
+    "./js/renderer.js": "./js/renderer.js?v=windows1",
     "./js/trajectory.js": "./js/trajectory.js?v=932379b"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=labels1"></script>
+<script type="module" src="js/app.js?v=windows1"></script>
 </body></html>

@@ -11,21 +11,51 @@
 #sharedDialog .pair{display:block;width:160px;margin:auto;color:#ffddbb;filter:drop-shadow(0 0 7px #fbb98480)}
 #sharedTitle{font:normal 30px Georgia,serif;margin:3px 0}
 #sharedDialog p{font:italic 16px Georgia,serif;margin:6px 0 20px;color:#c0d5ed}
-#sharedForm{text-align:left}
-#sharedForm label{font-size:13px;min-height:32px}
-#sharedForm label[for=otherSkyCode]{margin-top:14px}
-#sharedForm input{background:#040e1d77;border:1px solid var(--line);border-radius:11px;width:100%;min-width:0;padding:12px;cursor:text;font:16px monospace;letter-spacing:.08em}
+#sharedForm{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;text-align:left}
+#sharedForm .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#sharedForm #copySky{height:44px;padding:0 12px;border-radius:11px}
+#codePrivacy{margin:0;line-height:1.5}
+#sharedDialog #mySkyCode{font-size:clamp(13px,4.1vw,16px);letter-spacing:.025em}
+#sharedError{overflow-wrap:anywhere}
+@media(max-width:370px){
+  #sharedDialog{padding:14px}
+  #sharedDialog #sharedTitle{font-size:24px}
+  #sharedDialog p{margin-bottom:12px}
+  #sharedDialog .pair{height:36px}
+}
+#sharedForm label{font-size:13px;min-height:0;line-height:18px}
+#sharedForm label[for=otherSkyCode]{margin-top:12px}
+#sharedForm input{background:#040e1d77;border:1px solid var(--line);border-radius:11px;width:100%;min-width:0;height:44px;padding:0 12px;cursor:text;font:16px monospace;letter-spacing:.025em}
 #mySkyCode{color:var(--mint)}
 #sharedDialog button{min-height:44px}
-#copySky,#sharedModes{background:var(--surface);color:var(--mint)}
-#connectSky{margin-top:16px;width:100%;background:var(--mint);color:#082129;font-weight:600}
+#copySky{background:var(--surface);color:var(--mint)}
+#connectSky{margin-top:8px;width:100%;background:var(--mint);color:#082129;font-weight:600}
 #sharedError{color:#ffd39e}
 #sharedError:empty{display:none}
-#ourName{display:block;color:#ffddbb;font:normal 24px Georgia,serif;margin-bottom:6px}
-#sharedModes{border-radius:14px;padding:3px;margin:18px 0 12px}
-#sharedModes button{flex:1}
-#sharedResult .row:last-child{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+#panel #sharedResult{padding:0;border:0;margin:0}
+#sharedResult>.row{padding-left:8px;color:var(--dim);font-size:13px}
+#sharedResult button{min-height:44px}
+#changeCode{color:var(--mint);padding-inline:8px}
+#sharedModes>label{cursor:pointer;gap:12px;padding-block:6px;border-radius:10px}
+#sharedModes>label:hover,#sharedModes>label:has(:checked){background:var(--surface)}
+#sharedModes>label:has(:checked){color:var(--mint)}
+#sharedModes input{width:18px;height:18px;flex:none;margin-left:auto}
+#sharedModes svg{width:23px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;color:var(--dim)}
+#sharedModes label:has(:checked) svg{color:inherit}
+#sharedModes small{font-size:12px;margin:0}
+#sharedModes>small{margin:8px}
+#sharedSummary{margin:8px 8px 0;padding-top:10px;border-top:1px solid var(--line)}
+#ourName{display:block;color:#ffddbb;font-weight:600;margin-bottom:2px}
+#sharedMenuError{color:#ffd39e}
+#sharedMenuError:empty{display:none}
+#sharedModes .row{margin-top:10px}
+@media(max-height:620px){
+  #sharedSummary{margin-top:4px;padding-top:6px}
+  #sharedModes>small{margin-block:4px}
+  #sharedModes .row{margin-top:6px}
+}
 #leaveShared{color:#ffc3bc}
+#applyShared{flex:1;background:var(--mint);color:#082129;font-weight:600}
 #sharedMoment{position:fixed;top:calc(50% + 45px);left:50%;transform:translateX(-50%);width:min(96vw,460px);text-align:center;pointer-events:none;color:white;text-shadow:0 2px 6px #050919,0 0 20px #020715}
 #momentStar{display:block;font:normal clamp(27px,4vw,36px) Georgia,serif;letter-spacing:.025em}
 #momentText{display:block;margin-top:8px;line-height:1.6;font-size:14px;white-space:pre-line}

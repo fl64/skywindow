@@ -43,3 +43,57 @@ test('Pages waits for opt-in and rejects an invalid orbit download',async t=>{
   await page.waitForSelector('#detail[open]');
   assert.equal(await page.textContent('#objectName'),'Sirius');
 });
+
+test('satellites move between worker frames and stop on pause',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const viewer=process.env.SKYWINDOW_URL || 'http://127.0.0.1:8787';
+  for(const width of [1280,360]) {
+    const page=await browser.newPage({viewport:{width,height:720}});
+    page.setDefaultTimeout(12000);
+    const rows=await (await page.request.get(new URL('/data/satellites.json',viewer).href)).json();
+    await page.clock.install({time:new Date(rows[0].EPOCH.replace(/Z?$/,'Z'))});
+    await page.addInitScript(()=>{
+      localStorage.setItem('skywindow.v1',JSON.stringify({lat:52,lng:13,city:false,ground:false,
+        satellites:true,az:180,alt:45,autoAlt:false,windowMode:false,effects:false}));
+      // Observe the first marker of each draw within the same orbit response.
+      window.samples=[];
+      window.Worker=class extends Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener('message',e=>{
+            if(e.data.type==='frame') samples.push([]);
+          });
+        }
+      };
+      const ctx=CanvasRenderingContext2D.prototype,{arc,fill,drawImage}=ctx;
+      let first=false,position;
+      ctx.drawImage=function(...args){
+        if(this.canvas.isConnected) first=true;
+        return drawImage.apply(this,args);
+      };
+      ctx.arc=function(...args){
+        if(first && this.canvas.isConnected) position=args.slice(0,2).join(',');
+        return arc.apply(this,args);
+      };
+      ctx.fill=function(...args){
+        if(first && this.canvas.isConnected && ['#70fadb','#9eb5cf'].includes(this.fillStyle)) {
+          samples.at(-1)?.push(position);
+          first=false;
+        }
+        return fill.apply(this,args);
+      };
+    });
+    await page.goto(viewer);
+    await page.waitForFunction(()=>samples.some(group=>new Set(group).size>=3));
+    await page.click('#clock');
+    const before=await page.evaluate(()=>samples.length);
+    await page.click('[data-rate="0"]');
+    await page.waitForFunction(n=>samples.length>n && samples.at(-1).length>0,before);
+    await page.click('#close');
+    await page.mouse.move(50,65,{steps:10});
+    await page.waitForFunction(()=>samples.at(-1).length>=2);
+    assert.equal(await page.evaluate(()=>new Set(samples.at(-1)).size),1);
+    await page.close();
+  }
+});

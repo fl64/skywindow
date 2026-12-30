@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import A from '../vendor/astronomy.js';
-import {skyCode,readCode,distanceKm,zenith,elevationSine,commonStars,remainingMinutes,sharedOpacity} from '../js/shared-sky.js';
+import {camera,rad} from '../js/projection.js';
+import {windowCode,readWindow,windowMatch,windowStars,nextWindow,skyCode,readCode,distanceKm,zenith,elevationSine,commonStars,remainingMinutes,sharedOpacity} from '../js/shared-sky.js';
 import {directionAt} from '../js/search.js';
 import {load} from '../js/settings.js';
 
@@ -63,4 +64,72 @@ test('new sites start with both maps and saved choices survive',t=>{
   t.after(()=>{delete globalThis.localStorage;});
   const saved=load();
   assert.ok(!saved.city && !saved.ground && !saved.roads);
+});
+
+const frame={az:180,alt:45,fov:90};
+test('window codes preserve rounded geometry, reject typos and omit observer details',()=>{
+  const text=windowCode({...site,floor:99,lat:52.0123,heights:{7:42}},frame,16/9);
+  assert.equal(text,windowCode(site,frame,16/9));
+  assert.deepEqual(readWindow(text.toLowerCase()),{...site,...frame,vertical:58.7});
+  assert.match(text,/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/);
+  const old='W1-4TSG0M50W417212C12C-NN';
+  const compact='4TSG-0714-WA4S-2C41';
+  assert.deepEqual(readWindow(old),readWindow(compact.replaceAll('-',' ')));
+  assert.equal(windowCode(readWindow(old),readWindow(old),1),compact);
+  for(const value of [skyCode(site),'',text.slice(1),text+'0',old.replace('W1','W3'),compact.slice(0,-1)+'0',text.slice(0,-1)+'!']) {
+    assert.equal(readWindow(value),null);
+  }
+  assert.equal(readCode(text),null);
+});
+
+test('compact codes keep angular precision across the full Home range',()=>{
+  for(const lat of [-85,85]) for(const lng of [-180,180]) {
+    for(const az of [0,204.8,359.9]) for(const alt of [-85,0,90]) for(const fov of [.1,125]) {
+      const view={lat,lng,az,alt,fov};
+      assert.deepEqual(readWindow(windowCode(view,view,1)),{...view,vertical:fov});
+    }
+  }
+});
+
+test('both window planes agree with independent screen projections across north',()=>{
+  const a={...site,az:355,alt:35,fov:70,vertical:45},b={...paris,az:8,alt:25,fov:47,vertical:75};
+  const match=windowMatch(A,a,b,date),reverse=windowMatch(A,b,a,date);
+  function inside(frame,star) {
+    const [az,alt]=directionAt(A,star,frame)(date);
+    const h=Math.tan(frame.vertical*rad/2)/Math.tan(frame.fov*rad/2);
+    const xy=camera(frame,1,h)(az,alt);
+    return !!xy && alt>=0 && xy[0]>=0 && xy[0]<=1 && xy[1]>=0 && xy[1]<=h;
+  }
+  let hits=0;
+  for(let i=0;i<500;i++) {
+    const z=Math.sin(i*.25),r=Math.cos(i*.25),star={v:[r*Math.cos(i),r*Math.sin(i),z]};
+    const expected=inside(a,star) && inside(b,star);
+    assert.equal(match(star.v),expected);
+    assert.equal(reverse(star.v),expected);
+    if(expected) hits++;
+  }
+  assert.ok(hits>0 && hits<500);
+});
+
+test('scan finds the first sampled match, respects limits and stops on cancellation',async()=>{
+  const star={v:[1,0,0],mag:2,seed:1};
+  const at=directionAt(A,star,site);
+  let t=+date;
+  while(at(new Date(t))[1]<15) t+=3600000;
+  const [az,alt]=at(new Date(t));
+  const window={...site,az,alt,fov:1,vertical:1};
+  const stars=[{...star,mag:5,seed:2},star],view={limit:4};
+  const ctrl=new AbortController();
+  const result=await nextWindow(A,stars,window,window,new Date(t-600000),view,ctrl.signal);
+  assert.equal(+result.time,t);
+  assert.equal(result.best,star);
+  assert.equal(result.count,1);
+  const match=windowMatch(A,window,window,new Date(t));
+  assert.equal(windowStars(stars,match,{fullCatalog:true}).count,2);
+  assert.equal(sharedOpacity({mode:'windows',match,strength:1},star),1);
+  assert.ok(sharedOpacity({mode:'windows',match,strength:1},{...star,v:[-1,0,0]})<.2);
+  const opposite={...window,az:(az+180)%360,alt:-alt};
+  assert.equal(await nextWindow(A,stars,window,opposite,date,view,ctrl.signal),undefined);
+  ctrl.abort();
+  assert.equal(await nextWindow(A,stars,window,window,new Date(t-600000),view,ctrl.signal),undefined);
 });

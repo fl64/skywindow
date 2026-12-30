@@ -4,7 +4,7 @@ import {atmosphere,visibility,skyPixels,css} from './atmosphere.js';
 import {groundLayer} from './ground.js';
 import {drawArc,movingMarker} from './trajectory.js';
 import {categories} from './deep-space.js';
-import {sharedOpacity} from './shared-sky.js';
+import {sharedOpacity,sharedMatch} from './shared-sky.js';
 const tau=2*Math.PI;
 // Smooth, independent noise bands represent visual scintillation, not measured seeing.
 function noise(seed,t) {
@@ -155,9 +155,9 @@ export function renderer(canvas) {
       }
     }
     b.globalAlpha=1;
-    const tour=view.tour,compare=!!tour || view.shared?.mode==='sky';
+    const tour=view.tour,compare=!!tour || !!view.shared;
     const gold=tour?.color || '#ffbc59',gray='#b3bdc8';
-    const weight=p=>tour && p.seed?(tour.ids.has(p.seed)?1:.12):sharedOpacity(view.shared,p);
+    const weight=(p,match)=>tour && p.seed?(tour.ids.has(p.seed)?1:.12):sharedOpacity(view.shared,p,match);
     sky.faint(view,w,h,(star,x,y)=>{
       if(covered(x,y)) return;
       const at=sky.horizontal(star.v);
@@ -166,13 +166,14 @@ export function renderer(canvas) {
       if(opacity<.01) return;
       const zoom=clamp(60/view.fov,1,3),strength=Math.pow(.61,p.mag-6);
       const size=(.78+.65*strength)*Math.sqrt(zoom);
-      const alpha=weight(p);
-      const highlight=tour && alpha===1;
+      const match=view.shared && sharedMatch(view.shared,p);
+      const alpha=weight(p,match);
+      const highlight=view.shared?match:tour && alpha===1;
       b.globalAlpha=opacity*clamp(.65*strength*zoom,highlight?.52:.085,1)*alpha;
-      b.fillStyle=compare?(alpha===1?gold:gray):p.color;
+      b.fillStyle=compare?(highlight?gold:gray):p.color;
       const width=highlight?Math.max(size,1.6):size;
       b.fillRect(x-width/2,y-width/2,width,width);
-      objects.push(p);
+      if(!view.shared || highlight) objects.push(p);
     });
     b.globalAlpha=1;
     const strength=view.focusStrength ?? Number(!!view.focus);
@@ -183,9 +184,10 @@ export function renderer(canvas) {
       const [x,y]=pos;
       if(x<0||y<0||x>w||y>h) continue;
       const own=strength && (view.highlights?view.highlights.get(p.figure)?.alpha || 0:Number(p.figure===view.focus));
-      const alpha=weight(p);
-      const paired=compare && !p.body && alpha===1;
-      const muted=compare && alpha<1;
+      const match=view.shared && sharedMatch(view.shared,p);
+      const alpha=weight(p,match);
+      const paired=view.shared?match:compare && !p.body && alpha===1;
+      const muted=compare && !paired && !p.body;
       const opacity=visibility(light,p)*alpha*(p.seed?1-.18*Math.max(0,strength-own):1);
       if(opacity<.01) continue;
       b.globalAlpha=opacity;
@@ -207,7 +209,8 @@ export function renderer(canvas) {
       }
       b.globalAlpha=1;
       if(covered(x,y)) continue;
-      objects.push({...p,x,y});
+      // Grey context stars must not compete for captions, hover or touch.
+      if(!view.shared || paired) objects.push({...p,x,y});
       if(view.science && view.info && view.skyInfo && p.body) {
         caption(view,p,view.bodyNames && p.name,x+r+6,y-5,darkInk?'#142942':'#ffe5b6');
       }
@@ -336,12 +339,12 @@ export function renderer(canvas) {
       if(x<0 || x>w || y<0 || y>h || covered(x,y)) continue;
       const galaxy=p.layer==='galaxies';
       const color=galaxy?'#9ee3ff':darkInk?'#713d24':'#dfaa83';
-      const r=galaxy?clamp(3+30/view.fov,3,7):holeRadius(p.mass,view.holeScale);
+      const r=galaxy?clamp(3+30/view.fov,6,7):holeRadius(p.mass,view.holeScale);
       b.beginPath();
       if(galaxy) {
-        b.ellipse(x,y,r,r*.52,-.55,0,tau);
-        b.strokeStyle='#132239';b.lineWidth=2.6;b.stroke();
-        b.strokeStyle=color;b.lineWidth=1.2;b.stroke();
+        b.ellipse(x,y,r,r*.6,-.55,0,tau);
+        b.strokeStyle='#071329';b.lineWidth=3.6;b.stroke();
+        b.strokeStyle=color;b.lineWidth=1.6;b.stroke();
       } else {
         b.arc(x,y,r,0,tau);
         b.fillStyle='#13122742';b.fill();

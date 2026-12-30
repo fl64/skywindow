@@ -22,6 +22,7 @@ for(const width of [320,1280]) test('Discover, switch tours and leave at '+width
   await page.goto(viewer);
   await page.waitForSelector('#discover:enabled');
   assert.ok(await page.locator('nav').evaluate(n=>n.scrollWidth<=n.clientWidth));
+  if(mobile && await page.locator('body.idle').count()) await page.touchscreen.tap(160,220);
   if(mobile) await press('#discover');
   else await page.press('#discover','Enter');
   await press('#timeTour');
@@ -62,7 +63,9 @@ for(const width of [320,1280]) test('Discover, switch tours and leave at '+width
   assert.ok(!await page.evaluate(()=>localStorage['skywindow.v1'].includes('1990')));
   if(!mobile) {
     await press('#clock');await press('[data-rate="0"]');await press('#close');
-    await press('#layers');await press('#cleanSky');
+    await press('#skyLayers');
+    if(await page.isHidden('#cleanSky')) await press('#layers');
+    await press('#cleanSky');
     assert.ok(await page.locator('#tour').evaluate(el=>el.hidden));
     await press('#cleanSky');await press('#close');
     assert.ok(await page.isVisible('#tour'));
@@ -74,6 +77,9 @@ for(const width of [320,1280]) test('Discover, switch tours and leave at '+width
   await press('#sharedSky');
   await page.fill('#otherSkyCode','S4K6-GA2C');
   await press('#connectSky');
+  assert.equal(await page.getAttribute('#discover','aria-pressed'),'true');
+  assert.ok(await page.isChecked('#ourStar'));
+  await press('#applyShared');
   assert.ok(await page.isHidden('#tour'));
   await press('#discover');
   await press('#nearTour');await press('#applyTour');

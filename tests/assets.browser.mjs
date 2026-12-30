@@ -47,8 +47,9 @@ test('a normal reload replaces cached menu assets without clearing preferences',
   assert.equal(await page.evaluate(()=>window.oldMenu),undefined);
   await page.waitForSelector('#find:enabled');
   await page.click('#layers');
-  assert.equal(await page.locator('#menu button').count(),6);
-  assert.equal(await page.locator('#menu svg').first().evaluate(svg=>svg.getBoundingClientRect().width),21);
+  const topics=page.locator('#menu button:visible');
+  assert.deepEqual(await topics.evaluateAll(nodes=>nodes.map(node=>node.dataset.topic)),['site','visual','stars']);
+  assert.deepEqual(await topics.locator('svg').evaluateAll(nodes=>nodes.map(svg=>svg.getBoundingClientRect().width)),[20,20,20]);
   assert.ok(await page.isChecked('#galaxies'));
   await page.waitForFunction(()=>/valid orbits|Orbit update failed/.test(document.querySelector('#status').textContent));
   assert.ok(requests.includes('/data/satellites.json'));
@@ -73,7 +74,7 @@ test('a normal reload replaces cached menu assets without clearing preferences',
 });
 
 test('Pages reload opens Shared Sky with the previous modules cached',async t=>{
-  const modules=['app','settings','renderer','geodata','trajectory'];
+  const modules=['app','settings','renderer','geodata','trajectory','satellites','shared-sky'];
   const prefix='/skywindow/';
   let legacy=true;
   const server=createServer(async(req,res)=>{

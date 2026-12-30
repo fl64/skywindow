@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {skyCode} from '../js/shared-sky.js';
+import {skyCode,readWindow,windowCode} from '../js/shared-sky.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const viewer=process.env.SKYWINDOW_URL || 'http://127.0.0.1:8787';
 const site={lat:52,lng:13,az:180,alt:45,autoAlt:false,fov:90,windowMode:false,satellites:false,lines:'off'};
@@ -41,6 +41,7 @@ test('the heart works during camera flight',async t=>{
   await page.click('#sharedSky');
   await page.fill('#otherSkyCode',code);
   await page.click('#connectSky');
+  await page.click('#applyShared');
   await page.waitForSelector('#sharedSky[aria-pressed=true]');
   await page.mouse.move(400,200);
   await page.click('#sharedSky',{timeout:1400});
@@ -78,18 +79,29 @@ for(const width of [320,1280]) test('exchange, star, sky and return at '+width,a
   const press=id=>width===320?page.tap(id):page.click(id);
   await page.press('#sharedSky','Enter');
   assert.match(await page.innerText('#sharedDialog'),/Under the same stars/);
-  assert.equal(await page.inputValue('#mySkyCode'),skyCode(site));
+  const mine=await page.inputValue('#mySkyCode');
+  assert.equal(mine,windowCode(site,site,width/page.viewportSize().height));
+  assert.equal(await page.locator('#codeModes').count(),0);
+  assert.ok(await page.locator('#mySkyCode').evaluate(input=>{
+    const copy=document.querySelector('#copySky').getBoundingClientRect();
+    const box=input.getBoundingClientRect();
+    return input.scrollWidth<=input.clientWidth && box.height===copy.height && box.top===copy.top &&
+      getComputedStyle(input).paddingLeft===getComputedStyle(document.querySelector('#otherSkyCode')).paddingLeft;
+  }));
   assert.ok(await page.locator('#sharedDialog').evaluate(el=>el.clientWidth>=el.scrollWidth));
   await press('#copySky');
-  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),skyCode(site));
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),mine);
   await page.fill('#otherSkyCode','bad');
   await page.press('#otherSkyCode','Enter');
   assert.match(await page.innerText('#sharedError'),/Check/);
   await page.fill('#otherSkyCode',skyCode({lat:-52,lng:-167}));
   await press('#connectSky');
-  assert.match(await page.innerText('#sharedError'),/No stars|No clear/);
+  await press('#applyShared');
+  assert.match(await page.innerText('#sharedMenuError'),/No stars|No clear/);
+  await press('#changeCode');
   await page.fill('#otherSkyCode',code);
   await page.press('#otherSkyCode','Enter');
+  await press('#applyShared');
   await page.waitForSelector('#sharedMoment');
   assert.equal(await page.innerText('#momentStar'),'Arcturus');
   assert.match(await page.innerText('#momentText'),/831 km/);
@@ -98,9 +110,15 @@ for(const width of [320,1280]) test('exchange, star, sky and return at '+width,a
   await page.waitForSelector('#tip');
   assert.match(await page.innerText('#tip'),/Arcturus/);
   await press('#sharedSky');
+  assert.ok(await page.isHidden('#ourWindows'));
   assert.match(await page.innerText('#ourTime'),/10 h 15 min/);
   assert.match(await page.innerText('#ourCount'),/above both horizons/);
   await press('#ourSky');
+  await press('#close');
+  await press('#sharedSky');
+  assert.ok(await page.isChecked('#ourStar'));
+  await press('#ourSky');
+  await press('#applyShared');
   await page.mouse.move(width/2,middle);
   await page.waitForFunction(()=>document.querySelector('#tip').textContent.includes('Above both horizons'));
   await page.mouse.down();await page.mouse.move(width/2+55,middle);await page.mouse.up();
@@ -109,7 +127,7 @@ for(const width of [320,1280]) test('exchange, star, sky and return at '+width,a
   assert.equal(stored.az,180);
   assert.ok(!JSON.stringify(stored).includes(code));
   await press('#sharedSky');
-  assert.equal(await page.getAttribute('#ourSky','aria-pressed'),'true');
+  assert.ok(await page.isChecked('#ourSky'));
   await press('#leaveShared');
   await page.waitForFunction(()=>document.querySelector('#zoom').getAttribute('aria-valuetext')==='90.0 degrees wide');
   assert.equal(await page.getAttribute('#sharedSky','aria-pressed'),'false');
@@ -142,4 +160,130 @@ for(const mode of ['both','off','offline']) test('setup maps '+mode,async t=>{
   if(mode==='both') await page.waitForSelector('[data-layer="city"]:checked');
   for(const key of ['city','ground']) assert.equal(await page.isChecked('[data-layer="'+key+'"]'),mode==='both');
   assert.deepEqual(calls.sort(),expected);
+});
+
+test('two observers compare Home, keep gold targets and ignore grey stars',async t=>{
+  const {page,calls}=await open(t,1280);
+  const {page:phone,calls:mobileCalls}=await open(t,320);
+  const read=async p=>{
+    await p.click('#sharedSky');
+    assert.ok(await p.locator('#sharedDialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    return p.inputValue('#mySkyCode');
+  };
+  const remote=await read(phone);
+  const local=await read(page);
+  assert.notEqual(remote,local);
+  assert.equal(readWindow(remote).vertical>readWindow(local).vertical,true);
+  await phone.fill('#otherSkyCode',local);
+  await phone.click('#connectSky');
+  assert.ok(await phone.isHidden('#sharedDialog'));
+  assert.ok(await phone.isVisible('#panel #sharedResult'));
+  assert.match(await phone.innerText('label:has(#ourWindows)'),/In both views.*both saved Home views/s);
+  await phone.tap('#ourWindows');
+  assert.equal(await phone.getAttribute('#sharedSky','aria-pressed'),'false');
+  await phone.tap('#applyShared');
+  await phone.waitForSelector('#sharedSky[aria-pressed=true]');
+  await phone.click('#sharedSky');
+  assert.ok(await phone.locator('#applyShared').evaluate(button=>
+    button.getBoundingClientRect().bottom<=document.querySelector('#panel').getBoundingClientRect().bottom));
+  const first=await phone.innerText('#ourName');
+  const count=await phone.innerText('#ourCount');
+  assert.match(count,/in both views/);
+  await page.keyboard.press('Escape');
+  await page.click('#layers');
+  await page.click('#toggle-site');
+  await page.click('#saveView');
+  await page.press('#bearing','ArrowRight');
+  await page.click('#close');
+  assert.equal(await read(page),local);
+  await page.fill('#otherSkyCode',remote);
+  await page.click('#connectSky');
+  assert.ok(await page.isChecked('#ourStar'));
+  await page.press('#applyShared','Enter');
+  await page.click('#sharedSky');
+  await page.click('#ourSky');
+  await page.click('#applyShared');
+  await page.click('#sharedSky');
+  assert.ok(await page.isChecked('#ourSky'));
+  await page.click('#ourWindows');
+  await page.click('#applyShared');
+  await page.waitForSelector('#sharedSky[aria-pressed=true]');
+  await page.click('#sharedSky');
+  assert.equal(await page.innerText('#ourName'),first);
+  assert.equal(await page.innerText('#ourCount'),count);
+  await page.click('#leaveShared');
+  await page.setViewportSize({width:720,height:920});
+  assert.equal(await read(page),local);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.waitForSelector('#sharedSky:enabled');
+  assert.equal(await read(page),local);
+  assert.equal(await page.inputValue('#otherSkyCode'),'');
+  assert.ok(!await page.evaluate(code=>JSON.stringify(localStorage).includes(code),remote));
+  assert.deepEqual([...calls,...mobileCalls],[]);
+});
+
+test('a grey star has no pointer or touch target and no Science label',async t=>{
+  const {page}=await open(t,1280);
+  const samples=await page.evaluate(async site=>{
+    const {catalog,sky}=await import('/js/astronomy.js');
+    const {renderer}=await import('/js/renderer.js');
+    const {presentation,load}=await import('/js/settings.js');
+    const view={...presentation(load()),...site,science:true,effects:false,eye:1.5};
+    const chart=sky(await catalog(),view,new Date('2026-03-20T23:00Z'));
+    const star=chart.points.find(p=>p.name==='Arcturus');
+    [view.az,view.alt]=star.at;
+    const canvas=document.createElement('canvas'),draw=renderer(canvas);
+    const ctx=CanvasRenderingContext2D.prototype,original=ctx.fillText;
+    const result=[];
+    try {
+      for(const shared of [null,{mode:'windows',match:()=>false,strength:1},
+        {mode:'star',seed:-1,strength:1},{mode:'sky',up:star.v.map(x=>-x),strength:1},
+        {mode:'windows',match:()=>true,strength:1},null]) {
+        const labels=[];
+        ctx.fillText=function(text,...args){labels.push(text);return original.call(this,text,...args);};
+        view.shared=shared;
+        draw.background(view,chart,null,0);
+        draw.frame(view,[]);
+        result.push([draw.nearest(640,360,true)?.name,draw.nearest(640,360,false)?.name,labels.includes(star.name)]);
+      }
+    } finally {ctx.fillText=original;}
+    return result;
+  },site);
+  const visible=['Arcturus','Arcturus',true],hidden=[undefined,undefined,false];
+  assert.deepEqual(samples,[visible,hidden,hidden,hidden,visible,visible]);
+});
+
+test('opposite windows cancel or finish without moving the observer',async t=>{
+  const {page,calls}=await open(t,320);
+  const before=await page.innerText('#heading');
+  await page.click('#sharedSky');
+  const opposite=windowCode(site,{az:0,alt:-45,fov:10},1);
+  await page.fill('#otherSkyCode',opposite);
+  await page.click('#connectSky');
+  await page.click('#ourWindows');
+  await page.click('#applyShared');
+  await page.waitForSelector('#applyShared:disabled');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isHidden('#panel'));
+  await page.tap('#sharedSky');
+  assert.ok(await page.isEnabled('#applyShared'));
+  assert.ok(await page.isChecked('#ourStar'));
+  await page.click('#changeCode');
+  await page.fill('#otherSkyCode','bad');
+  await page.click('#connectSky');
+  assert.match(await page.innerText('#sharedError'),/Check/);
+  await page.fill('#otherSkyCode',opposite);
+  await page.click('#connectSky');
+  await page.click('#ourWindows');
+  await page.click('#applyShared');
+  await page.waitForSelector('#sharedMenuError:text("No match")');
+  await page.tap('#close');
+  assert.equal(await page.innerText('#heading'),before);
+  assert.equal(await page.getAttribute('#sharedSky','aria-pressed'),'false');
+  await page.tap('#sharedSky');
+  await page.tap('#ourSky');
+  await page.tap('#applyShared');
+  await page.waitForSelector('#sharedSky[aria-pressed=true]');
+  assert.deepEqual(calls,[]);
 });

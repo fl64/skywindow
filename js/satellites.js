@@ -114,3 +114,51 @@ export function positions(records,view,date,includeBelow=false) {
   }
   return result;
 }
+
+// Local range vectors stay continuous across north and directly overhead.
+function localVector([az,alt],distance) {
+  const horizontal=distance*Math.cos(alt*rad);
+  return [horizontal*Math.sin(az*rad),horizontal*Math.cos(az*rad),distance*Math.sin(alt*rad)];
+}
+
+function motion(previous,current,range,output) {
+  const [x,y,z]=localVector(current,range);
+  const [a,b,c]=previous;
+  return fraction=>{
+    const east=x+(x-a)*fraction,north=y+(y-b)*fraction,up=z+(z-c)*fraction;
+    output[0]=(Math.atan2(east,north)/rad+360)%360;
+    output[1]=Math.atan2(up,Math.sqrt(east*east+north*north))/rad;
+    return up>=0;
+  };
+}
+
+// Reuse display coordinates between draws. Keep both worker samples intact.
+export function movingSatellites(previous,current,interval) {
+  if(!(interval>0 && interval<=1500)) return ()=>current;
+  const before=new Map(previous.map(p=>[p.id,p]));
+  const rows=current.map(p=>{
+    const old=before.get(p.id);
+    if(!old) return {marker:p};
+    const marker={...p,at:[...p.at]};
+    const move=motion(localVector(old.at,old.distance),p.at,p.distance,marker.at);
+    let tail;
+    if(old.past && p.past) {
+      marker.past=[...p.past];
+      tail=motion(localVector(old.past,1),p.past,1,marker.past);
+    }
+    return {marker,move,tail};
+  });
+  const visible=[];
+  return elapsed=>{
+    if(elapsed<=0) return current;
+    // Limit prediction if the next orbit update is late.
+    const fraction=Math.min(elapsed,750)/interval;
+    visible.length=0;
+    for(const row of rows) {
+      if(row.move && !row.move(fraction)) continue;
+      row.tail?.(fraction);
+      visible.push(row.marker);
+    }
+    return visible;
+  };
+}

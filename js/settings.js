@@ -48,6 +48,7 @@ export function load() {
     if(h && typeof h.autoAlt==='boolean' && typeof h.windowMode==='boolean' &&
       [['az',0,360],['alt',-85,89.99],['ceiling',15,60],['fov',1,125]].every(
         ([k,min,max])=>Number.isFinite(h[k]) && h[k]>=min && h[k]<=max)) view.home=viewpoint(h);
+    if(view.home && Number.isFinite(h.aspect) && h.aspect>0) view.home.aspect=h.aspect;
     if (view.lng === null) view.lat=null;
   } catch { /* Storage may be disabled. */ }
   return view;
