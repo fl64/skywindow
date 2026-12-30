@@ -118,6 +118,8 @@ For older records without addresses, use the button to update buildings and addr
 
 ## Satellites
 
+Enable Satellites in Layers. Press **S** in the sky view to mark each visible satellite with a faint turquoise ring. The rings follow the dots for 10 seconds, then fade out over 2 seconds. Press **S** again to restart the timer. The timer runs even when the sky clock is paused.
+
 The dashed line connects you to the satellite. The solid line shows its height above a spherical Earth. A line through Earth means the satellite is below the horizon. Orbital speed is inertial. The approximate period uses the mean motion in revolutions per day.
 
 Mission categories and launch dates come from [GCAT, J. McDowell](https://planet4589.org/space/gcat/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We select identifiers, dates and categories from the [payload table](https://planet4589.org/space/gcat/tsv/cat/psatcat.tsv). Download it and run `python3 -B scripts/build-missions.py psatcat.tsv` to rebuild the supplement. We match both identifiers. A mission type does not imply operational status. See [SpaceX](https://www.spacex.com/sites/starbase) and [NASA](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/).

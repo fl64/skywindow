@@ -1447,6 +1447,7 @@ function paint() {
     if(!arrival.hidden) scene.captions.push(arrival.firstElementChild.getBoundingClientRect());
   }
   if(hint) hint.box=null;
+  scene.satelliteHighlight=highlightAlpha;
   const count=draw.frame(scene,sats);
   $('skyLoading').hidden=true;
   if(!data) return;
@@ -1712,11 +1713,18 @@ $('saveView').onclick=()=>{
 };
 $('restoreView').onclick=()=>{closePanel();$('home').click();};
 $('liveTime').onclick=()=>$('now').click();
+let highlightStart,highlightFrom=0,highlightAlpha=0;
 window.onkeydown=e=>{
   if(document.querySelector('dialog[open]')) return;
   if(!$('setup').hidden) {
     if(e.key==='Escape' && view.lat!==null) ($('legend').hidden?$('cancel'):$('exitMap')).click();
     return;
+  }
+  if(e.code==='KeyS' && view.satellites && !e.repeat && !e.isComposing && !e.defaultPrevented &&
+      !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
+      !e.target.isContentEditable && !e.target.matches('input,select,textarea')) {
+    highlightStart=performance.now();
+    highlightFrom=highlightAlpha;
   }
   if(e.key==='/' && !e.target.matches('input,select')) {e.preventDefault();$('find').click();return;}
   if(e.key==='Escape' && !panel.hidden) closePanel();
@@ -2028,6 +2036,15 @@ async function refreshCatalogs() {
   }
 }
 function animate(now) {
+  // Use real time even when the sky clock is paused. Only fades need extra frames.
+  if(highlightStart!==undefined) {
+    const elapsed=Math.max(0,now-highlightStart);
+    const rise=highlightFrom+(1-highlightFrom)*Math.min(1,elapsed/300);
+    const alpha=view.satellites?Math.min(rise,clamp((12000-elapsed)/2000,0,1)):0;
+    if(alpha!==highlightAlpha) pending=true;
+    highlightAlpha=alpha;
+    if(elapsed>=12000 || !view.satellites) highlightStart=undefined;
+  }
   const interval=rate>1 || view.effects?45:view.satellites?100:1000;
   if(flight) {
     const t=(now-flight.start)/flight.duration;

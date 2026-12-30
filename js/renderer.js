@@ -490,6 +490,16 @@ export function renderer(canvas) {
         ctx.fillStyle=light.day>.56?'#112e45':tint;ctx.fillText(text,x+8,y-7);
       }
     }
+    if(view.satelliteHighlight && drawn.size) {
+      ctx.save();ctx.beginPath();
+      ctx.strokeStyle='#70fadb';ctx.lineWidth=1;ctx.globalAlpha=.52*view.satelliteHighlight;
+      for(let i=objects.length;i<visible.length;i++) {
+        const {id,x,y}=visible[i];
+        if(view.flare?.id===id) continue;
+        ctx.moveTo(x+7,y);ctx.arc(x,y,7,0,tau);
+      }
+      ctx.stroke();ctx.restore();
+    }
     if(view.flare) flarePath(view.flare);
     if(view.arc) {
       for(const {left,right,top,bottom} of view.captions || []) {

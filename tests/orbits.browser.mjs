@@ -27,6 +27,7 @@ test('Pages waits for opt-in and rejects an invalid orbit download',async t=>{
   await page.waitForSelector('#find:enabled');
   await page.tap('#skyLayers');
   const layer='[data-layer="satellites"]';
+  await page.keyboard.press('s');
   assert.equal(await page.isChecked(layer),false);
   assert.deepEqual(calls,[]);
   for(let i=0;i<2;i++) {
@@ -66,26 +67,40 @@ test('satellites move between worker frames and stop on pause',async t=>{
           });
         }
       };
-      const ctx=CanvasRenderingContext2D.prototype,{arc,fill,drawImage}=ctx;
-      let first=false,position;
+      const ctx=CanvasRenderingContext2D.prototype,{arc,fill,drawImage,stroke}=ctx;
+      let position;
       ctx.drawImage=function(...args){
-        if(this.canvas.isConnected) first=true;
+        if(this.canvas.id==='sky') window.frame={dots:[],rings:[],alpha:0};
         return drawImage.apply(this,args);
       };
-      ctx.arc=function(...args){
-        if(first && this.canvas.isConnected) position=args.slice(0,2).join(',');
-        return arc.apply(this,args);
+      ctx.arc=function(x,y,r,...args){
+        if(this.canvas.id==='sky') {
+          position=[x,y].join(',');
+          if(r===7) frame.rings.push(position);
+        }
+        return arc.call(this,x,y,r,...args);
+      };
+      ctx.stroke=function(...args){
+        if(this.canvas.id==='sky' && this.strokeStyle==='#70fadb') frame.alpha=this.globalAlpha;
+        return stroke.apply(this,args);
       };
       ctx.fill=function(...args){
-        if(first && this.canvas.isConnected && ['#70fadb','#9eb5cf'].includes(this.fillStyle)) {
-          samples.at(-1)?.push(position);
-          first=false;
+        if(this.canvas.id==='sky' && ['#70fadb','#9eb5cf'].includes(this.fillStyle)) {
+          if(!frame.dots.length) samples.at(-1)?.push(position);
+          frame.dots.push(position);
         }
         return fill.apply(this,args);
       };
     });
     await page.goto(viewer);
     await page.waitForFunction(()=>samples.some(group=>new Set(group).size>=3));
+    await page.keyboard.press('s');
+    await page.waitForFunction(()=>frame.alpha>0 && frame.rings.length>0);
+    const moving=await page.evaluate(()=>frame);
+    assert.deepEqual(moving.rings,moving.dots);
+    await page.waitForFunction(first=>frame.rings.length && frame.rings[0]!==first,moving.rings[0]);
+    const next=await page.evaluate(()=>frame);
+    assert.deepEqual(next.rings,next.dots);
     await page.click('#clock');
     const before=await page.evaluate(()=>samples.length);
     await page.click('[data-rate="0"]');
@@ -94,6 +109,32 @@ test('satellites move between worker frames and stop on pause',async t=>{
     await page.mouse.move(50,65,{steps:10});
     await page.waitForFunction(()=>samples.at(-1).length>=2);
     assert.equal(await page.evaluate(()=>new Set(samples.at(-1)).size),1);
+
+    await page.clock.fastForward(12500);
+    const saved=await page.evaluate(()=>localStorage['skywindow.v1']);
+    const alpha=()=>page.evaluate(()=>frame.alpha);
+    await page.dispatchEvent('#query','keydown',{code:'KeyS',key:'s'});
+    await page.dispatchEvent('#sky','keydown',{code:'KeyS',key:'s',ctrlKey:true});
+    await page.clock.fastForward(500);
+    assert.equal(await alpha(),0);
+    await page.keyboard.press('s');
+    await page.clock.fastForward(500);
+    const {dots,rings,alpha:full}=await page.evaluate(()=>frame);
+    assert.ok(dots.length>0);
+    assert.deepEqual(rings,dots);
+    assert.ok(full>0 && full<1);
+    await page.clock.fastForward(9400);
+    assert.equal(await alpha(),full);
+    await page.clock.fastForward(1100);
+    const fading=await alpha();
+    assert.ok(fading>0 && fading<full);
+    await page.dispatchEvent('#sky','keydown',{code:'KeyS',key:'ы'});
+    await page.clock.fastForward(1500);
+    assert.equal(await alpha(),full);
+    await page.clock.fastForward(10600);
+    assert.equal(await alpha(),0);
+    assert.deepEqual(await page.evaluate(()=>frame.rings),[]);
+    assert.equal(await page.evaluate(()=>localStorage['skywindow.v1']),saved);
     await page.close();
   }
 });
