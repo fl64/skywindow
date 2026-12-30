@@ -76,6 +76,14 @@ The full catalog option removes the magnitude filter. The local catalog contains
 The sky model ignores clouds, light pollution and atmospheric refraction. Celestial keeps stars visible by day. Natural hides them in daylight. Deep Night removes sunlight.
 The app enlarges the Sun and Moon. Twinkling simulates changes in brightness near the horizon.
 
+### Sky ruler
+
+Shift-click a visible object, then click a different object. Press Escape in the sky or select × above the dock to clear either step. Shift-click again after a complete pair to start over. Clean sky hides the ruler. Reloading clears it.
+
+Short arrows indicate apparent direction, not speed. Hover for the usual path. A mint line and ↓ mean the angle decreases. Amber and ↑ mean it increases. A steady angle does not mean the objects are stationary. Physical separation is approximate and requires both ranges.
+
+The next minimum is an estimate in simulation time. The search samples each second for one minute for satellite pairs or a satellite and another object. Otherwise it samples every two minutes for two hours. It can miss short events. It does not check future visibility or predict a transit.
+
 ## Sky catalogs
 
 Galaxies and Black holes are off by default. In Explore or Science, enable either layer independently of Stars. Blue ellipses mark galaxies and groups. Copper rings mark black hole systems. These symbols show catalog directions, not observed shapes, sizes or light. Clean sky hides the symbols. The sky style does not simulate their optical visibility.
@@ -156,6 +164,8 @@ Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) an
 - [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy) and [satellite.js 6.0.1](https://github.com/shashwatak/satellite-js): MIT. [Leaflet 1.9.4](https://leafletjs.com/): BSD. See `vendor/` for licenses.
 
 ## Checks
+
+Run `node --test tests/ruler.browser.mjs` with Google Chrome and Node 24 against the local viewer. For the camera baseline alone, run `node --test --test-name-pattern=pan tests/ruler.browser.mjs`.
 
 ```sh
 for f in js/*.js; do node --check "$f" || exit 1; done

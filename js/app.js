@@ -16,8 +16,12 @@ import {windowCode,readWindow,windowMatch,windowStars,nextWindow,skyCode,readCod
 import {worldHosts,visibleHosts,worldStory} from './worlds.js';
 import {tours,story,orderStars,candidates,nextStar} from './discover.js';
 import {categories,deepCatalogs} from './deep-space.js';
-const trajectory=selection(),pathCache=prediction();
+import {ruler} from './ruler.js';
+const trajectory=selection(),pathCache=prediction(),measure=ruler();
 const $=id=>document.getElementById(id);
+$('clearRuler').onclick=()=>{
+  measure.clear();$('ruler').hidden=true;pending=true;
+};
 const pages=location.hostname.endsWith('.github.io');
 const view=load(), draw=renderer($('sky'));
 if(pages) {
@@ -901,6 +905,10 @@ function discoverOptions() {
   return form.querySelector('input[name=tourMode]:checked');
 }
 $('tourFilter').onclick=()=>$('discover').click();
+$('startRuler').onclick=()=>{
+  if(view.cleanSky) return tourMessage('Select Restore overlays in Layers first.');
+  closePanel();measure.start();pending=true;
+};
 form.oninput=draftTour;
 form.onsubmit=e=>{
   e.preventDefault();
@@ -1448,7 +1456,16 @@ function paint() {
   }
   if(hint) hint.box=null;
   scene.satelliteHighlight=highlightAlpha;
+  if(measure.active && !scene.cleanSky) {
+    scene.ruler=measure.frame(scene,+date,orbitRevision,message=>worker?.postMessage({...message,site:siteFor(scene)}));
+  }
   const count=draw.frame(scene,sats);
+  if(scene.ruler) {
+    const {title,text}=scene.ruler;
+    if($('rulerNames').textContent!==title) $('rulerNames').textContent=title;
+    if($('rulerValues').textContent!==text) $('rulerValues').textContent=text;
+    $('ruler').hidden=false;
+  } else if(!$('ruler').hidden) $('ruler').hidden=true;
   $('skyLoading').hidden=true;
   if(!data) return;
   tooltip(true);
@@ -1728,7 +1745,8 @@ window.onkeydown=e=>{
   }
   if(e.key==='/' && !e.target.matches('input,select')) {e.preventDefault();$('find').click();return;}
   if(e.key==='Escape' && !panel.hidden) closePanel();
-  else if(e.key==='Escape' && tour) endTour();
+  else if(e.key==='Escape' && !e.repeat && !$('ruler').hidden) $('clearRuler').click();
+  else if(e.key==='Escape' && !e.repeat && tour) endTour();
   else if(e.key==='Escape' && shared) leaveShared();
 };
 $('fullscreen').hidden=!document.fullscreenEnabled;
@@ -1810,7 +1828,9 @@ canvas.onpointerup=e=>{
     if(!data) return;
     const item=draw.nearest(e.clientX,e.clientY,!touch);
     if(!item) return;
-    action=()=>inspectObject(item);
+    if(!view.cleanSky && e.button===0 && (e.shiftKey || measure.waiting)) {
+      action=()=>{measure.pick(item);pointer=null;tooltip();pending=true;};
+    } else action=()=>inspectObject(item);
   }
   // Opening a dialog on touch release can send the same tap's click to a new button.
   if(touch) tapAction=action;
@@ -1898,7 +1918,7 @@ function satelliteFrame(scene,date) {
 }
 function receive({data:{type,key,result,error,camera}}) {
   if(type==='trajectory') {
-    if(pathCache.receive(key,result) && result) pending=true;
+    if(measure.receive(key,result) || pathCache.receive(key,result) && result) pending=true;
     return;
   }
   if(type==='pass') {

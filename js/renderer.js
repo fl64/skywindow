@@ -3,6 +3,7 @@ import {skyline,heightSource,outline} from './horizon.js';
 import {atmosphere,visibility,skyPixels,css} from './atmosphere.js';
 import {groundLayer} from './ground.js';
 import {drawArc,movingMarker} from './trajectory.js';
+import {drawRuler} from './ruler.js';
 import {categories} from './deep-space.js';
 import {sharedOpacity,sharedMatch} from './shared-sky.js';
 const tau=2*Math.PI;
@@ -508,6 +509,7 @@ export function renderer(canvas) {
       view.arc.marker=movingMarker(view.arc.subject,visible);
       drawArc(ctx,view.arc,project,w,Math.min(h,horizon),covered,labels,light.day>.56 && !light.celestial);
     }
+    if(view.ruler) drawRuler(ctx,view.ruler,visible,project,labels);
     ctx.restore();
     if(profile) {
       // Tint the opaque surface without rebuilding the depth buffer on clock ticks.

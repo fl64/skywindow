@@ -237,6 +237,12 @@ dialog .row button[aria-label=Close],#close{min-width:44px;font-size:20px}
 #center,#track{background:#93eedc21;color:var(--mint);flex:1;margin-bottom:12px}
 #stopTrack{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:92vw;color:var(--mint);background:#091c2bf2;border:1px solid #93eedc88;border-radius:20px}
 #trackingName{overflow:hidden;text-overflow:ellipsis}
+#ruler{max-width:min(100%,390px);padding:4px 4px 4px 14px}
+#ruler>div{min-width:0}
+#rulerNames{display:block;color:var(--mint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rulerValues{margin:0;white-space:pre-line;font-size:12px;font-variant-numeric:tabular-nums}
+#clearRuler{flex:none;width:44px;min-height:44px;font-size:20px}
+body:has(#panel:not([hidden])) #ruler{display:none}
 #stopTrack strong{border-left:1px solid #93eedc66;padding-left:12px;color:white}
 @media(max-width:450px){#stopTrack{font-size:11px}}
 

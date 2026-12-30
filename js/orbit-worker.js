@@ -7,11 +7,14 @@ import {obstruction} from './search.js';
 import {sampleArc} from './trajectory.js';
 
 let records=[];
-function trajectory({id,time,site}) {
+function trajectory({id,time,site,includeRange}) {
   const record=records.find(r=>r.id===id);
   if(!record) return null;
   const view={...site,trails:false,tails:false,litOnly:false};
-  return sampleArc(time,1000,date=>positions([record],view,date,true)[0]?.at);
+  return sampleArc(time,1000,date=>{
+    const p=positions([record],view,date,true)[0];
+    return includeRange && p?[...p.at,p.distance]:p?.at;
+  });
 }
 function frame({time,site}) {
   const valid=records.filter(r=>Math.abs(time-r.epoch)<lifetime);
