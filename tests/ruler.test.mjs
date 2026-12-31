@@ -76,6 +76,21 @@ test('Discover can cancel before picking; hidden orbit ranges come from the curr
   assert.ok(r.active);
 });
 
+test('each new endpoint replaces the oldest and discards late orbit replies',()=>{
+  globalThis.Astronomy=Astronomy;
+  const r=ruler(),requests=[];
+  const frame=()=>r.frame(view,Date.UTC(2026,1,1),1,m=>requests.push(m));
+  r.start();r.pick(sat);r.pick(star);
+  assert.equal(frame().title,'B ↔ A');
+  const next={name:'C',seed:43,v:[0,1,0]};
+  r.pick(next);r.pick({...next});
+  assert.equal(frame().title,'A ↔ C');
+  assert.equal(r.receive(requests[0].key,{}),false);
+  assert.match(frame().text,/90°/);
+  r.clear();r.start();
+  assert.equal(frame().pair.length,0);
+});
+
 test('Moon and a star have different angular rates and two apparent directions',()=>{
   globalThis.Astronomy=Astronomy;
   const r=ruler(),time=Date.UTC(2026,11,27,1,40,40);

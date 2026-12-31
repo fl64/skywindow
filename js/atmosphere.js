@@ -53,7 +53,7 @@ export function visibility(light,p) {
   if(p.body==='Moon') return .25+.75*Math.sqrt(p.phase);
   if(!light.natural) return 1;
   const v=unit(p.at);
-  const extinction=light.extinction?1.7*(1-smooth(0,25,p.at[1])):0;
+  const extinction=light.extinction?1.7*(1-smooth(0,25,Math.abs(p.at[1]))):0;
   const glare=light.sunlight*4*Math.max(0,dot(v,light.solar))**12;
   const moon=light.moonlight*(.4+2.6*Math.max(0,dot(v,light.lunar))**22);
   const limit=7.6-14*smooth(-17,5,light.elevation)-extinction-glare-moon;
@@ -73,16 +73,17 @@ export function skyPixels(light,view,width,height,aspect) {
     for(let x=0;x<width;x++) {
       const right=(2*(x+.5)/width-1)*half;
       const inv=1/Math.sqrt(1+right*right+vertical*vertical);
-      const east=(forward*sx+right*cx)*inv,north=(forward*cx-right*sx)*inv,u=Math.max(0,up*inv);
-      const ds=clamp(east*solar[0]+north*solar[1]+u*solar[2],-1,1);
-      const dm=clamp(east*lunar[0]+north*lunar[1]+u*lunar[2],-1,1);
+      const east=(forward*sx+right*cx)*inv,north=(forward*cx-right*sx)*inv,verticalRay=up*inv;
+      const u=view.fullSky?Math.abs(verticalRay):Math.max(0,verticalRay);
+      const ds=clamp(east*solar[0]+north*solar[1]+verticalRay*solar[2],-1,1);
+      const dm=clamp(east*lunar[0]+north*lunar[1]+verticalRay*lunar[2],-1,1);
       const gold=twilight*Math.exp(-4*(1-ds)-u*3);
       const belt=twilight*Math.max(0,-ds)**3*Math.exp(-((u-.17)**2)*90);
       const shadow=twilight*Math.max(0,-ds)**3*Math.exp(-((u-.04)**2)*270);
       const sun=sunlight*(.32*Math.exp(-6*(1-ds))+.65*Math.exp(-135*(1-ds)));
       const moon=moonlight*(.05+.22*Math.exp(-18*(1-dm))+.36*Math.exp(-190*(1-dm)));
       const low=Math.exp(-u*(8-3*light.haze)),high=smooth(.04,1,u);
-      const band=light.galaxy && u>0 && light.elevation<-5 ? light.galaxy(east,north,u)*
+      const band=light.galaxy && u>0 && light.elevation<-5 ? light.galaxy(east,north,verticalRay)*
         smooth(0,.23,u)*(1-smooth(-17,-5,light.elevation))*(1-.64*moonlight) : 0;
       const k=(y*width+x)*4;
       for(let j=0;j<3;j++) {

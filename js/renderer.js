@@ -1,4 +1,4 @@
-import {camera,clamp,rad} from './projection.js';
+import {camera,clamp,framing,rad} from './projection.js';
 import {skyline,heightSource,outline} from './horizon.js';
 import {atmosphere,visibility,skyPixels,css} from './atmosphere.js';
 import {groundLayer} from './ground.js';
@@ -18,7 +18,7 @@ function noise(seed,t) {
   return sample(n)*(1-u*u*(3-2*u))+sample(n+1)*u*u*(3-2*u);
 }
 export function scintillation(seed,time,elevation) {
-  const air=1/Math.sqrt(.025+Math.sin(rad*elevation));
+  const air=1/Math.sqrt(.025+Math.abs(Math.sin(rad*elevation)));
   return Math.exp(Math.min(.38,.09*air)*(.75*noise(seed,time*6.7)+.42*noise(seed+7919,time*2.1)));
 }
 export function renderer(canvas) {
@@ -111,7 +111,10 @@ export function renderer(canvas) {
       c.setTransform(scale,0,0,scale,0,0);c.textAlign='left';
       c.font='12px system-ui';c.lineWidth=.8;
     }
-    project=camera(view,w,h);horizon=Math.max(0,project(view.az,0)[1]);labels=[];objects=[];
+    project=camera(view,w,h);
+    // At either pole the horizon is outside the perspective projection.
+    horizon=view.fullSky?h:Math.max(0,h/2+w/2*Math.tan(view.alt*rad)/Math.tan(view.fov*rad/2));
+    labels=[];objects=[];
     light=atmosphere(view,sky);
     const windowLight=view.windows?Math.round(12*clamp(-light.elevation/8,0,1))/16:0;
     const key=[w,h,windowLight,view.alt,view.az,view.fov,view.eye,view.haze,view.hazeAmount,view.perspective,JSON.stringify(view.heights)].join('/');
@@ -124,7 +127,7 @@ export function renderer(canvas) {
       edges=outline(home,view,w,h);
       previous=buildings;profileKey=key;
     }
-    const texture=[w,h,view.alt,view.az,view.fov,light.elevation,light.solar,light.lunar,
+    const texture=[w,h,view.fullSky,view.alt,view.az,view.fov,light.elevation,light.solar,light.lunar,
       light.sunlight,light.moonlight,light.haze,light.celestial,view.milkyWay].join('/');
     if(texture!==skyKey) {
       const pixels=skyPixels(light,view,air.width,air.height,w/h);
@@ -135,8 +138,8 @@ export function renderer(canvas) {
     const darkInk=light.day>.56 && !light.celestial;
     b.save();b.beginPath();b.rect(0,0,w,horizon);b.clip();
     if(view.grid) {
-      for(let el=10;el<90;el+=10) path(b,Array.from({length:179},(_,i)=>[view.az+i-89,el]),'#a4d6ff23');
-      for(let az=0;az<360;az+=15) path(b,Array.from({length:46},(_,i)=>[az,i*2]),'#a4d6ff1a');
+      for(let el=view.fullSky?-80:10;el<90;el+=10) path(b,Array.from({length:view.fullSky?361:179},(_,i)=>[view.az+i-89,el]),'#a4d6ff23');
+      for(let az=0;az<360;az+=15) path(b,Array.from({length:view.fullSky?91:46},(_,i)=>[az,i*2-(view.fullSky?90:0)]),'#a4d6ff1a');
     }
     if(view.lines!=='off') for(const [name,paths] of sky.lines) {
       const focus=view.highlights?view.highlights.get(name)?.alpha || 0:Number(name===view.focus);
@@ -159,15 +162,16 @@ export function renderer(canvas) {
     const tour=view.tour,compare=!!tour || !!view.shared;
     const gold=tour?.color || '#ffbc59',gray='#b3bdc8';
     const weight=(p,match)=>tour && p.seed?(tour.ids.has(p.seed)?1:.12):sharedOpacity(view.shared,p,match);
+    const zoom=clamp(60/view.fov,1,3);
     sky.faint(view,w,h,(star,x,y)=>{
       if(covered(x,y)) return;
       const at=sky.horizontal(star.v);
       const p={...star,at,x,y};
       const opacity=visibility(light,p);
       if(opacity<.01) return;
-      const zoom=clamp(60/view.fov,1,3),strength=Math.pow(.61,p.mag-6);
+      const strength=Math.pow(.61,p.mag-6);
       const size=(.78+.65*strength)*Math.sqrt(zoom);
-      const match=view.shared && sharedMatch(view.shared,p);
+      const match=view.shared && at[1]>=0 && sharedMatch(view.shared,p);
       const alpha=weight(p,match);
       const highlight=view.shared?match:tour && alpha===1;
       b.globalAlpha=opacity*clamp(.65*strength*zoom,highlight?.52:.085,1)*alpha;
@@ -179,13 +183,13 @@ export function renderer(canvas) {
     b.globalAlpha=1;
     const strength=view.focusStrength ?? Number(!!view.focus);
     for(const p of sky.points) {
-      if(p.at[1]<0 || (p.body?!view.planets:!view.showStars || !view.fullCatalog && p.mag>view.limit)) continue;
+      if((!view.fullSky && p.at[1]<0) || (p.body?!view.planets:!view.showStars || !view.fullCatalog && p.mag>view.limit)) continue;
       const pos=project(...p.at);
       if(!pos) continue;
       const [x,y]=pos;
       if(x<0||y<0||x>w||y>h) continue;
       const own=strength && (view.highlights?view.highlights.get(p.figure)?.alpha || 0:Number(p.figure===view.focus));
-      const match=view.shared && sharedMatch(view.shared,p);
+      const match=view.shared && p.at[1]>=0 && sharedMatch(view.shared,p);
       const alpha=weight(p,match);
       const paired=view.shared?match:compare && !p.body && alpha===1;
       const muted=compare && !paired && !p.body;
@@ -312,7 +316,7 @@ export function renderer(canvas) {
       b.lineCap='round';b.lineJoin='round';
       for(const rows of view.deepRows) for(const item of rows) {
         const at=sky.horizontal(item.v);
-        if(at[1]<0) continue;
+        if(!view.fullSky && at[1]<0) continue;
         const pos=project(...at);
         if(!pos) continue;
         const [x,y]=pos;
@@ -535,6 +539,17 @@ export function renderer(canvas) {
         const center=dock?.left>=102?dock.top+dock.height/2:
           dock?.height?dock.top-52:h-(w<=800?178:134);
         ctx.translate(54,center);
+        dot(ctx,0,0,46,'#071323bf');
+        ctx.strokeStyle='#c2dfed42';ctx.stroke();
+        function sector({az,fov},size,color) {
+          const axis=(az-90)*rad,half=fov*rad/2;
+          ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,size,axis-half,axis+half);ctx.closePath();
+          ctx.fillStyle=color+'30';ctx.fill();
+          ctx.strokeStyle=color;ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.arc(0,0,size,axis-half,axis+half);ctx.stroke();
+        }
+        if(view.home) sector(framing(view.home,view.home.aspect || w/h,1),44,'#ffd184');
+        sector(view,36,'#79f8df');
         let radius=1;
         for(const row of home) for(const [x,y] of row.ring) radius=Math.max(radius,Math.hypot(x,y));
         ctx.strokeStyle='#b9ffefaa';ctx.lineWidth=1.3;
@@ -543,7 +558,9 @@ export function renderer(canvas) {
           for(const [x,y] of row.ring) ctx.lineTo(39*x/radius,-39*y/radius);
           ctx.stroke();
         }
-        ctx.rotate(view.az*rad);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-14);ctx.stroke();
+        ctx.rotate(view.az*rad);ctx.strokeStyle='#79f8df';
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-36);ctx.stroke();
+        dot(ctx,0,0,4,'#071323');
         dot(ctx,0,0,2.6,'#a1f4dd');
       }
       ctx.restore();
@@ -552,7 +569,7 @@ export function renderer(canvas) {
       ctx.save();ctx.font='11px monospace';ctx.textAlign='center';
       for(let a=0;a<360;a+=5) {
         const p=project(a,0);if(!p) continue;
-        const y=Math.min(h-32,horizon);
+        const y=view.fullSky?p[1]:Math.min(h-32,horizon);
         ctx.fillStyle='#c0d8e5bb';ctx.fillRect(p[0],y,1,a%15?4:9);
         if(a%15===0) ctx.fillText(['N','NE','E','SE','S','SW','W','NW'][a/45] || a+'°',p[0],y+23);
       }

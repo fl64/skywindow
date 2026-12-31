@@ -237,6 +237,11 @@ dialog .row button[aria-label=Close],#close{min-width:44px;font-size:20px}
 #center,#track{background:#93eedc21;color:var(--mint);flex:1;margin-bottom:12px}
 #stopTrack{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:92vw;color:var(--mint);background:#091c2bf2;border:1px solid #93eedc88;border-radius:20px}
 #trackingName{overflow:hidden;text-overflow:ellipsis}
+#panel .rulerSwitch{gap:12px;padding-block:8px;cursor:pointer;border-bottom:1px solid var(--line)}
+.rulerSwitch svg{width:23px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;color:var(--dim)}
+.rulerSwitch input{margin-left:auto}
+.rulerSwitch small{display:block;margin:0;font-size:12px}
+.rulerSwitch:has(:checked),.rulerSwitch:has(:checked) svg{color:var(--mint)}
 #ruler{max-width:min(100%,390px);padding:4px 4px 4px 14px}
 #ruler>div{min-width:0}
 #rulerNames{display:block;color:var(--mint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -297,6 +302,9 @@ nav.bar #clock{min-width:78px;padding-inline:6px;align-content:center}
 #panel #layerList{padding:0;margin:0;border:0}
 #panel #layerList label{min-height:46px}
 #layerList label{cursor:pointer;gap:14px;border-radius:10px}
+#panel label.sphere{border-radius:10px;padding-block:7px;cursor:pointer}
+#panel label.sphere:has(:checked){background:#79f8df12}
+#panel label.sphere small{display:block;margin:2px 0 0;color:var(--dim);line-height:1.35}
 #layerList label:hover{background:var(--surface)}
 #panel #layerList>b{display:block;color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:10px 8px 3px;border-top:1px solid var(--line)}
 #layerList #layerPrivacy{display:block;margin:4px 8px 6px;font-size:11px}

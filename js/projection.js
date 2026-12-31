@@ -34,7 +34,7 @@ export function zoomAt(view,fov,x,y,width,height) {
   const pitch=Math.asin(clamp(up/Math.hypot(1,dy*after),-1,1));
   // Stay on the same side of the pole when the ray passes above the zenith.
   const angle=forward<0?Math.sign(up)*Math.PI-pitch:pitch;
-  const alt=clamp((angle-Math.atan(dy*after))/rad,-85,Math.max(85,view.alt));
+  const alt=clamp((angle-Math.atan(dy*after))/rad,view.fullSky?-90:-85,view.fullSky?90:Math.max(85,view.alt));
   const next=Math.cos(alt*rad)-dy*after*Math.sin(alt*rad);
   // At the tilt stop the ray can cross the pole. Do not turn halfway around.
   const turn=dx===0 || forward*next<0?0:Math.atan2(dx*before,forward)-Math.atan2(dx*after,next);

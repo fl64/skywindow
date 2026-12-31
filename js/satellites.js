@@ -73,7 +73,7 @@ export function positions(records,view,date,includeBelow=false) {
     const state=S.propagate(rec,t),p=state?.position;
     if (!p || !Number.isFinite(p.x+p.y+p.z)) return null;
     const h=S.ecfToLookAngles(site,S.eciToEcf(p,S.gstime(t)));
-    if (!includeBelow && !(h.elevation>=0)) return null;
+    if (!includeBelow && !(h.elevation>=(view.fullSky?-Math.PI/2:0))) return null;
     const dot=(p.x*solar.x+p.y*solar.y+p.z*solar.z)/length;
     // Cylindrical Earth shadow; ignores penumbra and attitude of solar panels.
     const shadow=dot<0 && p.x*p.x+p.y*p.y+p.z*p.z-dot*dot<6371**2;
@@ -99,7 +99,7 @@ export function positions(records,view,date,includeBelow=false) {
     const past=new Date(+date-2000);
     if(view.tails && Math.abs(+past-epoch)<lifetime) {
       const previous=locate(rec,past);
-      if(previous && previous.at[1]>=0 && !(view.litOnly && previous.shadow)) p.past=previous.at;
+      if(previous && (view.fullSky || previous.at[1]>=0) && !(view.litOnly && previous.shadow)) p.past=previous.at;
     }
     const trail=[];
     if (view.trails) for(let t=0;t<=120;t+=5) {
@@ -133,7 +133,7 @@ function motion(previous,current,range,output) {
 }
 
 // Reuse display coordinates between draws. Keep both worker samples intact.
-export function movingSatellites(previous,current,interval) {
+export function movingSatellites(previous,current,interval,fullSky=false) {
   if(!(interval>0 && interval<=1500)) return ()=>current;
   const before=new Map(previous.map(p=>[p.id,p]));
   const rows=current.map(p=>{
@@ -155,7 +155,7 @@ export function movingSatellites(previous,current,interval) {
     const fraction=Math.min(elapsed,750)/interval;
     visible.length=0;
     for(const row of rows) {
-      if(row.move && !row.move(fraction)) continue;
+      if(row.move && !row.move(fraction) && !fullSky) continue;
       row.tail?.(fraction);
       visible.push(row.marker);
     }

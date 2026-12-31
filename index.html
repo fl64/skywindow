@@ -6,7 +6,7 @@
 <title>Skywindow · The sky outside your window</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=ruler1">
+<link rel="stylesheet" href="css/style.css?v=sphere1">
 <link rel="stylesheet" href="css/shared-sky.css?v=windows1">
 <link rel="stylesheet" href="css/discover.css?v=deep1">
 <style>
@@ -162,7 +162,11 @@
       </form>
     </section>
     <section id="discoverMenu" aria-labelledby="panelTitle" hidden>
-      <button id="startRuler" type="button">Sky Ruler</button>
+      <label class="rulerSwitch">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v4m4-4v2m4-2v4m4-4v2"/></g></svg>
+        <span>Sky Ruler<small>Measure between successive objects</small></span>
+        <input id="startRuler" type="checkbox" role="switch" aria-label="Sky Ruler">
+      </label>
       <form id="tourForm" autocomplete="off">
       <label><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15"/><path d="M10 30L30 10"/></svg><span>Off</span><input type="radio" name="tourMode" id="offTour" value="off" checked></label>
       <label><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" stroke-dasharray="73 5 2 5 2 7"/><path d="M20 10V20L27 24M4 13L5 22L12 17"/></svg><span>Time Machine<small>Find light from a year in your life</small></span><input type="radio" name="tourMode" id="timeTour" value="time"></label>
@@ -210,6 +214,7 @@
         </div>
       </div>
       <b>Surroundings</b>
+      <label class="sphere"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(-30 12 12)"/></svg><span>Full sky<small>Explore below the horizon</small></span><input type="checkbox" data-layer="fullSky"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M4 21V8h7v13m0-16V3h8v18M7 12v1m0 3v1m8-10v1m0 4v1m0 4v1"/></svg><span>Buildings<small id="cityState" role="status"></small></span><input type="checkbox" data-layer="city"></label>
       <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Streets and land cover<small id="groundState" role="status"></small></span><input type="checkbox" data-layer="ground"></label>
       <small id="layerPrivacy">Loading sends rounded coordinates to Overpass.</small>
@@ -348,6 +353,8 @@
     <small>Satellite brightness is an estimate. Select an object for details.</small>
       </section>
       <section id="town" aria-labelledby="toggle-town" hidden>
+    <label class="sphere"><span>Full sky<small>Hide the ground and buildings to look below the horizon.</small></span><input type="checkbox" id="fullSky"></label>
+    <div id="mapLayers">
     <small class="cleanHint" hidden>Clean sky hides your building outline. Open Layers and select Restore overlays.</small>
     <small>Map requests send coordinates rounded to 0.001° to Overpass.</small>
     <label>Buildings<input type="checkbox" id="city"></label>
@@ -384,6 +391,7 @@
     <button id="inspect">Inspect buildings on the map</button>
     <small>Select a building on the map or in the sky view to correct its height.</small>
     </details>
+    </div>
     </section>
       <section id="hours" aria-labelledby="panelTitle" hidden>
         <div class="timeGroup">
@@ -669,17 +677,21 @@ id('back').addEventListener('click',e=>{
 <script type="importmap">
 {
   "imports": {
-    "./js/astronomy.js": "./js/astronomy.js?v=deep2",
-    "./js/settings.js": "./js/settings.js?v=windows1",
-    "./js/satellites.js": "./js/satellites.js?v=windows1",
+    "./js/projection.js": "./js/projection.js?v=sphere1",
+    "./js/search.js": "./js/search.js?v=sphere1",
+    "./js/worlds.js": "./js/worlds.js?v=sphere1",
+    "./js/atmosphere.js": "./js/atmosphere.js?v=sphere1",
+    "./js/astronomy.js": "./js/astronomy.js?v=sphere1",
+    "./js/settings.js": "./js/settings.js?v=sphere1",
+    "./js/satellites.js": "./js/satellites.js?v=sphere1",
     "./js/shared-sky.js": "./js/shared-sky.js?v=windows1",
     "./js/geodata.js": "./js/geodata.js?v=932379b",
-    "./js/renderer.js": "./js/renderer.js?v=ruler1",
-    "./js/ruler.js": "./js/ruler.js?v=ruler2",
-    "./js/trajectory.js": "./js/trajectory.js?v=932379b"
+    "./js/renderer.js": "./js/renderer.js?v=sphere1",
+    "./js/ruler.js": "./js/ruler.js?v=sphere1",
+    "./js/trajectory.js": "./js/trajectory.js?v=sphere1"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=ruler2"></script>
+<script type="module" src="js/app.js?v=sphere1"></script>
 <script type="module" async src="js/visits.js?v=1"></script>
 </body></html>

@@ -103,8 +103,7 @@ test('Science and Explore inspect the same stars at the same zoom',async t=>{
       await page.click('#home');
       const {az,alt,fov:restored}=await page.evaluate(()=>JSON.parse(localStorage['skywindow.v1']));
       assert.deepEqual([az,alt,restored],[180,45,90]);
-      await page.click('#layers');await page.click('#toggle-stars');
-    if(!await page.isVisible('#adaptiveSelection')) await page.click('#starOptions summary');
+      await page.click('#skyLayers');await page.click('#open-showStars');
       await page.uncheck('#adaptiveSelection');await page.click('#close');
       await page.reload();await page.waitForSelector('#find:enabled');
       await page.mouse.move(...target);
@@ -113,12 +112,10 @@ test('Science and Explore inspect the same stars at the same zoom',async t=>{
     await page.close();
   }
   const mobile=await open(browser,90,360);
-  await mobile.tap('#layers');await mobile.tap('#toggle-stars');
-    if(!await mobile.isVisible('#adaptiveSelection')) await mobile.tap('#starOptions summary');
+  await mobile.tap('#skyLayers');await mobile.tap('#open-showStars');
   assert.ok(await mobile.isChecked('#adaptiveSelection'));
   await mobile.tap('#adaptiveSelection');await mobile.reload();await mobile.waitForSelector('#find:enabled');
-  await mobile.tap('#layers');await mobile.tap('#toggle-stars');
-    if(!await mobile.isVisible('#adaptiveSelection')) await mobile.tap('#starOptions summary');
+  await mobile.tap('#skyLayers');await mobile.tap('#open-showStars');
   assert.ok(!await mobile.isChecked('#adaptiveSelection'));
 });
 
@@ -210,8 +207,7 @@ test('hover bridges gaps in Leo even with the simulation paused',async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
   const page=await open(browser,90);
-  await page.click('#layers');
-  await page.click('#toggle-stars');
+  await page.click('#skyLayers');
   await page.selectOption('#lines','hover');
   await page.click('#close');
   await page.click('#clock');
@@ -252,7 +248,7 @@ test('Clean sky allows inspection and consumes a tap dismissing its controls',as
   for(const width of [1280,360]) {
     const page=await open(browser,90,width,true);
     const {target:[x,y]}=await sample(page);
-    await page.tap('#layers');
+    await page.tap('#skyLayers');
     await page.tap('#cleanSky');
     await page.tap('#close');
     await page.mouse.move(x,y);
@@ -264,8 +260,7 @@ test('Clean sky allows inspection and consumes a tap dismissing its controls',as
     assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[x,dismissY]),'sky');
     await page.touchscreen.tap(x,dismissY);
     assert.ok(await page.isHidden('#layerList') && await page.isHidden('#detail'));
-    await page.tap('#layers');
-    await page.tap('#toggle-information');
+    await page.tap('#mode');
     await page.tap('#info');
     await page.tap('#close');
     await page.mouse.move(x,y);
@@ -342,9 +337,8 @@ test('search previews a blocked bearing and distinguishes it from a clear direct
     await page.route('https://overpass-api.de/**',route=>route.fulfill({
       json:{elements:[{id:1,tags:{building:'yes',height:'70'},geometry}]}
     }));
-    await page.tap('#layers');
-    await page.tap('#toggle-town');
-    await page.tap('#city');
+    await page.tap('#skyLayers');
+    await page.tap('[data-layer="city"]');
     await page.waitForFunction(()=>document.querySelector('#area').textContent.includes('Within 700 m: 1'));
     await page.tap('#close');
     for(const name of ['Regulus','Sun']) {

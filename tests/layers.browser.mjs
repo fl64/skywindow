@@ -47,11 +47,10 @@ test('surroundings share loaded layers with Settings and recover from failed req
     await activate(ground);
     await page.waitForFunction(()=>!document.querySelector('#groundState').textContent);
     await page.keyboard.press('Escape');
-    await activate('#layers');await activate('#toggle-town');
-    for(const id of ['#city','#ground']) {
-      assert.ok(await page.isChecked(id));
-      await activate(id);
-    }
+    await activate('#skyLayers');await activate('#toggle-town');
+    for(const id of ['#city','#ground']) assert.ok(await page.isChecked(id));
+    await activate('#back');
+    for(const id of [city,ground]) await activate(id);
     await activate('#close');await activate('#skyLayers');
     for(const id of [city,ground]) {
       assert.ok(!await page.isChecked(id));

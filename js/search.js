@@ -22,6 +22,7 @@ export function searchRows(index,query,describe) {
 
 // Test the line of sight even outside the camera frustum.
 export function obstruction([az,alt],rows,view) {
+  if(view.fullSky) return '';
   if(alt<0) return 'Below the horizon';
   return blocked(az,Math.tan(alt*rad),Infinity,rows,view)?'Hidden behind a building':'';
 }

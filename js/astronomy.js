@@ -141,7 +141,7 @@ function assemble(stars,properties,extra,starDate,lines,texture,galaxies,holes,m
 let previous;
 export function sky(data,view,date) {
   const second=Math.floor(+date/1000);
-  if(previous?.data===data && previous.second===second && previous.lat===view.lat && previous.lng===view.lng) return previous.chart;
+  if(previous?.data===data && previous.second===second && previous.lat===view.lat && previous.lng===view.lng && previous.fullSky===view.fullSky) return previous.chart;
   const [stars,lines]=data;
   const observer = new A.Observer(view.lat,view.lng,0);
   const [a,b,c]=A.Rotation_EQJ_HOR(date,observer).rot;
@@ -155,7 +155,7 @@ export function sky(data,view,date) {
   for(let i=0;i<base;i++) {
     const star=stars[i];
     const at=horizontal(star.v);
-    if(at[1]>=0) points.push({...star,at});
+    if(view.fullSky || at[1]>=0) points.push({...star,at});
   }
   for (const [body,name] of Object.entries(bodies)) {
     const eq=A.Equator(body,date,observer,true,true);
@@ -180,7 +180,7 @@ export function sky(data,view,date) {
     for(let i=0;i<vectors.length;i+=3) {
       const x=vectors[i],y=vectors[i+1],z=vectors[i+2];
       const up=x*a[2]+y*b[2]+z*c[2];
-      if(up<0) continue;
+      if(!view.fullSky && up<0) continue;
       const north=x*a[0]+y*b[0]+z*c[0],east=-(x*a[1]+y*b[1]+z*c[1]);
       const ahead=north*ca+east*sa,depth=ahead*cp+up*sp;
       if(depth<=.01) continue;
@@ -196,12 +196,12 @@ export function sky(data,view,date) {
       for(const item of data[layer]) {
         if(!markerVisible(item,view.fov,view)) continue;
         const at=horizontal(item.v);
-        if(at[1]>=0) yield {...item,at};
+        if(view.fullSky || at[1]>=0) yield {...item,at};
       }
     }
   }
-  const chart={points,horizontal,faint,markers,milkyWay:data[2]?milkyWay:null,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
-  previous={data,second,lat:view.lat,lng:view.lng,chart};
+  const chart={fullSky:view.fullSky,points,horizontal,faint,markers,milkyWay:data[2]?milkyWay:null,lines:lines.map(([name,paths])=>[name,paths.map(path=>path.map(horizontal))])};
+  previous={data,second,lat:view.lat,lng:view.lng,fullSky:view.fullSky,chart};
   return chart;
 }
 

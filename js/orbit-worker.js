@@ -1,6 +1,6 @@
 import '../vendor/astronomy.js';
 import '../vendor/satellite.js';
-import {positions,lifetime} from './satellites.js';
+import {positions,lifetime} from './satellites.js?v=sphere1';
 import {camera} from './projection.js';
 import {obstruction} from './search.js';
 

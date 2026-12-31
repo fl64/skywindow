@@ -176,7 +176,7 @@ export function drawArc(ctx,arc,project,w,h,covered,labels,dark) {
     if(split<1) stroke(split,1,false);
     length+=size;
     const stamp=center+(i-mid)*step;
-    if(stamp%interval || !fade(1) || points[i][1]<0 || covered(...q)) continue;
+    if(stamp%interval || !fade(1) || (!arc.fullSky && points[i][1]<0) || covered(...q)) continue;
     if(q[0]<0 || q[0]>w || q[1]<0 || q[1]>h) continue;
     const [x,y]=q,nx=-dy/size,ny=dx/size;
     const text=new Date(stamp).toTimeString().slice(0,interval<60000?8:5);

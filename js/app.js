@@ -20,6 +20,7 @@ import {ruler} from './ruler.js';
 const trajectory=selection(),pathCache=prediction(),measure=ruler();
 const $=id=>document.getElementById(id);
 $('clearRuler').onclick=()=>{
+  $('startRuler').checked=false;
   measure.clear();$('ruler').hidden=true;pending=true;
 };
 const pages=location.hostname.endsWith('.github.io');
@@ -45,7 +46,7 @@ const controls=['deepNames','deepTypes','skyDistance','skyExtent','spectrumLabel
   'holeScale','holeAdaptive','holeCandidates','holeLabels','holeMinimum',
   'tails','allDetails','ground',...layers,'streetLights','showStars','adaptiveSelection','galaxies','blackHoles','showMagnitude','windows','milkyWay','skyInfo','satInfo','cityInfo','starNames','bodyNames','constellationNames','satNames','satRange','satLight','buildingHeight',
   'skyMode','dynamic','sunGlow','moonlight','extinction','haze','hazeAmount','perspective','fullCatalog','twinkle','glow','lines','planets','satellites','trails','litOnly','limit',
-  'effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
+  'fullSky','effects','grid','city','floor','own','addresses','distances','levels','diagnostic'];
 view.home ||= viewpoint(view);
 // Older Home records did not include the shape of the saved frame.
 view.home.aspect ??= innerWidth/innerHeight;
@@ -177,7 +178,7 @@ async function loadGround(online=false) {
 $('fetchGround').onclick=()=>{view.ground=true;persist();loadGround(true);};
 $('showRoad').onclick=async()=>{
   if(!surfaces.length && !await loadGround(true)) return;
-  if($('panel').hidden || $('town').hidden || !$('setup').hidden) return;
+  if(view.fullSky || $('panel').hidden || $('town').hidden || !$('setup').hidden) return;
   const target=nearestRoad(surfaces,view.city?blocks:[],current);
   if(!target) {
     $('roadStatus').textContent=surfaces.some(r=>r.layer==='roads' && !r.area)?
@@ -773,7 +774,7 @@ function inspectObject(target) {
       if(status!==hidden) {inspectObject(item);return;}
       $('detail').close();
       if(!$('panel').hidden) $('close').click();
-      fly({az:object.at[0],alt:clamp(object.at[1],0,89.99),autoAlt:false},item,key==='track');
+      fly({az:object.at[0],alt:view.fullSky?object.at[1]:clamp(object.at[1],0,89.99),autoAlt:false},item,key==='track');
     };
   }
   $('objectName').textContent=item.name;
@@ -894,6 +895,7 @@ function draftTour() {
   }
 }
 function discoverOptions() {
+  $('startRuler').checked=measure.active;
   endIntro();
   $('lightYear').max=new Date(skyTime()).getUTCFullYear();
   form.elements.tourMode.value=tour?.mode || 'off';
@@ -905,8 +907,15 @@ function discoverOptions() {
   return form.querySelector('input[name=tourMode]:checked');
 }
 $('tourFilter').onclick=()=>$('discover').click();
-$('startRuler').onclick=()=>{
-  if(view.cleanSky) return tourMessage('Select Restore overlays in Layers first.');
+$('startRuler').onchange=e=>{
+  if(!e.target.checked) {
+    $('clearRuler').click();
+    return;
+  }
+  if(view.cleanSky) {
+    e.target.checked=false;
+    return tourMessage('Select Restore overlays in Layers first.');
+  }
   closePanel();measure.start();pending=true;
 };
 form.oninput=draftTour;
@@ -1013,7 +1022,7 @@ function tourList(state,date,chart) {
     state.order=orderStars(data[0],state.mode);
     state.catalog=data;
   }
-  state.list=candidates(state.order,state,date,view,p=>elevationSine(up,p.v)>=0,clear);
+  state.list=candidates(state.order,state,date,view,p=>view.fullSky || elevationSine(up,p.v)>=0,clear);
   state.ids=new Set(state.list.map(p=>p.seed));
   state.minute=Math.floor(+date/60000);
   return clear;
@@ -1021,7 +1030,7 @@ function tourList(state,date,chart) {
 function tourStatus() {
   const count=tour.list.length;
   const seen=[...tour.seen].filter(id=>tour.ids.has(id)).length;
-  $('tourCount').textContent=seen+'/'+count.toLocaleString('en-GB')+(tour.mode==='time'?' above horizon':' stars');
+  $('tourCount').textContent=seen+'/'+count.toLocaleString('en-GB')+(tour.mode==='time' && !view.fullSky?' above horizon':' stars');
   $('nextStar').disabled=count<2 && (!count || tour.ids.has(tour.star.seed));
 }
 function visit(filter,advance=false) {
@@ -1365,7 +1374,7 @@ function tooltip(redraw=false) {
   if(key!==hintKey) {
     hintKey=key;
     if(item.deep) {
-      const position=el.toFixed(1)+'° above the horizon · Az '+az.toFixed(1)+'°';
+      const position=Math.abs(el).toFixed(1)+'° '+(el<0?'below':'above')+' the horizon · Az '+az.toFixed(1)+'°';
       tip.replaceChildren(deepPortrait(item,true),element('small',position));
       if(Number.isFinite(item.significance))tip.append(element('small','Gamma-ray significance · '+item.significance+' σ'));
     } else if(item.planets) {
@@ -1431,7 +1440,7 @@ function paint() {
   tourScene(scene,date,chart);
   if(scene.deepSpace) scene.deepRows=deep.active(scene);
   if(scene.own) scene.dock=dockBounds ??= dock.getBoundingClientRect();
-  draw.background(scene,chart,view.city?blocks:view.own?ownBlocks:null,rate===0?0:performance.now()/1000);
+  draw.background(scene,chart,scene.city?blocks:scene.own?ownBlocks:null,rate===0?0:performance.now()/1000);
   scene.hoverOrbit=pointer && scene.info && scene.satInfo?hoverOrbit:null;
   const snapshot=satelliteFrame(scene,date);
   let sats=snapshot?.move?.(+date-snapshot.time) ?? snapshot?.sats ?? [];
@@ -1448,7 +1457,7 @@ function paint() {
   const arc=pathCache.get(target?.trail && (!worker || !scene.satellites)?null:target,
     scene,+date,orbitRevision,message=>worker.postMessage({...message,site:siteFor(scene)}));
   if(arc && focus.alpha && (!scene.flare || arc.id!==scene.flare.id)) {
-    scene.arc={...arc,alpha:focus.alpha,subject:movingName?target:null};
+    scene.arc={...arc,fullSky:scene.fullSky,alpha:focus.alpha,subject:movingName?target:null};
     scene.captions=[];
     if(hint && !focus.leaving) scene.arc.hint=hint;
     else if(!$('tip').hidden) scene.captions.push($('tip').getBoundingClientRect());
@@ -1470,12 +1479,12 @@ function paint() {
   if(!data) return;
   tooltip(true);
   if(scene.worlds) {
-    const status=scene.worldCount+' in view · '+scene.worlds.length+' above horizon';
+    const status=scene.worldCount+' in view · '+scene.worlds.length+(scene.fullSky?' total':' above horizon');
     if($('tourCount').textContent!==status) $('tourCount').textContent=status;
   }
   $('status').textContent=!view.satellites?'Satellites hidden':orbitRequest && !records.length?'Loading orbits…':orbitError && !snapshot?'Orbit update failed.':
     !snapshot?'Calculating orbits…':!snapshot.valid?'No valid orbits within 72 hours.':
-    `${orbitError?'Refresh failed. Using previous data. ':''}CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length} above the horizon after filters · ${count} in view`;
+    `${orbitError?'Refresh failed. Using previous data. ':''}CelesTrak${records.length<10000?' · Partial catalog':''} · ${snapshot.valid} valid orbits · ${sats.length}${scene.fullSky?'':' above the horizon'} after filters · ${count} in view`;
   showTime(date);
 }
 const cleanHints=document.querySelectorAll('.cleanHint,#restoreHint');
@@ -1509,20 +1518,24 @@ function syncLayers() {
   // Keep the switch in place. Map options shows the full message.
   $('cityState').textContent=cityLoading?'Loading…':cityError?(blocks.length?'Using saved buildings':'No building data'):'';
   $('groundState').textContent=groundLoading?'Loading…':groundError?(surfaces.length?'Using saved map':'No ground data'):'';
-  $('layerPrivacy').hidden=!!(blocks.length && surfaces.length);
+  $('layerPrivacy').hidden=view.fullSky || !!(blocks.length && surfaces.length);
   $('lineState').textContent={always:'Always',hover:'On hover',off:'Off'}[visible.lines];
 }
 function sync() {
   if(tour) tour.minute=null;
   deep.load(presentation(view));
   if(!flight) current=framing(view,innerWidth,innerHeight);
+  $('mapLayers').inert=view.fullSky;
+  $('city').disabled=$('ground').disabled=view.fullSky;
+  $('tilt').min=view.fullSky?-90:-85;
+  $('tilt').max=view.fullSky?90:89.99;
   $('groundOptions').inert=!view.ground || !surfaces.length;
   $('streetLights').disabled=!view.roads;
   $('showRoad').textContent=surfaces.length?'Show nearest road':'Load and show roads';
   $('fetchGround').textContent=surfaces.length?'Update ground map':'Load ground map';
-  $('credit').hidden=!(view.ground && surfaces.length || view.city && blocks.length || view.own && ownBlocks.length);
+  $('credit').hidden=view.fullSky || !(view.ground && surfaces.length || view.city && blocks.length || view.own && ownBlocks.length);
   $('ownStatus').hidden=!view.own;
-  $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. The plan is at the lower left.':
+  $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. On the plan, gold shows Home. Mint shows your current view.':
     blocks.length?'Your point lies outside all known outlines. Check the map.':'Load buildings for this location.';
   $('info').checked=view.info;
   $('infoGroups').inert=!view.info;
@@ -1590,6 +1603,9 @@ function updateViewPreview() {
   $('bearing').setAttribute('aria-valuenow',angle);
   $('bearing').setAttribute('aria-valuetext',angle+' degrees');
   $('tilt').value=alt;
+  // Shared Home codes support tilts down to −85°.
+  $('saveView').disabled=alt< -85;
+  $('saveView').title=alt< -85?'Tilt up to −85° to save Home.':'';
   $('tiltValue').textContent=alt.toFixed(1)+'°';
   $('tilt').setAttribute('aria-valuetext',alt.toFixed(1)+' degrees');
 }
@@ -1609,6 +1625,16 @@ for(const input of layerInputs) input.oninput=()=>{
   applyControl(key);
 };
 function applyControl(key) {
+  if(key==='fullSky') {
+    if(flight) stopMotion();
+    if(!view.fullSky) {
+      for(const frame of [view,tour?.before,shared?.before]) {
+        if(frame) frame.alt=clamp(frame.alt,-85,89.99);
+      }
+    }
+    changePresentation({fullSky:view.fullSky});
+    return;
+  }
   if(key==='deepSpace' && view.deepSpace && !deepKeys.some(k=>view[k])) {
     for(const k of deepKeys) view[k]=k!=='blackHoles' || !!data?.blackHoles.length;
   }
@@ -1726,6 +1752,8 @@ $('setPlace').onclick=()=>{closePanel();map();};
 $('saveView').onclick=()=>{
   // Save the effective angles even when the initial window or a flight limits the view.
   view.home={...viewpoint({...current,windowMode:false,autoAlt:false}),aspect:innerWidth/innerHeight};
+  current.home=view.home;
+  pending=true;
   $('homeStatus').textContent=persist()?'Home view saved.':'Home is available until you reload.';
 };
 $('restoreView').onclick=()=>{closePanel();$('home').click();};
@@ -1744,9 +1772,10 @@ window.onkeydown=e=>{
     highlightFrom=highlightAlpha;
   }
   if(e.key==='/' && !e.target.matches('input,select')) {e.preventDefault();$('find').click();return;}
+  if(e.key==='Escape' && e.repeat) return;
   if(e.key==='Escape' && !panel.hidden) closePanel();
-  else if(e.key==='Escape' && !e.repeat && !$('ruler').hidden) $('clearRuler').click();
-  else if(e.key==='Escape' && !e.repeat && tour) endTour();
+  else if(e.key==='Escape' && measure.active) $('clearRuler').click();
+  else if(e.key==='Escape' && tour) endTour();
   else if(e.key==='Escape' && shared) leaveShared();
 };
 $('fullscreen').hidden=!document.fullscreenEnabled;
@@ -1813,7 +1842,7 @@ canvas.onpointermove=e=>{
   view.az=wrap(drag.az+(drag.x-e.clientX)*d);
   if(Math.abs(e.clientY-drag.y)>3 || !view.autoAlt) {
     view.autoAlt=false;
-    view.alt=clamp(Math.round(drag.alt+(e.clientY-drag.y)*d),-85,85);
+    view.alt=clamp(Math.round(drag.alt+(e.clientY-drag.y)*d),view.fullSky?-90:-85,view.fullSky?90:85);
   }
   pointer=null;pending=true;
 };
@@ -1828,7 +1857,7 @@ canvas.onpointerup=e=>{
     if(!data) return;
     const item=draw.nearest(e.clientX,e.clientY,!touch);
     if(!item) return;
-    if(!view.cleanSky && e.button===0 && (e.shiftKey || measure.waiting)) {
+    if(!view.cleanSky && e.button===0 && (e.shiftKey || measure.active)) {
       action=()=>{measure.pick(item);pointer=null;tooltip();pending=true;};
     } else action=()=>inspectObject(item);
   }
@@ -1902,7 +1931,7 @@ function siteFor(scene) {
   return {lat,lng,eye,az,alt,fov,litOnly,trails,tails:scene.tails,floor:(eye-1.5)/3+1,width:innerWidth,height:innerHeight};
 }
 function siteKey() {
-  return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.trails,view.tails,view.mode,view.cleanSky].join('/');
+  return [orbitRevision,view.lat,view.lng,current.eye,view.litOnly,view.satellites,view.city,view.fullSky,view.trails,view.tails,view.mode,view.cleanSky].join('/');
 }
 function satelliteFrame(scene,date) {
   if(!worker || !records.length || !scene.satellites) return;
@@ -1911,7 +1940,7 @@ function satelliteFrame(scene,date) {
   const camera=scene.trails?[scene.az,scene.alt,scene.fov,innerWidth,innerHeight].join('/'):'';
   if(!busy && !passPending && (age>=500 || rate>1 && age>0 || !rate && snapshot?.camera!==camera)) {
     busy=true;
-    worker.postMessage({type:'frame',key,camera,time:+date,site:siteFor(scene)});
+    worker.postMessage({type:'frame',key,camera,time:+date,site:{...siteFor(scene),fullSky:scene.fullSky}});
   }
   if(age>Math.max(1500,rate*500)) return;
   return snapshot;
@@ -1938,7 +1967,7 @@ function receive({data:{type,key,result,error,camera}}) {
   if(error) {orbitError=true;worker.terminate();worker=null;}
   else if(key===siteKey()) {
     const move=rate===1 && snapshot?.key===key
-      ?movingSatellites(snapshot.sats,result.sats,result.time-snapshot.time):null;
+      ?movingSatellites(snapshot.sats,result.sats,result.time-snapshot.time,view.fullSky):null;
     snapshot={...result,key,camera,move};
   }
   paint();
@@ -1973,7 +2002,7 @@ async function refresh() {
     const next=pages?await remoteOrbits(controller.signal):{records:await orbits(),delay};
     if(orbitRequest!==controller) return;
     if(!worker) {
-      worker=new Worker(new URL('./orbit-worker.js',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./orbit-worker.js?v=sphere1',import.meta.url),{type:'module'});
       worker.onmessage=receive;
       worker.onerror=()=>{worker.terminate();worker=null;busy=passPending=false;orbitError=true;$('pass').disabled=false;orbitMessage();paint();};
     }
@@ -2028,7 +2057,7 @@ function applyCatalog(result) {
     $(id).textContent=`${title}: `+(count?`${count.toLocaleString('en-GB')} · ${data[layer+'Date']}`:'Unavailable');
   }
   if(data.blackHoles.length) $('blackHoleStatus').textContent+=` · ${data.blackHoles.filter(p=>p.mass).length} with mass estimates`;
-  $('catalogSize').textContent=`Catalog: ${data[0].length.toLocaleString('en-GB')} stars. Faintest: ${faintest}ᵐ. The horizon and buildings hide stars.`;
+  $('catalogSize').textContent=`Catalog: ${data[0].length.toLocaleString('en-GB')} stars. Faintest: ${faintest}ᵐ. Full sky includes stars below the horizon.`;
   if(view.lat!==null) sync();
 }
 async function refreshCatalogs() {

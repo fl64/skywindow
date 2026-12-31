@@ -235,7 +235,7 @@ test('dock switches layers and modes without moving the observer',async t=>{
     assert.ok(await page.locator('#discover + #skyLayers + #mode + #now').isVisible());
     await activate('#skyLayers');
     const lines='#layerList #lines';
-    assert.equal(await page.locator('#layerList input').count(),16);
+    assert.equal(await page.locator('#layerList input').count(),17);
     await page.selectOption(lines,'always');
     assert.equal(await page.inputValue(lines),'always');
     const before=await saved();

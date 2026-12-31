@@ -105,7 +105,7 @@ test('paused hover, zoom, card, Track, Clean sky and accelerated motion',async t
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.click('#track');
   await check(page);
-  await page.click('#layers');await page.click('#cleanSky');
+  await page.click('#skyLayers');await page.click('#cleanSky');
   assert.equal(await page.evaluate(()=>frame.past),0);
   await page.click('#cleanSky');await page.click('#close');
   const before=await check(page);

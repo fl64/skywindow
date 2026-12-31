@@ -6,7 +6,7 @@ const defaults = {...appearanceDefaults,milkyWay:true,info:true,cityInfo:true,sk
   deepTypes:false,redshiftLabel:false,gammaLabel:false,
   deepSpace:false,pulsars:false,magnetars:false,quasars:false,remnants:false,radioGalaxies:false,
   showStars:true,adaptiveSelection:true,galaxies:false,blackHoles:false,showMagnitude:false,starNames:true,bodyNames:true,constellationNames:true,satNames:true,satRange:false,satLight:false,
-  ground:true,roads:true,paths:true,parking:true,water:true,green:true,yards:true,streetLights:false,
+  fullSky:false,ground:true,roads:true,paths:true,parking:true,water:true,green:true,yards:true,streetLights:false,
   windows:false,buildingHeight:false,fullCatalog:true,own:false,addresses:false,distances:false,levels:false,diagnostic:false,eyeHeight:0,heights:{},
   windowMode:true, ceiling:35, floor:1, city:true, grid:false,
   lat:null, lng:null, az:0, alt:0, autoAlt:true, fov:95, mode:'explore', cleanSky:false,
@@ -25,7 +25,7 @@ export function load() {
       if (typeof v === 'boolean' && typeof saved[k] === 'boolean') view[k]=saved[k];
     }
     for (const [k,min,max] of [['lat',-85,85],['lng',-180,180],['az',0,360],
-      ['alt',-85,89.99],['fov',1,125],['twinkle',0,150],['hazeAmount',0,100],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
+      ['alt',view.fullSky?-90:-85,view.fullSky?90:89.99],['fov',1,125],['twinkle',0,150],['hazeAmount',0,100],['floor',1,150],['eyeHeight',0,500],['ceiling',15,60]]) {
       if (Number.isFinite(saved[k]) && saved[k]>=min && saved[k]<=max) view[k]=saved[k];
     }
     if(typeof saved.deepSpace!=='boolean') view.deepSpace=view.galaxies || view.blackHoles;
@@ -46,7 +46,7 @@ export function load() {
     }
     const h=saved.home;
     if(h && typeof h.autoAlt==='boolean' && typeof h.windowMode==='boolean' &&
-      [['az',0,360],['alt',-85,89.99],['ceiling',15,60],['fov',1,125]].every(
+      [['az',0,360],['alt',-85,90],['ceiling',15,60],['fov',1,125]].every(
         ([k,min,max])=>Number.isFinite(h[k]) && h[k]>=min && h[k]<=max)) view.home=viewpoint(h);
     if(view.home && Number.isFinite(h.aspect) && h.aspect>0) view.home.aspect=h.aspect;
     if (view.lng === null) view.lat=null;
@@ -59,6 +59,7 @@ export function save(view) {
 }
 
 export function presentation(view) {
+  if(view.fullSky) view={...view,ground:false,city:false,own:false};
   if(view.deepSpace===false) view={...view,galaxies:false,blackHoles:false};
   if(view.cleanSky) return {...view,deepSpace:false,science:false,allDetails:false,galaxies:false,blackHoles:false,tails:false,info:false,grid:false,own:false,lines:'off',trails:false};
   return {...view,science:view.mode==='science'};

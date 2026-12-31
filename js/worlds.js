@@ -24,7 +24,7 @@ export function visibleHosts(hosts,chart) {
   const rows=[];
   for(const host of hosts) {
     const at=chart.horizontal(host.v);
-    if(at[1]>=0) rows.push({...host,at});
+    if(chart.fullSky || at[1]>=0) rows.push({...host,at});
   }
   return rows;
 }

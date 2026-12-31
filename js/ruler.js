@@ -61,8 +61,10 @@ export function ruler() {
     clear() {armed=false;pair=[];reset();},
     pick(item) {
       armed=false;
-      if(pair.length===1 && same(pair[0],item)) return;
-      pair=pair.length===1?[pair[0],item]:[item];reset();
+      const last=pair.at(-1);
+      if(last && same(last,item)) return;
+      pair=last?[last,item]:[item];
+      reset();
     },
     receive(key,arc) {
       const path=paths.find(p=>p.pending===key);

@@ -78,7 +78,7 @@ The app enlarges the Sun and Moon. Twinkling simulates changes in brightness nea
 
 ### Sky ruler
 
-Shift-click a visible object, then click a different object. Press Escape in the sky or select × above the dock to clear either step. Shift-click again after a complete pair to start over. Clean sky hides the ruler. Reloading clears it.
+Turn on Sky Ruler in Discover or Shift-click the first object. Select another object to measure the pair. Each new selection starts from the previous endpoint. Selecting the same endpoint again keeps the pair. Turn the switch off, press Escape in the sky or select × above the dock to stop and clear both points. Press Escape again to leave an active Discover filter. Clean sky hides the ruler. Reloading clears it.
 
 Short arrows indicate apparent direction, not speed. Hover for the usual path. A mint line and ↓ mean the angle decreases. Amber and ↑ mean it increases. A steady angle does not mean the objects are stationary. Physical separation is approximate and requires both ranges.
 
@@ -108,7 +108,9 @@ The browser stores your location and settings in local storage. Other people wit
 The map requests tiles from OpenStreetMap. Turning on Buildings, Streets and land cover or Roads without saved data, or requesting map data explicitly, sends a location to [Overpass](https://overpass-api.de/).
 The browser rounds the coordinates to three decimal places for this request. It uses your exact position locally.
 
-Open Settings → Surroundings. Enable Streets and land cover to load the ground map. Select Roads and map data → Load and show roads to find a street from your floor. With saved map data, select Show nearest road. The viewer samples road centerlines every two meters and checks the loaded buildings. Home restores your view. Select Load ground map to load streets and land cover without moving the camera. Drag the sky upward to look down. The browser stores ground features separately. Update ground map requests fresh data. Panning and zoom use local data. When editing a building height, save it locally or use × to discard the edit. A tap outside preserves the draft.
+In Layers → Surroundings, turn on Full sky to explore both hemispheres. Drag up to look straight down. The switch is also in Map options. It hides the ground, buildings and building plan without changing your layer choices. Turn it off to restore them. Search, Discover, Track, paths and the ruler work below the horizon. Negative altitude still means the Earth blocks the real view. Shared Sky, local passes and flare predictions use physical horizons. To save Home, keep the tilt at or above −85°.
+
+Open Layers → Map options. Enable Streets and land cover to load the ground map. Select Roads and map data → Load and show roads to find a street from your floor. With saved map data, select Show nearest road. The viewer samples road centerlines every two meters and checks the loaded buildings. Home restores your view. Select Load ground map to load streets and land cover without moving the camera. Drag the sky upward to look down. The browser stores ground features separately. Update ground map requests fresh data. Panning and zoom use local data. When editing a building height, save it locally or use × to discard the edit. A tap outside preserves the draft.
 
 The ground layer uses mapped ways. It estimates road widths by type when numeric widths are absent. It excludes bridges, tunnels, multi-level junctions and multipolygon relations. Residential areas do not define individual properties. Decorative street lights are optional, not surveyed lamp positions.
 
@@ -121,7 +123,7 @@ For older records without addresses, use the button to update buildings and addr
 - The model uses `height`, then `building:levels` times 3 m. If neither value exists, it uses 6 m.
 - Labels use addresses or names from building outlines. Distant labels have less contrast. The app does not infer street names.
 - The model uses flat ground, flat roofs and closed building outlines. It excludes complex relations, trees and terrain.
-- Your own building does not block the sky. You can show its outline and a small plan on screens taller than 360 pixels.
+- Your own building does not block the sky. You can show its outline and a small plan on screens taller than 360 pixels. North is up. The outer gold sector shows the saved Home bearing and width. The inner mint sector follows your direction and zoom.
 - The ground texture and contact shadows are visual aids. Optional window lights are decorative. They do not indicate occupancy.
 
 ## Satellites
@@ -165,7 +167,7 @@ Check the [tile policy](https://operations.osmfoundation.org/policies/tiles/) an
 
 ## Checks
 
-Run `node --test tests/ruler.browser.mjs` with Google Chrome and Node 24 against the local viewer. For the camera baseline alone, run `node --test --test-name-pattern=pan tests/ruler.browser.mjs`.
+Run `node --test tests/full-sky.browser.mjs` with Playwright against the local viewer. Run `node --test tests/ruler.browser.mjs` with Google Chrome and Node 24 against the local viewer. For the camera baseline alone, run `node --test --test-name-pattern=pan tests/ruler.browser.mjs`.
 
 ```sh
 for f in js/*.js; do node --check "$f" || exit 1; done
