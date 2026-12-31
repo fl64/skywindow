@@ -2,7 +2,7 @@
 
 ### Requirement: Hidden surroundings
 
-Full sky SHALL suppress buildings, roads, ground and the observer outline without changing stored data.
+Full sky SHALL suppress buildings, roads, ground and the projected walls of the observer building without changing stored data.
 
 #### Scenario: Hidden surroundings
 

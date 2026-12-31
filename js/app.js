@@ -1408,11 +1408,12 @@ function tooltip(redraw=false) {
   if(trajectory.hovering()) hint={x:item.x,y:item.y,width,height,w:innerWidth,h:innerHeight,side:box?.side,box};
 }
 const dock=document.querySelector('nav.bar');
-let dockBounds;
-new ResizeObserver(()=>{
-  dockBounds=undefined;
-  if(view.own) pending=true;
-}).observe(dock);
+const plan=$('viewPlan').getContext('2d');
+function positionPlan() {
+  const box=dock.getBoundingClientRect();
+  plan.canvas.style.bottom=box.left>=102?box.height/2-48+'px':'';
+}
+new ResizeObserver(positionPlan).observe(dock);
 function paint() {
   if(!(data || previewSky) || !current || $('night').hidden || document.hidden) return;
   if(tour?.clock && rate && skyTime()>=tour.events[tour.index].end) {
@@ -1439,7 +1440,7 @@ function paint() {
   sharedScene(scene,date,chart);
   tourScene(scene,date,chart);
   if(scene.deepSpace) scene.deepRows=deep.active(scene);
-  if(scene.own) scene.dock=dockBounds ??= dock.getBoundingClientRect();
+  draw.plan(plan,scene,ownBlocks);
   draw.background(scene,chart,scene.city?blocks:scene.own?ownBlocks:null,rate===0?0:performance.now()/1000);
   scene.hoverOrbit=pointer && scene.info && scene.satInfo?hoverOrbit:null;
   const snapshot=satelliteFrame(scene,date);
@@ -1533,9 +1534,9 @@ function sync() {
   $('streetLights').disabled=!view.roads;
   $('showRoad').textContent=surfaces.length?'Show nearest road':'Load and show roads';
   $('fetchGround').textContent=surfaces.length?'Update ground map':'Load ground map';
-  $('credit').hidden=view.fullSky || !(view.ground && surfaces.length || view.city && blocks.length || view.own && ownBlocks.length);
+  $('credit').hidden=!ownBlocks.length && (view.fullSky || !(view.ground && surfaces.length || view.city && blocks.length));
   $('ownStatus').hidden=!view.own;
-  $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. On the plan, gold shows Home. Mint shows your current view.':
+  $('ownStatus').textContent=ownBlocks.length?'The teal outline marks your building. The plan stays with the controls.':
     blocks.length?'Your point lies outside all known outlines. Check the map.':'Load buildings for this location.';
   $('info').checked=view.info;
   $('infoGroups').inert=!view.info;
@@ -1923,7 +1924,7 @@ window.addEventListener('keydown',wake,true);
 window.addEventListener('focusin',wake);
 window.onpointermove=wake;
 document.addEventListener('pointerleave',()=>{mouseY=undefined;wake();});
-window.onresize=()=>{dockBounds=undefined;stopMotion();sync();};
+window.onresize=()=>{positionPlan();stopMotion();sync();};
 document.onvisibilitychange=()=>paint();
 let worker,orbitRevision=0,busy=false,snapshot,passPending=false;
 function siteFor(scene) {

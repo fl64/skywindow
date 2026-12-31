@@ -42,6 +42,8 @@ footer{bottom:max(16px,var(--gap),env(safe-area-inset-bottom));flex-direction:co
 #quietTime{position:fixed;right:var(--gap);bottom:max(18px,var(--gap),env(safe-area-inset-bottom));opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){#quietTime{transition:opacity .35s}}
 .idle #quietTime{opacity:1;color:var(--ink)}
+#viewPlan{position:absolute;left:calc(6px - var(--gap));bottom:calc(100% + 4px);width:96px;height:96px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){#viewPlan{transition:opacity .4s}}
 .idle .chrome{opacity:0}
 .idle #night.science header{opacity:1}
 #panel #skyNames:indeterminate:before{transform:translateX(7.5px);height:4px;top:8px}

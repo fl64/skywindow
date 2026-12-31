@@ -533,36 +533,6 @@ export function renderer(canvas) {
       ctx.beginPath();
       for(const [x,y,u,v] of edges) {ctx.moveTo(x,y);ctx.lineTo(u,v);}
       ctx.stroke();
-      // A wall that spans the whole viewport can have all its edges outside it.
-      if(h>360) {
-        const dock=view.dock;
-        const center=dock?.left>=102?dock.top+dock.height/2:
-          dock?.height?dock.top-52:h-(w<=800?178:134);
-        ctx.translate(54,center);
-        dot(ctx,0,0,46,'#071323bf');
-        ctx.strokeStyle='#c2dfed42';ctx.stroke();
-        function sector({az,fov},size,color) {
-          const axis=(az-90)*rad,half=fov*rad/2;
-          ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,size,axis-half,axis+half);ctx.closePath();
-          ctx.fillStyle=color+'30';ctx.fill();
-          ctx.strokeStyle=color;ctx.lineWidth=1.5;
-          ctx.beginPath();ctx.arc(0,0,size,axis-half,axis+half);ctx.stroke();
-        }
-        if(view.home) sector(framing(view.home,view.home.aspect || w/h,1),44,'#ffd184');
-        sector(view,36,'#79f8df');
-        let radius=1;
-        for(const row of home) for(const [x,y] of row.ring) radius=Math.max(radius,Math.hypot(x,y));
-        ctx.strokeStyle='#b9ffefaa';ctx.lineWidth=1.3;
-        for(const row of home) {
-          ctx.beginPath();
-          for(const [x,y] of row.ring) ctx.lineTo(39*x/radius,-39*y/radius);
-          ctx.stroke();
-        }
-        ctx.rotate(view.az*rad);ctx.strokeStyle='#79f8df';
-        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-36);ctx.stroke();
-        dot(ctx,0,0,4,'#071323');
-        dot(ctx,0,0,2.6,'#a1f4dd');
-      }
       ctx.restore();
     }
     if(view.grid && view.info) {
@@ -606,11 +576,44 @@ export function renderer(canvas) {
     }
     ctx.restore();
   }
+  let lastPlan;
+  function plan(ctx,view,home) {
+    if(lastPlan?.home===home && lastPlan.saved===view.home && lastPlan.az===view.az && lastPlan.fov===view.fov) return;
+    lastPlan={home,saved:view.home,az:view.az,fov:view.fov};
+    const saved=framing(view.home,view.home.aspect || w/h,1);
+    ctx.save();
+    ctx.clearRect(0,0,192,192);
+    ctx.setTransform(2,0,0,2,96,96);
+    dot(ctx,0,0,46,'#071323bf');
+    ctx.strokeStyle='#c2dfed42';ctx.stroke();
+    function sector({az,fov},size,color) {
+      const axis=(az-90)*rad,half=fov*rad/2;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,size,axis-half,axis+half);ctx.closePath();
+      ctx.fillStyle=color+'30';ctx.fill();
+      ctx.strokeStyle=color;ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(0,0,size,axis-half,axis+half);ctx.stroke();
+    }
+    sector(saved,44,'#ffd184');
+    sector(view,36,'#79f8df');
+    let radius=1;
+    for(const row of home) for(const [x,y] of row.ring) radius=Math.max(radius,Math.hypot(x,y));
+    ctx.strokeStyle='#b9ffefaa';ctx.lineWidth=1.3;
+    for(const row of home) {
+      ctx.beginPath();
+      for(const [x,y] of row.ring) ctx.lineTo(39*x/radius,-39*y/radius);
+      ctx.stroke();
+    }
+    ctx.rotate(view.az*rad);ctx.strokeStyle='#79f8df';
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-36);ctx.stroke();
+    dot(ctx,0,0,4,'#071323');
+    dot(ctx,0,0,2.6,'#a1f4dd');
+    ctx.restore();
+  }
   function nearest(x,y,mouse=true) {
     if(covered(x,y)) return;
     return pickObject(visible,x,y,mouse,scene?.fov,scene);
   }
-  return {background,frame,nearest,buildingAt:covered,visibleBuildings:()=>profile?.labels.map(l=>l.row) || []};
+  return {background,frame,plan,nearest,buildingAt:covered,visibleBuildings:()=>profile?.labels.map(l=>l.row) || []};
 }
 
 function holeRadius(mass,scale=true) {

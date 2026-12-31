@@ -334,17 +334,60 @@ test('observer dot stays level with the dock and clears narrow screens',async t=
   await page.click('#buildingOptions summary');
   await page.click('#fetchCity');
   await page.waitForSelector('#ownStatus:text("teal outline")',{state:'attached'});
-  await page.check('#own');await page.click('#close');
+  await page.check('#own');
+  await page.uncheck('#own');
+  await page.click('#close');
   for(const width of [1280,360,1024]) {
     await page.setViewportSize({width,height:720});
     await page.waitForFunction(()=>{
       const dock=document.querySelector('nav.bar').getBoundingClientRect();
-      const y=dock.left>102?dock.top+dock.height/2:dock.top-52;
-      const pixel=document.querySelector('#sky').getContext('2d').getImageData(54,y,1,1).data;
-      return pixel[0]===161 && pixel[1]===244 && pixel[2]===221;
+      const plan=document.querySelector('#viewPlan');
+      if(!plan) return false;
+      const rect=plan.getBoundingClientRect();
+      const aligned=dock.left>=102?Math.abs(rect.top+rect.height/2-dock.top-dock.height/2)<1:rect.bottom<=dock.top;
+      const data=plan.getContext('2d').getImageData(0,0,plan.width,plan.height).data;
+      // The test footprint crosses the horizontal axis east of the observer.
+      const east=4*(plan.width*plan.height/2+Math.round(plan.width*.71));
+      return aligned && rect.left>=0 && rect.bottom<=innerHeight && data[east+1]>100;
     },null,{timeout:4000});
   }
   assert.deepEqual(errors,[]);
+});
+
+test('the dock plan follows paused controls without map data',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  const {page,errors,external}=await open(browser,1280,720);
+  const plan=page.locator('#viewPlan');
+  const sectors=()=>plan.evaluate(el=>{
+    const data=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
+    let gold=0,mint=0;
+    for(let i=0;i<data.length;i+=4) {
+      if(data[i]>210 && data[i+1]>165 && data[i+2]<155) gold++;
+      if(data[i]<155 && data[i+1]>214 && data[i+2]>180) mint++;
+    }
+    return gold>5 && mint>5;
+  });
+  assert.equal(await plan.count(),1);
+  assert.ok(await sectors());
+  await page.click('#clock');await page.click('[data-rate="0"]');await page.click('#close');
+  await page.click('#skyLayers');await page.click('[data-layer="fullSky"]');await page.click('#close');
+  assert.ok(await sectors());
+  await page.mouse.move(200,100);
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('nav.bar')).opacity==='0',null,{timeout:5500});
+  assert.equal(await plan.evaluate(el=>getComputedStyle(el).opacity),'0');
+  await page.mouse.move(420,705);
+  assert.equal(await plan.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await page.setViewportSize({width:360,height:720});
+  await page.click('#skyLayers');await page.click('#cleanSky');await page.click('#close');
+  await page.click('#discover');await page.click('#nearTour');await page.click('#applyTour');
+  await page.click('#discover');await page.click('#startRuler');
+  await page.waitForSelector('#ruler');
+  const box=await plan.boundingBox();
+  for(const id of ['#tour','#ruler','nav.bar']) assert.ok(box.y+box.height<=(await page.locator(id).boundingBox()).y);
+  assert.ok(await sectors());
+  assert.deepEqual(errors,[]);
+  assert.ok(!external.includes('overpass-api.de'));
 });
 
 test('bright sky renders before extended stars arrive',async t=>{
