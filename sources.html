@@ -45,4 +45,11 @@ h2{margin-top:2rem}li{margin-block:1rem}ul{padding-left:1.1rem}blockquote{border
 <li>Jose R. Vieira, Milky Way Outline Catalog, credited by <a href="https://github.com/ofrohn/d3-celestial">D3-Celestial</a>. Satellite orbits from <a href="https://celestrak.org/NORAD/elements/">CelesTrak</a>.</li>
 </ul>
 </main>
+<script type="module">
+import {localize,selectLanguage} from './js/i18n.js?v=lang1';
+import {load} from './js/settings.js?v=lang1';
+const requested=new URLSearchParams(location.search).get('lang');
+selectLanguage(['en','ru'].includes(requested)?requested:load().language);
+localize();
+</script>
 </html>

@@ -1,3 +1,4 @@
+import {figureName} from './i18n.js';
 import {rad} from './projection.js';
 const A = window.Astronomy;
 const names = {32349:'Sirius',30438:'Canopus',69673:'Arcturus',91262:'Vega',24608:'Capella',
@@ -119,8 +120,8 @@ function assemble(stars,properties,extra,starDate,lines,texture,galaxies,holes,m
   const all=stars.map(row=>{
     const [alias,ly,spectrum]=properties[row[4]] || [];
     const figure=A.Constellation((row[0]+360)%360/15,row[1]);
-    figures.set(figure.symbol,figure.name);
-    return star(row,alias,ly,spectrum,figure.name);
+    figures.set(figure.symbol,figureName(figure.name));
+    return star(row,alias,ly,spectrum,figureName(figure.name));
   });
   const vectors=new Float64Array(extra.length*3);
   extra.forEach((row,i)=>{

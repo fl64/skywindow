@@ -404,3 +404,12 @@ nav.bar #clock{min-width:78px;padding-inline:6px;align-content:center}
 #deepCard .row{justify-content:space-between}
 #deepClass{color:var(--mint)}
 #deepFacts{white-space:pre-line;line-height:1.7;color:var(--dim);font-variant-numeric:tabular-nums}
+
+#menu>label:has(#language){padding:8px;min-height:44px}
+#language{min-width:8em}
+html:lang(ru) #panel{--layer-hint:'Включите слой, чтобы изменить настройки.'}
+html:lang(ru) :is(#panel,#detail,#setup,#worldCard,#deepCard){overflow-wrap:anywhere}
+html:lang(ru) #panel label{min-width:0}
+html:lang(ru) #panel button{white-space:normal}
+html:lang(ru) #panel select{max-width:55%}
+html:lang(ru) #now{font-size:10px}

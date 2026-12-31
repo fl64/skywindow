@@ -1,3 +1,4 @@
+import {displayName} from './i18n.js';
 import {clamp} from './projection.js';
 import {directionAt} from './search.js';
 
@@ -196,8 +197,8 @@ export function drawArc(ctx,arc,project,w,h,covered,labels,dark) {
     arc.hint.box=box;
   }
   const marker=arc.marker;
-  if(marker && !labels.some(([, , ,name])=>name===marker.name)) {
-    const {x,y,name}=marker;
+  if(marker && !labels.some(([, , ,name])=>name===displayName(marker))) {
+    const {x,y}=marker,name=displayName(marker);
     ctx.font='12px system-ui';
     const width=ctx.measureText(name).width;
     const left=clamp(x-width/2,4,w-width-4),right=left+width;

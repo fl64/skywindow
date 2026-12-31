@@ -1,11 +1,20 @@
+import {aliases} from './i18n.js';
 import {rad} from './projection.js';
 
 export function matches(index,query) {
   const key=query.trim().toLowerCase().replace(/^hip\s*/, 'hip ');
   const exact=[],prefix=[],rest=[];
+  const normalized=key.replaceAll('ё','е');
   for(const item of index) {
     if(!key && !item.body && !item.named && item.id!==25544) continue;
     const name=item.name.toLowerCase(),alias=item.seed?`hip ${item.seed}`:'';
+    if(key && (item.members || item.body)) {
+      const names=[name,...aliases(item).map(value=>value.toLowerCase().replaceAll('ё','е'))];
+      if(names.includes(normalized)) exact.push(item);
+      else if(names.some(value=>value.startsWith(normalized))) prefix.push(item);
+      else if(names.some(value=>value.includes(normalized))) rest.push(item);
+      continue;
+    }
     if(name===key || (alias && alias===key)) exact.push(item);
     else if(name.startsWith(key) || alias.startsWith(key)) prefix.push(item);
     else if(name.includes(key)) rest.push(item);

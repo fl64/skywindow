@@ -4,7 +4,7 @@ Skywindow shows the sky above the observer's surroundings. The main experience i
 
 ## Language and scope
 
-- Use English for project files, UI text, code comments, specifications and commit messages. Respect the user's choice of conversation language.
+- Use English for project files, code comments, specifications and commit messages. Keep English as the source language for UI and reference text. Provide Russian translations for both. Respect the user's choice of conversation language.
 - Use short, direct sentences in documentation. Use Simplified Technical English as a guide. Keep technical terms consistent.
 - Preserve proper names from external maps, original licenses, data credits and upstream identifiers. Do not invent missing data.
 - Read the relevant code, specifications and tests before changes. Keep commits small. Do not publish without permission.

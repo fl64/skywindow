@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {rad} from './projection.js';
 
 export function worldHosts(snapshot) {
@@ -31,5 +32,5 @@ export function visibleHosts(hosts,chart) {
 
 export function worldStory(host,date) {
   const year=new Date(+date-host.ly*365.25*86400000).getUTCFullYear();
-  return host.ly+' light-years · Light from around '+(year>0?year:(1-year)+' BCE');
+  return host.ly+' '+t('light-years')+' · '+t('Light from around ')+(year>0?year:(1-year)+' '+t('BCE'));
 }

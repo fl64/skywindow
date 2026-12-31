@@ -16,10 +16,11 @@ export function viewpoint({az,alt,autoAlt,windowMode,ceiling,fov}) {
   return {az,alt,autoAlt,windowMode,ceiling,fov};
 }
 export function load() {
-  const view = {...defaults,heights:{}};
+  const view = {...defaults,heights:{},language:/^ru(-|$)/i.test(globalThis.navigator?.language)?'ru':'en'};
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (!saved) return view;
+    if(['en','ru'].includes(saved.language)) view.language=saved.language;
     if(saved.lat!=null && saved.city===undefined) view.city=false;
     for (const [k,v] of Object.entries(defaults)) {
       if (typeof v === 'boolean' && typeof saved[k] === 'boolean') view[k]=saved[k];

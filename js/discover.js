@@ -1,3 +1,4 @@
+import {t,locale} from './i18n.js';
 const yearMs=365.25*86400000;
 
 export const tours={
@@ -12,13 +13,13 @@ export function departure(star,date) {
 
 export function story(star,date,mode) {
   const year=departure(star,date);
-  const epoch=year>0?year:(1-year)+' BCE';
-  const trip=star.ly.toLocaleString('en-GB')+' ly · Light from around '+epoch;
+  const epoch=year>0?year:(1-year)+' '+t('BCE');
+  const trip=star.ly.toLocaleString(locale)+' '+t('ly')+' · '+t('Light from around ')+epoch;
   if(mode!=='far') return trip;
   // https://www.metmuseum.org/perspectives/ancient-greek-olympic-games
-  if(year<-775) return trip+'\nBefore the first recorded Olympic victory in 776 BCE.';
+  if(year<-775) return trip+'\n'+t('Before the first recorded Olympic victory in 776 BCE.');
   // https://science.nasa.gov/jupiter/jupiter-moons/callisto/facts/
-  if(year<1610) return trip+'\nBefore Galileo saw Jupiter’s moons in 1610.';
+  if(year<1610) return trip+'\n'+t('Before Galileo saw Jupiter’s moons in 1610.');
   return trip;
 }
 

@@ -1,3 +1,4 @@
+import {t,displayName,locale} from './i18n.js';
 import {rad} from './projection.js';
 import {directionAt} from './search.js';
 
@@ -48,7 +49,7 @@ function degrees(value) {
 function distanceText(km) {
   if(!Number.isFinite(km)) return '';
   const [scale,unit]=km>=9.46073e10?[9.46073e12,'ly']:km>=1e7?[1e6,'million km']:[1,'km'];
-  return '≈ '+(km/scale).toLocaleString('en-GB',{maximumSignificantDigits:4})+' '+unit;
+  return '≈ '+(km/scale).toLocaleString(locale,{maximumSignificantDigits:4})+' '+t(unit);
 }
 
 export function ruler() {
@@ -73,8 +74,8 @@ export function ruler() {
       return true;
     },
     frame(view,time,revision,send) {
-      const result={pair,title:pair.map(p=>p.name).join(' ↔ '),text:'Select a second object',next:[]};
-      if(!pair.length) return {...result,title:'Sky Ruler',text:'Select the first object'};
+      const result={pair,title:pair.map(displayName).join(' ↔ '),text:t('Select a second object'),next:[]};
+      if(!pair.length) return {...result,title:t('Sky Ruler'),text:t('Select the first object')};
       if(pair.length===1) return result;
       const fast=pair.some(p=>p.trail),step=fast?1000:120000;
       const start=Math.floor(time/step)*step;
@@ -114,18 +115,18 @@ export function ruler() {
         }
       }
       const {from,minimum,speed}=forecast;
-      if(!from) return {...result,text:'Orbit data unavailable'};
+      if(!from) return {...result,text:t('Orbit data unavailable')};
       const trend=Math.abs(speed)>1e-9?Math.sign(speed):0;
       const current=fast?from:paths.map(path=>path.at(new Date(time)));
       const value=angle(...current);
       const label=degrees(value)+(trend<0?' ↓':trend>0?' ↑':'');
       const ranges=pair.map((item,i)=>item.trail?current[i][2]:range(item,view,fast?start:time));
       const distance=physical(value,...ranges);
-      const rate=trend?(Math.abs(speed)*(fast?1:3600)).toPrecision(2)+(fast?'°/s':'°/h'):Number.isFinite(speed)?'Steady':'';
+      const rate=trend?(Math.abs(speed)*(fast?1:3600)).toPrecision(2)+(fast?t('°/s'):t('°/h')):Number.isFinite(speed)?t('Steady'):'';
       let text=[label,rate,distanceText(distance)].filter(Boolean).join(' · ');
       if(minimum && minimum.time>time) {
         const left=Math.ceil((minimum.time-time)/(fast?1000:60000));
-        text+=`\nNext minimum ≈ ${degrees(minimum.angle)} in ${left} ${fast?'s':'min'}`;
+        text+=`\n${t('Next minimum ≈ ')}${degrees(minimum.angle)}${t(' in ')}${left} ${fast?t('s'):t('min')}`;
       }
       return {...result,...forecast,text,label,trend};
     }

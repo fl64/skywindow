@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {bearing,rad,clamp,zoomAngle,zoomLevel,framing} from './projection.js';
 const $=id=>document.getElementById(id);
 function placeSearch(move) {
@@ -43,7 +44,7 @@ function placeSearch(move) {
     return navigator.locks.request('skywindow.places',{signal:job.signal},async()=>{
       const key='skywindow.lastSearch';
       if(Date.now()-Number(localStorage.getItem(key))<1100) {
-        status.textContent='Wait a second before searching again.';return;
+        status.textContent=t('Wait a second before searching again.');return;
       }
       localStorage.setItem(key,Date.now());
       const response=await fetch(url,{signal:job.signal,credentials:'omit',referrerPolicy:'origin'});
@@ -72,21 +73,21 @@ function placeSearch(move) {
     if(!/\p{L}/u.test(query) || /^[+\-−\d.,;°\s′″'":NSEW]+$/i.test(query) && /\d/.test(query)) {
       const pair=query.match(/^([+-]?\d+(?:\.\d+)?)\s*[,; ]\s*([+-]?\d+(?:\.\d+)?)$/);
       if(!pair || Math.abs(+pair[1])>85 || Math.abs(+pair[2])>180) {
-        status.textContent='Use latitude (−85 to 85), longitude (−180 to 180).';return;
+        status.textContent=t('Use latitude (−85 to 85), longitude (−180 to 180).');return;
       }
       offer(query,+pair[1],+pair[2],18);return;
     }
     const job=request=new AbortController();
     const local=!!form.dataset.endpoint;
     let timeout;
-    status.textContent='Searching…';
+    status.textContent=t('Searching…');
     try {
       if(!local) {
         cities??=cityIndex().catch(()=>{cities=null;return null;});
         const index=await cities;
         if(request!==job) return;
         if(!index) {
-          status.textContent='City list unavailable. Try again or select a point on the map.';return;
+          status.textContent=t('City list unavailable. Try again or select a point on the map.');return;
         }
         const matches=index.get(fold(query));
         if(matches) {
@@ -109,7 +110,7 @@ function placeSearch(move) {
             offer(label,lat,lon,p.housenumber?18:p.type==='city'?12:16);
           }
         }
-        status.textContent=list.childElementCount?'Select a result.':'No matches. Try adding the city or country.';
+        status.textContent=list.childElementCount?t('Select a result.'):t('No matches. Try adding the city or country.');
         if(list.firstElementChild) list.firstElementChild.scrollIntoView({block:'nearest'});
         return;
       }
@@ -122,9 +123,9 @@ function placeSearch(move) {
           !coordinate(row.lat,85) || !coordinate(row.lon,180)) continue;
         offer(row.display_name,+row.lat,+row.lon,row.place_rank>=28?18:row.place_rank>=22?16:12);
       }
-      status.textContent=list.childElementCount?'Select a result.':'No matches. Try another place.';
+      status.textContent=list.childElementCount?t('Select a result.'):t('No matches. Try another place.');
     } catch {
-      if(job===request) status.textContent=local?'Search unavailable. Select a point on the map.':'Search unavailable. Try a city, coordinates or the map.';
+      if(job===request) status.textContent=local?t('Search unavailable. Select a point on the map.'):t('Search unavailable. Try a city, coordinates or the map.');
     } finally {
       clearTimeout(timeout);
       if(job===request) request=null;
@@ -173,7 +174,7 @@ export function setup(view,apply,select) {
     }
     const choice={...view,...floorChanges()};
     const {eye}=framing(choice,innerWidth,innerHeight);
-    $('setupEye').textContent=(choice.eyeHeight?'':'≈ ')+eye+' m';
+    $('setupEye').textContent=(choice.eyeHeight?'':'≈ ')+eye+' '+t('m');
   }
   floor.oninput=updateFloor;
   $('floorDown').onclick=()=>{floor.stepDown();updateFloor();};
@@ -186,9 +187,9 @@ export function setup(view,apply,select) {
     $('choose').toggleAttribute('data-positioned',!!origin);
     $('start').disabled=!canStart();
     $('reset').hidden=!origin;
-    $('step').textContent=!origin?'01   Your location':az===null?'02   Direction':`Facing ${Math.round(az)%360}°`;
-    const hint=!origin?'Select your position on the map.':az===null?
-      'Select a landmark in the direction you face.':'Drag the pin to move or pick a new direction.';
+    $('step').textContent=!origin?t('01   Your location'):az===null?t('02   Direction'):t('Facing {0}°').replace('{0}',Math.round(az)%360);
+    const hint=!origin?t('Select your position on the map.'):az===null?
+      t('Select a landmark in the direction you face.'):t('Drag the pin to move or pick a new direction.');
     if($('hint').textContent!==hint) $('hint').textContent=hint;
     const width=zoomAngle(+$('width').value);
     if(!origin) {observer.remove();return;}
@@ -230,12 +231,12 @@ export function setup(view,apply,select) {
     const offset=bounds.width>innerWidth/2?[0,(innerHeight-bounds.top)/2]:[(innerWidth-bounds.left)/2,0];
     map.panBy(offset,{animate:false});
     pin=L.circleMarker(point,{radius:9,color:'#084875',fillColor:'#86ddff',fillOpacity:.7,interactive:false}).addTo(map);
-    $('hint').textContent='Select your location near the blue marker.';
+    $('hint').textContent=t('Select your location near the blue marker.');
     $('map').focus({preventScroll:true});
   });
   $('reset').onclick=()=>{
     reset();
-    $('hint').textContent='Select a new location on the map.';
+    $('hint').textContent=t('Select a new location on the map.');
     $('map').focus({preventScroll:true});
   };
   $('width').oninput=()=>{adjusted=true;update();};
@@ -246,6 +247,9 @@ export function setup(view,apply,select) {
   $('cancel').onclick=()=>{clearSearch();apply(null);};
   $('exitMap').onclick=()=>apply(null);
   return (rows,visible,focus)=>{
+    observer.options.title=t('Drag to move your location');
+    handle.options.title=t('Drag to turn');
+    for(const pin of [observer,handle]) if(pin.getElement()) pin.getElement().title=pin.options.title;
     clearSearch();pin?.remove();
     inspecting=Boolean(rows);
     $('legend').hidden=!inspecting;$('choose').hidden=inspecting;

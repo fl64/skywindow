@@ -6,7 +6,7 @@
 <title>Skywindow · The sky outside your window</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=plan1">
+<link rel="stylesheet" href="css/style.css?v=lang1-plan1">
 <link rel="stylesheet" href="css/shared-sky.css?v=windows1">
 <link rel="stylesheet" href="css/discover.css?v=deep1">
 <style>
@@ -61,7 +61,7 @@
 #panel #starOptions #cutoff{display:grid;grid-template-columns:1fr auto}
 #panel #cutoff input{grid-column:1/-1;width:100%;margin:0;height:26px}
 #panel #starOptions[inert]:before,#panel #holeOptions[inert]:before{display:none}
-#panel #starOptionsPage:has([inert]):before,#panel #holeOptionsPage:has([inert]):before{content:'Turn on this layer to edit its settings.';display:block;margin:8px;color:var(--dim)}
+#panel #starOptionsPage:has([inert]):before,#panel #holeOptionsPage:has([inert]):before{content:var(--layer-hint,'Turn on this layer to edit its settings.');display:block;margin:8px;color:var(--dim)}
 #panel#panel#panel:not(.adjusting){padding-bottom:max(14px,env(safe-area-inset-bottom))}
 #panel#panel:not(.adjusting) section{margin-bottom:0;padding-bottom:0;border-bottom:0}
 #panel#panel:not(.adjusting) section>:last-child{margin-bottom:0}
@@ -220,6 +220,7 @@
       <small id="layerPrivacy">Loading sends rounded coordinates to Overpass.</small>
     </section>
     <div id="menu">
+      <label>Language<select id="language"><option value="en" lang="en">English</option><option value="ru" lang="ru">Русский</option></select></label>
       <button id="toggle-stars" aria-controls="stars" data-topic="stars"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>Sky objects<small>Stars, planets and galaxies</small></span></button>
       <button id="toggle-visual" aria-controls="visual" data-topic="visual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h7m4 0h9M2 12h12m4 0h4M2 18h3m4 0h13M9 4h4v4H9zM14 10h4v4h-4zM5 16h4v4H5z"/></svg><span>Appearance<small>Daylight, haze and glow</small></span></button>
       <button id="toggle-information" aria-controls="information" data-topic="information"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v1"/></svg><span>Information<small>Hints and labels</small></span></button>
@@ -678,21 +679,28 @@ id('back').addEventListener('click',e=>{
 <script type="importmap">
 {
   "imports": {
+    "./js/i18n.js": "./js/i18n.js?v=lang1",
+    "./js/ru.js": "./js/ru.js?v=lang1",
+    "./js/details.js": "./js/details.js?v=lang1",
+    "./js/map.js": "./js/map.js?v=lang1",
+    "./js/discover.js": "./js/discover.js?v=lang1",
+    "./js/deep-space.js": "./js/deep-space.js?v=lang1",
+    "./js/worlds.js": "./js/worlds.js?v=lang1",
     "./js/projection.js": "./js/projection.js?v=sphere1",
-    "./js/search.js": "./js/search.js?v=sphere1",
+    "./js/search.js": "./js/search.js?v=lang1",
     "./js/worlds.js": "./js/worlds.js?v=sphere1",
     "./js/atmosphere.js": "./js/atmosphere.js?v=sphere1",
-    "./js/astronomy.js": "./js/astronomy.js?v=sphere1",
-    "./js/settings.js": "./js/settings.js?v=sphere1",
+    "./js/astronomy.js": "./js/astronomy.js?v=lang1",
+    "./js/settings.js": "./js/settings.js?v=lang1",
     "./js/satellites.js": "./js/satellites.js?v=sphere1",
     "./js/shared-sky.js": "./js/shared-sky.js?v=windows1",
     "./js/geodata.js": "./js/geodata.js?v=932379b",
-    "./js/renderer.js": "./js/renderer.js?v=plan1",
-    "./js/ruler.js": "./js/ruler.js?v=sphere1",
-    "./js/trajectory.js": "./js/trajectory.js?v=sphere1"
+    "./js/renderer.js": "./js/renderer.js?v=lang1",
+    "./js/ruler.js": "./js/ruler.js?v=lang1",
+    "./js/trajectory.js": "./js/trajectory.js?v=lang1"
   }
 }
 </script>
-<script type="module" src="js/app.js?v=plan1"></script>
+<script type="module" src="js/app.js?v=lang1"></script>
 <script type="module" async src="js/visits.js?v=1"></script>
 </body></html>
